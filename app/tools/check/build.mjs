@@ -71,7 +71,7 @@ for (const page of PAGES) {
         alias: { ...SOURCES, ...SHIMMED },
         plugins: [vitePlugin],
         loader: { '.frag': 'text', '.vert': 'text', '.wgsl': 'text', '.glsl': 'text' },
-        define: { 'import.meta.env.DEV': 'true', __APP_VERSION__: JSON.stringify('dev'), __APP_BUILT_AT__: JSON.stringify(new Date().toISOString()) },
+        define: { ...icons.config().define, 'import.meta.env.DEV': 'true', __APP_VERSION__: JSON.stringify('dev'), __APP_BUILT_AT__: JSON.stringify(new Date().toISOString()) },
         sourcemap: 'inline',
         target: 'es2022',
         ignoreAnnotations: true,

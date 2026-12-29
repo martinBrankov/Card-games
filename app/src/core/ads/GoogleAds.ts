@@ -5,7 +5,7 @@ import settings from './ads.json';
 export interface AdPlacements {
     /** Before a game starts, on the way from the lobby into it (Google's `preroll`). */
     preroll: boolean;
-    /** When the player begins the next round – „Нова игра“, „Отначало“, „Напред“ in a game's dialog (Google's `next`). */
+    /** When the player begins the next round – the next level or hand, „Нова игра“, „Отначало“ (`roundBreaks.ts`; Google's `next`). */
     next: boolean;
 }
 
@@ -41,6 +41,8 @@ export interface ForPageOptions {
 const SCRIPT_URL = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js';
 /** Publisher id of `?ads=test` while ads.json has none (the one of Google's examples): test ads need no account. */
 const TEST_CLIENT = 'ca-pub-123456789';
+/** Time between two test ads: Google's shortest, so every place can be tried. */
+const TEST_FREQUENCY = '30s';
 /** Without Google's script after this long (an ad blocker, no network) the game starts without it. */
 const LOAD_TIMEOUT_MS = 5000;
 /** Longest wait for the end of a preroll once the script is there (a video ad with its countdown). */
@@ -76,7 +78,7 @@ type AdQueue = Array<AdBreak | AdConfig>;
  * ```ts
  * const ads = GoogleAds.forPage({ allowed: features.ads });   // flag + ads.json + ?ads=test / ?ads=off
  * await ads.preroll();               // then start the game
- * ads.next('belot-new');             // „Нова игра“ was chosen
+ * ads.next('bricks-next');           // the next level was chosen
  * ```
  * Without a publisher id it does nothing and loads nothing from Google.
  * While an ad covers the game `paused$` is true: core silences the sound and stops the stage.
@@ -105,7 +107,7 @@ export class GoogleAds {
     static forPage({ allowed = true, search = location.search, automated = navigator.webdriver === true }: ForPageOptions = {}): GoogleAds {
         const mode = new URLSearchParams(search).get('ads');
         if (!allowed) return new GoogleAds({ ...settings, client: '' });
-        if (mode === 'test') return new GoogleAds({ ...settings, client: settings.client || TEST_CLIENT, test: true });
+        if (mode === 'test') return new GoogleAds({ ...settings, client: settings.client || TEST_CLIENT, test: true, frequency: TEST_FREQUENCY });
         if (mode === 'off' || automated) return new GoogleAds({ ...settings, client: '' });
         return new GoogleAds(settings);
     }
@@ -113,6 +115,11 @@ export class GoogleAds {
     /** False without a publisher id: every call is then a no-op. */
     get enabled(): boolean {
         return this.config.client !== '';
+    }
+
+    /** An ad covers the game now. */
+    get covering(): boolean {
+        return this.paused.value;
     }
 
     /** Tells Google whether the game's sound is on, so its ads keep to the same. */

@@ -100,6 +100,9 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 ## Log
 
 - Brami uses two minimalist studio-style saffron campaigns with responsive typography, shared by the lobby and operator preview.
+
+- 2026-12-29 · **Ads between levels in all games** (Martin: „при приключване на ниво да се показва реклама“): `core/ads/roundBreaks.ts` recognises the buttons for the next level / hand / game by their shared ids, so games do not know about ads (before: only values of dialogs, i.e. between levels only in Laurel Pass). The game stands still under an ad (`ContainerGameHost.covered`). No ads at a table with people. Not covered: levels that go on by themselves (mini golf, maze). Real ads wait for Google's approval of H5 Games Ads.
+
 - Lobby inline placements default to 90% Google and 10% Brami, with house fallback on no fill. Operator campaigns live in the versioned lobby document (houseAds). Preview with ?ads=house.
 
 - Desktop backgrounds resolve relative to the page even when CSS lives in assets and are packaged by loaderIcons for all catalog games and individual distributions. The fallback pages for Forest Sprint and Wild use the same framed scenery.

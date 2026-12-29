@@ -13,13 +13,12 @@ import { registerCoreServices } from './services/register';
 import { Showcase } from './showcase/Showcase';
 import { stories } from './showcase/stories';
 import { GAMES, gameInfo } from './game/catalog';
+import type { SignalBus } from '../components';
 import { launchGame, type AnyGame } from './game/launch';
 import type { PictureQueue } from './game/PictureQueue';
 import { SceneGate } from './game/SceneGate';
 import type { GoogleAds } from './ads/GoogleAds';
-
-/** Values of a game dialog's buttons that begin the next round – a natural break for an ad. */
-const NEXT_ROUND = new Set(['new', 'restart', 'next']);
+import { actionBreak, atServer, dialogBreak } from './ads/roundBreaks';
 
 export interface AppOptions {
     /** Element that receives the Pixi canvas. */
@@ -85,6 +84,7 @@ export class App {
         const gate = pictures ? new SceneGate(this.stage.app.stage, this.stage.ticker, onBusy ?? (() => undefined)) : null;
         if (gate) this.stage.drawWhen(gate.pass);
         const launched = await launchGame(info.id, this.injector.child(), { pack, pageMenu: Boolean(linkMenu), priority: pictures && gate ? { pictures, gate } : null });
+        if (ads?.enabled) launched.host.covered = () => ads.covering;
         this.stage.root.addChild(launched.host.view);
         this.stage.onResize((w, h) => launched.host.resize(w, h, topInset?.(),
             controls ? controlRightInset(controls, this.stage, look) : undefined));
@@ -137,7 +137,8 @@ export class App {
 
     /**
      * Ads at the breaks of a game: while one covers the screen the sound is held and the stage stops;
-     * a dialog button that begins the next round („Нова игра“…) may show one. Google hears the mute button.
+     * a button that begins the next level or round (`roundBreaks.ts`) may show one. None at a table with other people:
+     * they would wait. Google hears the mute button.
      */
     private wireAds(ads: GoogleAds, gameId: string): void {
         const sound = this.injector.get(SOUND);
@@ -149,11 +150,12 @@ export class App {
             if (paused) ticker.stop();
             else ticker.start();
         });
+        if (atServer(location.search)) return;
+        const offer = (name: string) => ads.next(`${gameId}-${name}`);
         this.injector.onCreate((part) => {
-            if (!(part instanceof Modal)) return;
-            part.output.on('close').subscribe((value) => {
-                if (NEXT_ROUND.has(value)) ads.next(`${gameId}-${value}`);
-            });
+            if (part instanceof Modal) part.output.on('close').subscribe((value) => dialogBreak(value) && offer(value.split(':')[0]));
+            const { output } = part as { output?: SignalBus<{ action: unknown }> };
+            output?.on('action').subscribe((action) => actionBreak(gameId, action) && offer(typeof action === 'string' ? action.toLowerCase() : 'next'));
         });
     }
 

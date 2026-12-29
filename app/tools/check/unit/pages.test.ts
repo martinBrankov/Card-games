@@ -3,6 +3,7 @@ import './dom';
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
 import { GoogleAds } from '../../../src/core/ads/GoogleAds';
+import { actionBreak, atServer, dialogBreak } from '../../../src/core/ads/roundBreaks';
 import { pageLook, savedGlassStyles } from '../../../src/core/pageLook';
 import { groupFor } from '../../../src/core/cardTable';
 import { previewSkin } from '../../../../shared/gameSkin';
@@ -204,6 +205,16 @@ test('ads: the game waits for the ad before it, once; a blocked script does not 
     const free = blocked.preroll();
     script().onerror();
     await free;
+});
+
+test('ads: offered at the next level, hand or game, not within one and not at a table with people', () => {
+    for (const value of ['next', 'new', 'restart', 'continue', 'level:3']) assert.equal(dialogBreak(value), true, value);
+    for (const value of ['back', 'rules', 'resume']) assert.equal(dialogBreak(value), false, value);
+    for (const id of ['NEXT', 'NEXT_HAND', 'NEW', 'NEW_MATCH']) assert.equal(actionBreak('bricks', id), true, id);
+    for (const id of ['RETRY', 'HINT', 'PLAY', undefined, null, { type: 'hint' }]) assert.equal(actionBreak('bricks', id), false, String(id));
+    assert.equal(actionBreak('arrow-cube', { type: 'next' }), true);
+    for (const id of ['archery', 'darts', 'crossword']) assert.deepEqual([actionBreak(id, 'NEXT'), actionBreak(id, 'NEW')], [false, true], id);
+    assert.deepEqual(['', '?server=demo', '?server=wss%3A%2F%2Fapi.gamuko.com%2Fgames%2Fchess'].map(atServer), [false, false, true]);
 });
 
 test('the skin: the backoffice`s choice for the game or its kind; the address previews another', async () => {
