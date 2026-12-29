@@ -1,5 +1,5 @@
 import { defaultHouseAds, houseAds, httpsLink, type HouseAds, type Sponsor } from '../shared/houseAds';
-import { sponsorBanner } from '../lobby/src/view/Sponsor';
+import { bramiProducts, sponsorBanner } from '../lobby/src/view/Sponsor';
 import { button, el, field, form } from './ui';
 
 function input(value: string, limit: number, url = false) {
@@ -74,8 +74,8 @@ export function renderCampaigns(list: HTMLElement, value: HouseAds | undefined, 
         }));
         line.append(el('strong', site.name), tools);
         const previews = el('div', '', 'toolbar');
-        previews.append(sponsorBanner(site, false, true));
-        if (site.brami) previews.append(sponsorBanner(site, true, true));
+        const count = site.brami && !site.image ? bramiProducts.length : 1;
+        for (let n = 0; n < count; n++) previews.append(sponsorBanner(site, n, true));
         card.append(line, el('small', site.url), previews);
         if (site.image) card.append(el('small', 'Външната снимка се вижда в „Преглед“ на лобито.'));
         list.append(card);

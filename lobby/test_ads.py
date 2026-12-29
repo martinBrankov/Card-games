@@ -76,7 +76,7 @@ async def test_live(pw, base):
     assert await script.count() == 1 and await script.get_attribute('data-overlays') == 'bottom'
     foot = page.locator('.page[data-page=all] .ad[data-ad=bottom]')
     await page.evaluate("document.querySelector('.page[data-page=all] .lobby-foot').scrollIntoView()")
-    await expect(foot.locator('a.promo-link')).to_have_attribute('href', 'https://www.brami.shop/')
+    await expect(foot.locator('a.promo-link')).to_have_attribute('href', re.compile(r'^https://www\.brami\.shop/produkti/[a-z-]+$'))
     await expect(foot.locator('ins')).to_have_count(0)
     await expect(page.locator('.page[data-page=all] .ad[data-ad=top] ins')).to_have_attribute('data-ad-status', 'filled')
     assert len(google) == 1 and not errors, (google, set(errors))
@@ -138,7 +138,7 @@ async def test_timeout(pw, base):
 async def test_house(pw, base):
     browser, page, errors, google = await open_lobby(pw, base, '?ads=house', live=True)
     top = page.locator('.page[data-page=all] .ad[data-ad=top] a.promo-link')
-    await expect(top).to_have_attribute('href', 'https://www.brami.shop/')
+    await expect(top).to_have_attribute('href', re.compile(r'^https://www\.brami\.shop/produkti/[a-z-]+$'))
     await expect(top).to_have_attribute('rel', 'sponsored noopener noreferrer')
     await expect(page.locator('.page[data-page=kids] .ad')).to_have_count(0)
     assert not google and not errors, (google, errors)

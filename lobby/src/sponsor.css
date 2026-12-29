@@ -124,7 +124,6 @@
     background: #e6d6c3;
     color: #38252d;
 }
-.promo-banner [data-brami=lilac] { background: #c4b8c2; color: #24182b; }
 [data-brami] .promo-photo, [data-brami] .promo-wall {
     position: absolute;
     z-index: -1;
@@ -190,7 +189,7 @@
     [data-brami] .promo-photo { mask-image: none; }
     .promo-banner [data-brami] { padding-left: 5%; gap: 7cqh; }
     [data-brami] .promo-brand { font-size: 5.4cqw; }
-    [data-brami] .promo-title { font-size: 8cqw; max-width: 52%; }
+    [data-brami] .promo-title { font-size: 7.35cqw; max-width: 56%; }
     [data-brami] em { display: block; }
     .promo-banner [data-brami] .promo-action { font-size: 3.55cqw; }
 }
@@ -198,7 +197,7 @@
     [data-brami] .promo-photo { width: 100%; object-fit: fill; }
     [data-brami] .promo-badge { left: auto; right: 6px; font-size: 7px; }
     [data-brami] .promo-brand { font-size: 4.3cqw; }
-    [data-brami] .promo-title { font-size: 6cqw; max-width: 65%; }
+    [data-brami] .promo-title { font-size: 5.6cqw; max-width: 65%; }
     [data-brami] em { display: inline; }
     .promo-banner [data-brami] .promo-action { font-size: 3.2cqw; }
 }

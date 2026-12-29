@@ -1,7 +1,7 @@
 import { planAds, type AdPlace, type LobbyAdsConfig } from '../model/ads';
 import { chooseGoogle, type HouseAds } from '../../../shared/houseAds';
 import { h } from './dom';
-import { sponsorBanner } from './Sponsor';
+import { bramiProducts, sponsorBanner } from './Sponsor';
 import type { LobbyPage } from './LobbyPage';
 
 const SCRIPT_URL = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js';
@@ -32,12 +32,12 @@ export function mountAds(page: LobbyPage, { client, test, config, house, allowed
         });
     }
 
-    let variant = Math.random() < 0.5;
+    let variant = Math.floor(Math.random() * bramiProducts.length);
     function local(box: HTMLElement) {
         if (!sites.length) return box.remove();
         const site = sites[Math.floor(Math.random() * sites.length)];
         box.replaceChildren(sponsorBanner(site, variant));
-        variant = !variant;
+        if (site.brami) variant = (variant + 1) % bramiProducts.length;
     }
 
     // Decide once per visible placement. Never replace a filled unit or queue a unit before the script loads.
