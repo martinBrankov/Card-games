@@ -45,14 +45,18 @@ export class HouseBreak implements HousePlace {
     }
 
     /** An ad of one of the sponsors, its parts with the classes `<name>-badge`, `-photo`, `-brand`, `-title`, `-action`; null = no active one. */
-    link(name: string): HTMLAnchorElement | null {
+    link(name: string, previous = ''): HTMLAnchorElement | null {
         const { sites } = this;
         if (!sites.length) return null;
-        const site = sites[Math.floor(Math.random() * sites.length)];
-        const product = site.brami && !site.image ? bramiProducts[Math.floor(Math.random() * bramiProducts.length)] : undefined;
+        const alternatives = sites.filter((item) => item.url !== previous);
+        const pool = alternatives.length ? alternatives : sites;
+        const site = pool[Math.floor(Math.random() * pool.length)];
+        const products = bramiProducts.filter((item) => item.file !== previous);
+        const product = site.brami && !site.image ? products[Math.floor(Math.random() * products.length)] : undefined;
         const { title, action, href } = sponsorText(site, product);
         const photo = product ? new URL('banners/' + product.file, this.lobby).href : site.image;
         const link = document.createElement('a');
+        link.dataset.creative = product?.file ?? site.url;
         Object.assign(link, { className: name + '-link', href, target: '_blank', rel: 'sponsored noopener noreferrer' });
         const add = <K extends keyof HTMLElementTagNameMap>(tag: K, part: string, text = '') => {
             const el = document.createElement(tag);

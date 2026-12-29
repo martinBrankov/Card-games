@@ -110,6 +110,7 @@ export class GoogleAds {
     private loading: Promise<boolean> | null = null;
     private prerolled = false;
     private soundOn = true;
+    onSideRound?: () => void;
 
     constructor(config: Partial<GoogleAdsConfig> = {}, private readonly house: HousePlace | null = null) {
         this.config = { ...DEFAULTS, ...config, placements: { ...DEFAULTS.placements, ...config.placements } };
@@ -160,7 +161,9 @@ export class GoogleAds {
     }
 
     /** An ad as the player begins the next round (`name` for the AdSense reports); the game goes on after it. */
-    next(name: string): void {
+    next(name: string, sideOnly = false): void {
+        this.onSideRound?.();
+        if (sideOnly) return;
         if (!this.enabled || !this.config.placements.next || this.paused.value) return;
         if (!this.asksGoogle()) return void this.showHouse();
         const pressed = Date.now();

@@ -2,7 +2,7 @@ import { groupFor } from './core/cardTable';
 import { pageLook, type CardTheme } from './core/pageLook';
 import { currentPlayer, lobbyUrl, signIn } from './playerAccess';
 import './play.css';
-import { playScenery } from './playScenery';
+import { gameGuide, playScenery } from './playScenery';
 import { App } from './core/App';
 import { GAMES, gameInfo } from './core/game/catalog';
 import { SOUND } from './core/di/tokens';
@@ -90,6 +90,7 @@ App.play({ stageHost: byId('stage'), controls: byId('play-controls'), game: game
         }
         if (emerald) (await emerald)?.mountEmerald(game, app.stage);
         revealGame();
+        if (!standalone && info) gameGuide(info);
         if (ads?.enabled && house) mountSideAd(ads, house);
     })
     .catch((error: unknown) => {
@@ -107,4 +108,5 @@ App.play({ stageHost: byId('stage'), controls: byId('play-controls'), game: game
         pre.textContent = `Грешка при стартиране:\n${String((error as Error)?.stack ?? error)}`;
         byId('stage').replaceChildren(pre);
         revealGame();
+        if (!standalone && info) gameGuide(info);
     });

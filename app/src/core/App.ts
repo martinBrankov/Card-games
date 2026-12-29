@@ -86,7 +86,7 @@ export class App {
         const launched = await launchGame(info.id, this.injector.child(), { pack, pageMenu: Boolean(linkMenu), priority: pictures && gate ? { pictures, gate } : null });
         if (ads?.enabled) {
             launched.host.covered = () => ads.covering;
-            if (!atServer(location.search)) launched.host.onLevelBreak = () => ads.next(`${info.id}-next`);
+            launched.host.onLevelBreak = () => ads.next(`${info.id}-next`, atServer(location.search));
         }
         this.stage.root.addChild(launched.host.view);
         this.stage.onResize((w, h) => launched.host.resize(w, h, topInset?.(),
@@ -153,8 +153,8 @@ export class App {
             if (paused) ticker.stop();
             else ticker.start();
         });
-        if (atServer(location.search)) return;
-        const offer = (name: string) => ads.next(`${gameId}-${name}`);
+        const online = atServer(location.search);
+        const offer = (name: string) => ads.next(`${gameId}-${name}`, online);
         this.injector.onCreate((part) => {
             if (part instanceof Modal) part.output.on('close').subscribe((value) => dialogBreak(value) && offer(value.split(':')[0]));
             const { output } = part as { output?: SignalBus<{ action: unknown }> };

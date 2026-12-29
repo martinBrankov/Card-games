@@ -36,49 +36,120 @@
         transform: scaleX(-1);
     }
 
-    /* The free column to the right of the game (core/ads/SideAd.ts); 150px stay clear next to the game. */
-    .side-ad-column {
+    .wing {
         position: fixed;
         inset-block: 0;
-        right: 0;
         width: max(0px, (100% - var(--game-width)) / 2);
         box-sizing: border-box;
         display: grid;
         place-items: center;
-        padding-left: 150px;
+        overflow: hidden;
+        pointer-events: none;
+        z-index: 4;
+        color: #f7eedc;
+        font: 15px/1.55 system-ui, sans-serif;
+        --direction: -1;
+    }
+    .wing-left { left: 0; padding-right: min(150px, 20vw); }
+    .wing-right { right: 0; --direction: 1; }
+    .wing::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        margin-inline-end: clamp(9px, 1.35dvh, 15px);
+        background: linear-gradient(to right, #060608f5, #08080bd6 54%, #08080b80);
+        opacity: 0;
+        transition: opacity .32s;
+    }
+    .wing-right::before { transform: scaleX(-1); margin: 0 0 0 clamp(9px, 1.35dvh, 15px); }
+    .wing.expanded::before { opacity: 1; }
+    .wing aside {
+        position: relative;
+        transform: translateX(calc(var(--direction) * 55vw));
+        opacity: 0;
+        transition: transform .48s cubic-bezier(.22,.8,.24,1), opacity .28s;
         pointer-events: none;
     }
+    .wing.expanded aside { transform: none; opacity: 1; pointer-events: auto; }
+    .wing button {
+        cursor: pointer;
+        color: #f7dfb0;
+        background: #100f12ed;
+        border: 1px solid #dbb57385;
+        font: 24px/1 system-ui;
+        padding: 0;
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+    }
+    .wing button:hover, .wing button:focus-visible { background: #493720; color: white; }
+    .wing > button {
+        position: absolute;
+        pointer-events: auto;
+        width: 36px;
+        height: 66px;
+        top: calc(50% - 33px);
+        font: 34px/1 Georgia, serif;
+        border-radius: 0 16px 16px 0;
+        left: 0;
+        border-left: none;
+    }
+    .wing-right > button { left: auto; right: 0; border-radius: 16px 0 0 16px; border: 1px solid #dbb57385; border-right: none; }
+    .wing-left aside > button { position: absolute; right: 0; top: -46px; }
+    .wing-left aside > span, .wing-right small {
+        color: #e4c797;
+        font: 500 11px/20px system-ui;
+        letter-spacing: .18em;
+        text-transform: uppercase;
+    }
+    .wing-left aside > span {
+        position: absolute;
+        inset: -38px 44px auto;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        justify-content: center;
+    }
+    .wing-left aside > span::before, .wing-left aside > span::after, .wing-left aside::after {
+        content: '';
+        height: 1px;
+        flex: 1;
+        background: linear-gradient(90deg, transparent, #caab6d99, transparent);
+    }
+    .wing-left aside::after { position: absolute; inset: auto 0 -18px; }
+    .wing-left aside { margin-top: 30px; }
+    .wing-right { container-type: inline-size; }
+    .wing-right aside {
+        box-sizing: border-box;
+        width: min(370px, 100cqw - 52px);
+        max-height: 88dvh;
+        overflow: auto;
+        overscroll-behavior: contain;
+        padding: 12px;
+        scrollbar-color: #b59562 transparent;
+        text-shadow: 0 1px 5px #000;
+    }
+    .wing-right aside button { position: sticky; top: 0; float: right; }
+    .wing h2, .wing h3 { font-family: Georgia, serif; color: #ffdfa3; margin: 10px 0; }
+    .wing h2 { font-size: 30px; overflow-wrap: anywhere; }
+    .wing h3 { border-top: 1px solid #d9b76c55; padding-top: 16px; font-size: 20px; }
+    .wing ol { padding-left: 24px; }
+    .wing li { padding-left: 5px; margin-bottom: 12px; }
+    .wing li::marker { color: #e4bd7b; }
+    @container (width < 240px) { .wing-right > * { display: none; } }
 }
 
-.side-ad-column:not(:has(.side-ad:not([hidden]) > *)) { visibility: hidden; }
+.wing.empty { visibility: hidden; }
 @media not all and (min-width: 760px) and (min-aspect-ratio: 4/5) {
-    .side-ad-column { display: none; }
+    .wing { display: none; }
 }
-
-/* The same brass as the edges of the game, around a dark panel. */
-.side-ad {
-    position: relative;
-    box-sizing: content-box;
-    width: var(--w);
-    height: var(--h);
-    padding: 30px 6px 6px;
-    border: 2px solid transparent;
-    border-radius: 14px;
-    background:
-        linear-gradient(#17130d, #0e0d0c) padding-box,
-        linear-gradient(135deg, #f8d78a, #99611e 24%, #744616 50%, #ffdf87 74%, #b97828) border-box;
-    box-shadow: 0 0 0 4px #0c0a08cc, 0 0 0 5px #b9782888, 0 16px 44px #000a;
-    pointer-events: auto;
+.side-ad { width: var(--w); height: var(--h); background: #100e0c; border-radius: 7px; }
+@media (prefers-reduced-motion: no-preference) {
+    .side-ad-link { animation: sponsor-in .42s ease-out; }
 }
-.side-ad::before {
-    content: 'Реклама';
-    position: absolute;
-    inset: 0 0 auto;
-    color: #d9b76c;
-    font: 500 11px/30px system-ui, sans-serif;
-    letter-spacing: .16em;
-    text-align: center;
-    text-transform: uppercase;
+@keyframes sponsor-in { from { opacity: 0; transform: translateX(-24px); } }
+@media (prefers-reduced-motion: reduce) {
+    .wing aside, .wing::before { transition: none; }
 }
 .side-ad-badge { display: none; }
 

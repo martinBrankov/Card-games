@@ -297,3 +297,21 @@ test('the look: the table of the game wins, then glass where it is the skin, els
     }
     localStorage.removeItem('gamuko.glassSettings');
 });
+
+test('ads: an online round updates the side slot without interrupting the table', () => {
+    let rounds = 0;
+    let breaks = 0;
+    const ads = new GoogleAds({}, {
+        ready: Promise.resolve(),
+        asksGoogle: () => false,
+        googleShown: () => undefined,
+        show: () => { breaks++; return null; },
+    });
+    ads.onSideRound = () => rounds++;
+    ads.next('santase-next_hand', true);
+    assert.equal(rounds, 1);
+    assert.equal(breaks, 0);
+    ads.next('santase-next_hand');
+    assert.equal(rounds, 2);
+    assert.equal(breaks, 1);
+});
