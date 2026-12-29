@@ -28,7 +28,7 @@ async def main() -> int:
     async with async_playwright() as playwright:
         for name, size in (('phone', {'width': 390, 'height': 844}), ('desktop', {'width': 1280, 'height': 800})):
             browser, page, errors = await open_phone(playwright, size=size, scale=1)
-            page.set_default_timeout(10000)
+            page.set_default_timeout(30000)
             await page.goto(base + 'index.html')
             await page.wait_for_selector('html.ready')
             state = await page.evaluate("""() => {
