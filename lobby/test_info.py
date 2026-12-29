@@ -52,8 +52,10 @@ async def main() -> int:
             await page.wait_for_selector('.flip.is-open')
             check(await page.locator(f'.flip {text} h4:has-text("История")').count() == 1, f'{name}: „i“ turns the banner over')
             await page.screenshot(path=str(SHOTS / f'info-{name}-back.png'))
-            fits = await page.evaluate("(() => { const t = document.querySelector('.flip .about'); t.scrollTop = 1e6; return t.scrollWidth <= t.clientWidth && Math.abs(t.scrollHeight - t.clientHeight - t.scrollTop) < 2; })()")
+            fits = await page.evaluate("(() => { const t = document.querySelector('.flip .about-body'); t.scrollTop = 1e6; return t.scrollWidth <= t.clientWidth && Math.abs(t.scrollHeight - t.clientHeight - t.scrollTop) < 2; })()")
             check(fits, f'{name}: the whole text can be read')
+            apart = await page.evaluate("document.querySelector('.flip-close').getBoundingClientRect().bottom <= document.querySelector('.flip .about-body').getBoundingClientRect().top + 1")
+            check(apart, f'{name}: the ✕ is above the text and its scrollbar')
             await page.keyboard.press('Escape')
             await page.wait_for_function(closed)
             await button.click()
@@ -64,7 +66,8 @@ async def main() -> int:
             await page.click('.tab[data-tab="cards"]')
             # the pages slide: wait until the tab's page rests in the middle
             await page.wait_for_function("(() => { const x = document.querySelector('[data-page=\"cards\"]').getBoundingClientRect().left; const same = window.lastX === x && Math.abs(x) < 20; window.lastX = x; return same; })()", polling=250)
-            await page.locator('[data-page="cards"] .tile-box:has([data-game="belot"]) .tile-info').click()
+            # not locator.click(): its own scrolling moves the pager to another tab
+            await page.eval_on_selector('[data-page="cards"] .tile-box:has([data-game="belot"]) .tile-info', 'b => b.click()')
             await page.wait_for_selector(f'.flip.is-open {text}')
             await page.click('.flip-close')
             await page.wait_for_function(closed)

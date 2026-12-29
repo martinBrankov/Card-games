@@ -235,11 +235,13 @@ export function lobbyIntro({ site, kinds } = readSite()) {
 export function lobbyAbout({ games } = readSite()) {
     const article = (g) => `<article class="about" data-about="${esc(g.id)}" hidden="until-found">
 <h3>${esc(g.name)}</h3>
+<div class="about-body">
 <h4>За играта</h4>
 ${paragraphs([g.about, g.text])}
 ${g.rules.length ? `<h4>Правила</h4>\n<ol>${g.rules.map((r) => `<li>${esc(r)}</li>`).join('')}</ol>` : ''}
 ${g.history ? `<h4>История</h4>\n${paragraphs([g.history])}` : ''}
 <p class="about-links"><a class="about-play" href="../play.html?game=${encodeURIComponent(g.id)}" rel="nofollow">Играй</a> <a href="../igri/${g.slug}/">Още за ${esc(g.name)}</a></p>
+</div>
 </article>`;
     return `<div id="game-about">\n${games.map(article).join('\n')}\n</div>`;
 }

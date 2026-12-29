@@ -51,7 +51,7 @@ export class InfoCards {
         face.style.cssText = tile.style.cssText;
         face.style.gridArea = '';
         face.append(...[...tile.cloneNode(true).childNodes]);
-        const close = h('button', { class: 'flip-close', type: 'button', 'aria-label': 'Затвори' }, '✕');
+        const close = h('button', { class: 'flip-close', type: 'button', 'aria-label': 'Затвори' });
         const back = h('div', { class: 'flip-back' }, close);
         const inner = h('div', { class: 'flip-inner' }, face, back);
         const card = h('div', { class: 'flip-card' }, inner);
@@ -59,9 +59,9 @@ export class InfoCards {
         text.querySelector<HTMLAnchorElement>('.about-play')?.setAttribute('href', tile.getAttribute('href')!);
         back.append(text);
         text.removeAttribute('hidden');
-        text.scrollTop = 0;
         document.body.append(dialog);
         dialog.showModal();
+        text.querySelector('.about-body')?.scrollTo(0, 0);
         const full = card.getBoundingClientRect();
         back.style.setProperty('--full', `${full.width}px`);
 
