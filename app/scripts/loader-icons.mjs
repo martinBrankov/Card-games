@@ -6,9 +6,20 @@ import { readGames } from './games.mjs';
 // lobby uses the same URLs, so its cached banners can also serve as icons.
 export function loaderIcons(singleGame) {
     const icons = new Map();
+    const backgrounds = {};
     const files = new Map();
     const games = singleGame ? [singleGame] : readGames();
     for (const { id } of games) {
+        // Use the full lobby image beside the stage, also in builds distributed without the lobby.
+        for (const shape of ['panorama', 'wide', 'square']) {
+            const url = '/lobby/banners/' + id + '-' + shape + '.webp';
+            const path = fileURLToPath(new URL('../..' + url, import.meta.url));
+            if (!existsSync(path)) continue;
+            backgrounds[id] = url;
+            files.set(url, path);
+            break;
+        }
+        if (!backgrounds[id]) throw new Error('Missing desktop artwork for ' + id);
         // The menu's picture (core/belotEmerald/adventure.ts): the same cached panorama in dev, Pages and single-game builds.
         const panorama = '/lobby/banners/small/' + id + '-panorama.webp';
         const picture = fileURLToPath(new URL('../..' + panorama, import.meta.url));
@@ -25,6 +36,9 @@ export function loaderIcons(singleGame) {
 
     return {
         name: 'loader-icons',
+        config() {
+            return { define: { __PLAY_BACKGROUNDS__: JSON.stringify(backgrounds) } };
+        },
         transformIndexHtml(html) {
             if (!html.includes('data-loading-icon')) return;
             const fixed = singleGame?.id ?? html.match(/data-game="([a-z0-9-]+)"/)?.[1];

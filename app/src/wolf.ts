@@ -1,3 +1,4 @@
+import { playScenery } from './playScenery';
 import { titleLogo } from './core/titleLogo';
 import { gameInfo } from './core/game/catalog';
 import { dialogCrest } from './core/dialogCrest';
@@ -13,6 +14,7 @@ import { pageLook } from './core/pageLook';
 import { previewSkin } from '../../shared/gameSkin';
 import { Sound } from './core/Sound';
 await currentPlayer();
+playScenery('wild');
 
 const sound = new Sound();
 sound.autoUnlock();

@@ -2,9 +2,9 @@ import { groupFor } from './core/cardTable';
 import { pageLook, type CardTheme } from './core/pageLook';
 import { currentPlayer, lobbyUrl, signIn } from './playerAccess';
 import './play.css';
-import './desktop.css';
+import { playScenery } from './playScenery';
 import { App } from './core/App';
-import { gameInfo } from './core/game/catalog';
+import { GAMES, gameInfo } from './core/game/catalog';
 import { SOUND } from './core/di/tokens';
 import { GoogleAds } from './core/ads/GoogleAds';
 import { byId, linkMenu, linkSound, playControls, revealGame, sceneLoader } from './playControls';
@@ -34,28 +34,7 @@ if (await hidden) {
 const pack = standalone ? null : params.get('pack');
 const info = gameInfo(gameId ?? '');
 
-// Keep the same portrait stage and controls. The side columns only use the space left over.
-if (info && !standalone) {
-    const scene = document.createElement('div');
-    scene.className = 'play-scenery';
-    scene.setAttribute('aria-hidden', 'true');
-    const shape = info.id === 'arrow-cube' ? 'wide' : 'panorama';
-    scene.style.setProperty('--art', `url("./lobby/banners/${info.id}-${shape}.webp")`);
-    if (features?.ads && params.get('ads') !== 'off') {
-        // Layout preview only. No display ad requests or changes to the H5 break placements.
-        scene.classList.toggle('preview-ads', params.get('adPreview') === '1');
-        for (const side of ['left', 'right']) {
-            const column = document.createElement('div');
-            column.className = 'ad-column ' + side;
-            const slot = document.createElement('div');
-            slot.id = 'ad-' + side;
-            slot.className = 'ad-slot';
-            column.append(slot);
-            scene.append(column);
-        }
-    }
-    byId('play').before(scene);
-}
+playScenery((info ?? GAMES[0]).id, features?.ads);
 // The skin: the backoffice's choice for this game (Скинове), or the one asked for in the address.
 const skin = previewSkin(params) ?? (flags ? await loadSkin(flags, info?.id ?? null) : DEFAULT_SKIN);
 // The loader's picture comes with the page, then the first screen's, then the rest behind the game.

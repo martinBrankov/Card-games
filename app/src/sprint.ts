@@ -1,3 +1,4 @@
+import { playScenery } from './playScenery';
 import { titleLogo } from './core/titleLogo';
 import { gameInfo } from './core/game/catalog';
 import { dialogCrest } from './core/dialogCrest';
@@ -13,6 +14,7 @@ import { SprintCanvas } from './components/SprintCanvas';
 import type { ForestWorld } from './components/ForestWorld';
 import { act, fresh, tick, score, type Action } from './game/forest-sprint/moves';
 await currentPlayer();
+playScenery('forest-sprint');
 
 const sound = new Sound();
 sound.autoUnlock();
