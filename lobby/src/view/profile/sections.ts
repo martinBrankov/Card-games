@@ -26,6 +26,10 @@ const settings: ProfileSection = {
         window.addEventListener('pageshow', show);
         const element = h('div', {}, sound.row);
         if (online) element.append(...inviteSetting());
+        // Google's script is not on this page: the lobby's foot opens its message, this explains the choice
+        element.append(h('div', { class: 'profile-row' },
+            h('span', {}, h('strong', {}, 'Реклами'), h('small', {}, 'Какви реклами виждаш и как да промениш избора си.')),
+            h('a', { class: 'profile-button', href: 'privacy.html#ads' }, 'Отвори')));
         return element;
     },
 };

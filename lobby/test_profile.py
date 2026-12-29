@@ -51,6 +51,7 @@ def check_local(browser):
     expect(sound).not_to_be_checked()
     sound.click()
     assert page.evaluate("localStorage.getItem('card-games:muted')") == '0'
+    expect(page.locator('#settings a')).to_have_attribute('href', 'privacy.html#ads')
     fits(page)
 
     page.get_by_role('link', name='Към игрите').click()
