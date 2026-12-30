@@ -2088,6 +2088,9 @@ html:has(.account-dialog[open]) { overflow: hidden; }
     --ad-h: 100px;
 }
 
+/* Our creative follows the same column as the spotlight. Never resize a Google unit. */
+.ad > .promo-banner { width: 100%; }
+
 .ad .adsbygoogle,
 .ad-test {
     display: inline-block;
@@ -2123,7 +2126,7 @@ html:has(.account-dialog[open]) { overflow: hidden; }
     z-index: 20;
     display: grid;
     justify-items: center;
-    padding: 5px 5px calc(5px + env(safe-area-inset-bottom));
+    padding: 5px 0 calc(5px + env(safe-area-inset-bottom));
     background: var(--bg);
     box-shadow: inset 0 1px 0 rgba(255, 218, 139, 0.25), 0 -6px 24px rgba(0, 0, 0, 0.45);
 }
@@ -2174,11 +2177,8 @@ html:has(.account-dialog[open]) { overflow: hidden; }
 .house-anchor-expand:hover, .house-anchor-expand:focus-visible { background: #493720; color: white; }
 
 .house-anchor-box {
-    --banner-width: 320px;
-    /* Centre the banner unless the close control needs the space on narrow screens. */
-    width: min(var(--banner-width), 100% - 50px);
-    margin-left: auto;
-    margin-right: max(50px, (100% - var(--banner-width)) / 2);
+    position: relative;
+    width: calc(min(100%, var(--page)) - 2 * var(--pad));
     height: 84px;
 }
 .house-anchor-box .promo-banner { width: 100%; height: 100%; }
@@ -2210,12 +2210,30 @@ html:has(.account-dialog[open]) { overflow: hidden; }
 .house-anchor-close::after { transform: rotate(-45deg); }
 .house-anchor-close:hover, .house-anchor-close:focus-visible { color: var(--accent); border-color: var(--accent); }
 
+/* Small glyph, full touch target. The close button is a sibling of the sponsored link. */
+@media (width < 850px) {
+    .house-anchor-close {
+        top: 0;
+        right: 0;
+        padding: 0 0 14px 14px;
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+        color: #261b21b3;
+        filter: drop-shadow(0 0 1px #fff);
+    }
+    .house-anchor-close::before, .house-anchor-close::after { width: 13px; height: 1.5px; }
+    .house-anchor-close:hover, .house-anchor-close:focus-visible { color: #160e12; }
+    .house-anchor-close:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
+    .house-anchor [data-brami] .promo-badge { top: auto; right: 7px; bottom: 6px; left: auto; }
+}
+
 /* the last links stay above the bar or the smaller tab */
 .with-house-anchor:has(.house-anchor.collapsed) .lobby-foot { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
 .with-house-anchor .lobby-foot { padding-bottom: calc(122px + env(safe-area-inset-bottom)); }
 
 @media (min-width: 850px) {
-    .house-anchor-box { --banner-width: 728px; height: 90px; }
+    .house-anchor-box { height: 90px; }
 }
 
 @media (max-width: 347px) {

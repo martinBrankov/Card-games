@@ -1,3 +1,5 @@
+import { setupPopup } from '../../../../shared/social';
+
 export interface PanelButton {
     text: string;
     primary?: boolean;
@@ -16,14 +18,11 @@ export interface QuestionLook {
     countdown?(seconds: number): string;
 }
 
-/**
- * What the page says over a game at a table of the server: a question with buttons (`.mode-dialog`, as „Как ще
- * играеш?“) and one-line notes that do not stop the game. Plain DOM: it is there before the game's own scene.
- */
+/** Shared multiplayer questions and non-blocking table notices. */
 export class TablePanel {
-    private dialog: HTMLElement | null = null;
+    private dialog: HTMLDialogElement | null = null;
     private name = '';
-    private readonly status = document.createElement('p');
+    private status?: HTMLElement;
     private clock?: ReturnType<typeof setInterval>;
     /** One place for the lines of every panel of the page. */
     private readonly notes = document.querySelector('.table-notes') ?? document.createElement('div');
@@ -38,18 +37,24 @@ export class TablePanel {
     ask(title: string, text: string, buttons: PanelButton[], look: QuestionLook = {}): void {
         this.close();
         this.name = look.name ?? '';
-        const dialog = document.createElement('div');
-        dialog.className = 'mode-dialog';
-        dialog.setAttribute('role', 'dialog');
-        dialog.setAttribute('aria-modal', 'true');
-        dialog.setAttribute('aria-label', title);
-        const card = document.createElement('div');
-        card.className = 'mode-card';
-        const heading = document.createElement('h1');
-        heading.textContent = title;
-        const message = document.createElement('p');
-        message.textContent = text;
-        card.append(heading, ...(text ? [message] : []), ...(look.content ?? []));
+        const { dialog, content: card, note } = setupPopup(title, 'МУЛТИПЛЕЪР');
+        dialog.classList.add('table-question');
+        // Only a server event, timeout or explicit answer can dismiss this question.
+        dialog.oncancel = event => event.preventDefault();
+        dialog.querySelector('.setup-panel')!.classList.add('mode-card');
+        this.status = note;
+        note.className = 'mode-note';
+        if (text) {
+            const message = document.createElement('p');
+            message.textContent = text;
+            card.append(message);
+        }
+        if (look.content?.length) {
+            const roster = document.createElement('div');
+            roster.className = 'match-roster';
+            roster.append(...look.content);
+            card.append(roster);
+        }
         if (look.busy) {
             const spinner = document.createElement('div');
             spinner.className = 'table-spinner';
@@ -58,7 +63,7 @@ export class TablePanel {
         for (const { text: label, primary, stays, work } of buttons) {
             const button = document.createElement('button');
             button.type = 'button';
-            button.className = primary ? 'mode-choice primary' : 'mode-choice';
+            button.className = primary ? 'mode-choice gold' : 'mode-choice';
             button.textContent = label;
             button.onclick = () => {
                 if (stays) button.disabled = true;
@@ -67,8 +72,6 @@ export class TablePanel {
             };
             card.append(button);
         }
-        this.status.className = 'mode-note';
-        this.status.textContent = '';
         if (look.ms !== undefined) {
             const end = Date.now() + look.ms;
             const clock = document.createElement('p');
@@ -80,23 +83,23 @@ export class TablePanel {
             };
             step();
             this.clock = setInterval(step, 250);
-            card.append(clock, this.status);
+            card.append(clock);
         }
-        dialog.append(card);
-        document.body.append(dialog);
         this.dialog = dialog;
     }
 
     /** One line in the open question. */
     say(text: string): void {
-        this.status.textContent = text;
+        if (this.status) this.status.textContent = text;
     }
 
     /** `name`: only that question. */
     close(name?: string): void {
         if (name !== undefined && name !== this.name) return;
         clearInterval(this.clock);
+        this.dialog?.close();
         this.dialog?.remove();
+        this.status = undefined;
         this.dialog = null;
     }
 

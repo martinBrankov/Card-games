@@ -243,6 +243,38 @@ def check_watch(open_site):
     print('  ✓ a player shares the table: the link, how many watch, the end')
 
 
+def check_match(open_site):
+    site = open_site()
+    p = site.page
+    p.add_style_tag(path=str(HERE.parent / 'app/src/play.css'))
+    p.evaluate("""() => {
+        window.sent=[]; window.mp=new social.MatchPanel({send:(type,data)=>sent.push([type,data])});
+        const who=(name,rating,wins,losses)=>({name,record:{rating,wins,losses,drops:0,leaves:0}});
+        mp.receive({type:'match:found',payload:{players:[who('Мартин62',1293,553,734),who('Силвия98',1182,116,168),who('pernik74',1203,200,196)],me:who('Играч',1183,0,1),ms:60000}});
+    }""")
+    dialog = p.locator('dialog.game-setup')
+    expect(dialog.locator('.match-player')).to_have_count(4)
+    p.keyboard.press('Escape')
+    expect(dialog).to_be_visible()
+    accept = site.button('Приемам')
+    top = accept.bounding_box()['y']
+    p.evaluate("mp.receive({type:'match:accepted',payload:{count:1,of:4}})")
+    expect(dialog.locator('.mode-note')).to_have_text('Приели: 1 от 4')
+    assert abs(accept.bounding_box()['y'] - top) < 1
+    for width, height in [(320, 568), (390, 844), (844, 390), (1673, 886)]:
+        p.set_viewport_size(dict(width=width, height=height))
+        for selector in ('.setup-panel', '.match-roster', '.mode-choice', '.match-clock', '.mode-note'):
+            element = dialog.locator(selector).first
+            expect(element).to_be_in_viewport(ratio=0.99)
+            assert element.evaluate('el => el.scrollWidth <= el.clientWidth')
+    accept.click()
+    expect(accept).to_be_disabled()
+    assert p.evaluate('sent') == [['match:answer', {'yes': True}]]
+    p.evaluate("mp.receive({type:'table:start',payload:{}})")
+    expect(dialog).to_have_count(0)
+    print('  ✓ multiplayer confirmation, statistics and countdown across screen sizes')
+
+
 def main():
     with TemporaryDirectory() as folder:
         bundle = Path(folder) / 'social.js'
@@ -250,7 +282,7 @@ def main():
         script = bundle.read_text(encoding='utf-8')
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=chrome_path())
-        for check in (check_guest, check_host, check_link, check_watch, check_no_answer, check_visitor, check_friend):
+        for check in (check_guest, check_host, check_link, check_watch, check_no_answer, check_visitor, check_friend, check_match):
             check(lambda: Site(browser, script))
         browser.close()
     print('✓ friends and private tables in the browser')

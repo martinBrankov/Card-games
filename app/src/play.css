@@ -79,94 +79,62 @@ body {
 .preview-board .light { background-image: url('/asset-packs/tabla/checker-white@2x.webp') }
 .preview-board .dark { background-image: url('/asset-packs/tabla/checker-black@2x.webp') }
 
-/* „Игра с друг играч“ / „Игра с бот“ before a game with an online version (onlinePlay.ts) */
-.mode-dialog {
-    position: fixed;
-    inset: 0;
-    z-index: 20;
-    display: grid;
-    place-items: center;
-    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
-    padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
-             max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
-    background: radial-gradient(ellipse at 50% 30%, rgba(40, 32, 12, 0.78), rgba(8, 10, 14, 0.92));
-    backdrop-filter: blur(6px);
-}
-
-.mode-card {
-    box-sizing: border-box;
-    width: min(360px, 100%);
-    max-height: 100%;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    overflow-wrap: anywhere;
-    grid-template-columns: minmax(0, 1fr);
-    display: grid;
-    gap: 14px;
-    padding: 26px clamp(14px, 5vw, 22px) 22px;
-    border-radius: 18px;
-    border: 1px solid rgba(226, 184, 90, 0.55);
-    background: linear-gradient(180deg, #1d1a12, #11100c);
-    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 230, 160, 0.18);
-    text-align: center;
-}
-
-.mode-card h1 {
-    margin: 0;
-    font: 700 clamp(22px, 7vw, 30px)/1.15 Georgia, 'Times New Roman', serif;
-    color: #f3d48a;
-    letter-spacing: 0.02em;
-}
-
-.mode-card p {
-    margin: 0 0 4px;
-    color: #d9cba8;
-    font-size: 16px;
-}
-
-.mode-choice {
-    font: 700 17px/1.2 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-    padding: 15px 16px;
-    border-radius: 999px;
-    border: 1px solid rgba(226, 184, 90, 0.6);
-    background: rgba(255, 255, 255, 0.04);
-    color: #f3e2b4;
-    cursor: pointer;
-}
-
-.mode-choice.primary {
-    border-color: transparent;
-    background: linear-gradient(180deg, #f6d98b, #c9962f);
-    color: #241806;
-    box-shadow: 0 6px 18px rgba(201, 150, 47, 0.35);
-}
-
-.mode-choice:disabled {
-    opacity: 0.6;
-    cursor: default;
-}
-
-.mode-card .mode-note {
-    min-height: 1.4em;
-    margin: 2px 0 0;
+/* Table questions use the same crowned panel as the multiplayer setup. */
+.table-question .mode-card { overflow-wrap: anywhere; }
+.table-question .mode-card article { display: grid; grid-template-columns: minmax(0, 1fr); }
+.table-question .mode-card .mode-note,
+.table-question .mode-card .match-clock {
+    margin: 6px 0 0;
     font-size: 14px;
-    color: #f0b8a8;
+    font-variant-numeric: tabular-nums;
 }
+.table-question .mode-card .mode-note { color: #ffda8b; }
+.table-question .mode-card .match-clock { color: #e4dcca; }
+.table-question .mode-card .mode-choice:disabled { cursor: default; }
 
-/* The players who were found, before an online game (core/net/MatchPanel.ts) */
-.match-player {
+/* Scroll only the roster when possible so that time-limited answers remain visible. */
+.table-question:has(.match-roster) .mode-note { display: block; min-height: 1.4em; }
+.match-roster {
     display: grid;
     gap: 8px;
-    padding: 10px 8px;
-    border-radius: 12px;
-    background: rgba(255, 255, 255, 0.05);
+    margin-bottom: 8px;
+    max-height: max(86px, 96dvh - var(--crown) - 300px);
+    overflow: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #b5935b transparent;
 }
-.match-player strong { font: 700 18px/1.2 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: #f3e2b4 }
-.match-player small { color: #d9cba8 }
-.match-player dl { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; margin: 0; overflow-wrap: normal }
-.match-player dt { font: 500 11px/1.2 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: #d9cba8 }
-.match-player dd { margin: 0; font: 700 18px/1.3 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: #fff3d0 }
-.mode-card .match-clock { margin: 0; font-size: 14px }
+.match-roster .match-player {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+    padding: 9px 5px;
+    border-radius: 14px;
+    border: 1px solid #eac57b36;
+    background: #10101685;
+}
+.match-player strong { font: 700 17px/1.2 Georgia, serif; color: #fff4db; }
+.match-roster .match-player:last-child { background: #ffda8b0d; border-color: #eac57b88; }
+.match-player:last-child strong { color: #ffda8b; }
+.match-player dl { display: grid; grid-template-columns: 1fr .95fr .95fr 1.03fr 1.24fr; word-break: normal; margin: 0; }
+.match-player dl > div + div { border-left: 1px solid #eac57b29; }
+.match-player dt { font: 500 11px/1.2 system-ui, sans-serif; color: #d6cbb6; }
+.match-player dd { margin: 0; font: 700 16px/1.3 system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+@media (max-height: 740px) {
+    dialog.social.table-question:has(.match-roster) { --crown: 52px; }
+    .table-question:has(.match-roster) .mode-card { padding-block: 10px; }
+    .table-question .mode-card h2 { margin-bottom: 8px; }
+    .match-roster { max-height: max(86px, 96dvh - var(--crown) - 268px); gap: 6px; }
+    .match-roster .match-player { padding-block: 5px; gap: 3px; }
+}
+@media (max-width: 410px) {
+    .table-question .mode-card { padding-inline: 10px; }
+    .match-player dt { font-size: 10px; }
+}
+@media (max-height: 530px) and (min-width: 600px) {
+    dialog.social.table-question:has(.match-roster) { width: min(94vw, 760px); }
+    .table-question article:has(.match-roster) { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); column-gap: 16px; }
+    .match-roster { grid-row: 1 / span 3; max-height: 154px; margin: 0; }
+}
 
 /* A game at a table of the server (core/net/TablePanel.ts): looking for players, one-line notes over the game */
 .table-spinner {
@@ -376,11 +344,12 @@ dialog.social.game-setup {
     border-radius: 24px;
     box-shadow: 0 16px 40px #0007, inset 0 1px #ffe4a344;
 }
+.game-setup h2[data-caption="МУЛТИПЛЕЪР"] { --caption-gap: 66px; }
 .game-setup .setup-panel h2::before {
     content: attr(data-caption);
     font: 700 11px/1.4 system-ui, sans-serif;
     letter-spacing: .18em;
-    background: linear-gradient(90deg, transparent, #dbad64 calc(50% - 40px), transparent calc(50% - 40px) calc(50% + 40px), #dbad64 calc(50% + 40px), transparent) center / min(100%, 290px) 1px no-repeat;
+    background: linear-gradient(90deg, transparent, #dbad64 calc(50% - var(--caption-gap, 40px)), transparent calc(50% - var(--caption-gap, 40px)) calc(50% + var(--caption-gap, 40px)), #dbad64 calc(50% + var(--caption-gap, 40px)), transparent) center / min(100%, 290px) 1px no-repeat;
 }
 @media (max-height: 390px) {
     dialog.social.game-setup { --crown: 48px; }

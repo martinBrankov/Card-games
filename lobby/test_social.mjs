@@ -18,6 +18,7 @@ await (esbuild.build ?? esbuild.default.build)({
     stdin: {
         contents: `export { watchInvites, privateTable } from './shared/social';
             export { TableShare } from './app/src/core/net/TableShare';
+            export { MatchPanel } from './app/src/core/net/MatchPanel';
             export { beforePlay, chooseMode, sharedInvitation } from './app/src/onlinePlay';
             export { roster, inviteOpponent } from './app/src/core/net/tableFriends';`,
         resolveDir: fileURLToPath(new URL('../', import.meta.url)), loader: 'ts',

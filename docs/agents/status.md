@@ -99,6 +99,10 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- Multiplayer confirmation and table questions use the shared gear dialog. Browser coverage in lobby/test_social.py checks the four-player roster, stable actions and closing on start.
+
+- Lobby house ads follow the game column. The mobile close glyph sits inside the banner with a 44px touch target. Google sizes are unchanged. Width checks in `lobby/test_ads.py house`.
+
 - Category header symbols — `app/src/core/belotEmerald/categoryMark.ts` uses the existing gold gradient. Lobby defaults in `lobby/data/lobby.json`, older Gamuko placements upgraded by `currentCategories` in `shared/siteRules.ts` (categoryRevision 1). Keep palette and pause behavior independent of categorisation.
 
 - 2026-12-30 · **Every player at a table has their own colour** (Martin: „и двамата са с белите … в не се сърди човече всички са с червените“; „може да се върти масата“). The server shows everybody the game as „the player“ (seat 0), so everybody also got the player's colour. Now `TableView.side` says whose colours they have, `GameLogic.side$` → `Game.takeSide(side)` repaints the parts (`base/sides.ts` `fromSide`), the places on the screen stay: tabla, ludo (the board turns, `PathBoard.turns`), go, reversi, gomoku, connect four, tic-tac-toe, halma, xiangqi, dots, ladders, estates, curling, air hockey, table tennis, cannons. Draughts and morris had right colours but the black player sat at the top: the board (hand) is turned now. Decided: whoever moves first has the first colour, a new game swaps them (connect four, tic-tac-toe and halma keep them). The check screenshots of „Четири в редица“ showed no discs (stand-in `earcut` without holes; the live game was right): the checks take the real one now. Check: `sides.test.ts`, `watch.py --sides`.
