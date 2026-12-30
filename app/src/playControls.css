@@ -199,8 +199,8 @@ body > #panel.modal {
     font-weight: 500;
     text-shadow: var(--normal-shadow);
 }
-:root[data-skin="glass"] .mode-dialog { background: #0006 }
-:root[data-skin="glass"] .mode-card :is(h1, p, .mode-note) { color: inherit }
+:root[data-skin="glass"] .table-question::backdrop { background: #0006 }
+:root[data-skin="glass"] .mode-card :is(h2, p, .mode-note) { color: inherit }
 :root[data-skin="glass"] .player-menu::backdrop { background: #0006 }
 :root[data-skin="glass"] .player-menu h2 { text-align: center }
 .player-menu h2 { margin: 0 0 12px; font-size: 20px }

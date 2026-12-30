@@ -99,6 +99,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- Multiplayer confirmation and table questions use the shared gear dialog. Browser coverage in lobby/test_social.py checks the four-player roster, stable actions and closing on start.
+
 - Lobby house ads follow the game column. The mobile close glyph sits inside the banner with a 44px touch target. Google sizes are unchanged. Width checks in `lobby/test_ads.py house`.
 
 - Category header symbols — `app/src/core/belotEmerald/categoryMark.ts` uses the existing gold gradient. Lobby defaults in `lobby/data/lobby.json`, older Gamuko placements upgraded by `currentCategories` in `shared/siteRules.ts` (categoryRevision 1). Keep palette and pause behavior independent of categorisation.

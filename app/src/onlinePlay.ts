@@ -1,5 +1,5 @@
 import { playsOnline } from '../../shared/siteApi';
-import { checkInvitation, setupPopup, joinSharedTable, SocialError, enter, onlineAvailable, popup, privateTable } from '../../shared/social';
+import { checkInvitation, setupPopup, joinSharedTable, SocialError, enter, onlineAvailable, privateTable } from '../../shared/social';
 import type { Player } from './playerAccess';
 import { GAMES } from './core/game/catalog';
 
@@ -11,7 +11,7 @@ export function offersOnline(game: string | null, player: Player | null, params:
 }
 
 export async function chooseVariant(): Promise<string> {
-    const { dialog, content, button } = popup('Избери вид табла');
+    const { dialog, content, button } = setupPopup('Избери вид табла');
     dialog.oncancel = e => e.preventDefault();
     return new Promise(resolve => {
         for (const [id,label] of [['classic','Табла'],['tapa','Тапа'],['dilbara','Дилбара']]) {
@@ -42,7 +42,7 @@ export async function chooseMode(game: string, name: string, seats = 2, variant?
 
 /** The server did not say whether there is an online game: the player decides, instead of a bot game out of nowhere. */
 async function askAgain(name: string, message: string, seats = 2): Promise<boolean> {
-    const { dialog, content, button, note } = popup(name);
+    const { dialog, content, button, note } = setupPopup(name, 'МУЛТИПЛЕЪР');
     dialog.oncancel = e => e.preventDefault();
     note.textContent = message;
     return new Promise(resolve => {
