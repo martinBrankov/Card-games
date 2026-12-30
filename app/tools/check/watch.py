@@ -22,7 +22,6 @@ import sys
 from io import BytesIO
 from urllib.request import urlopen
 
-from PIL import Image
 from playwright.async_api import async_playwright
 
 from browser import CHECK, open_phone, serve, shot_path, tap
@@ -113,6 +112,7 @@ async def sides(browser, base: str, server: str, game: str) -> list[str]:
         await context.close()
         return shot
     try:
+        from PIL import Image  # only here: CI, which does not run --sides, has no Pillow
         shots = [Image.open(BytesIO(shot)) for shot in await asyncio.gather(look(0), look(1))]
         both = Image.new('RGB', (sum(s.width for s in shots) + 10, shots[0].height))
         both.paste(shots[0], (0, 0))
