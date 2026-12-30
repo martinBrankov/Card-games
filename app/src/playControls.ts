@@ -2,7 +2,8 @@ import { cssEffects, dialogWhiteOf, interactions, lightText, markPageLook, rimSt
 import './playControls.css';
 import type { Sound } from './core/Sound';
 
-// Keep layout measurable while hidden, then reveal the controls with the first painted scene.
+// Keep layout measurable while hidden, then reveal the controls with the first painted scene. Never before it: what the
+// page asks meanwhile (`TablePanel`: looking for players, bots, no connection) lies over the loader.
 export function revealGame() {
     requestAnimationFrame(() => requestAnimationFrame(() => {
         document.body.classList.remove('game-loading');
