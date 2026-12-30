@@ -3,11 +3,12 @@
  * table of people who play random legal moves (chosen on their own screen's data, by the machine's guards), then one
  * person with bots. Checked: the game ends and says who won, everybody sees the same game from their side, exactly the
  * person on turn may play, and nobody gets a card they may not see. Somebody watches every table (`watching.ts`): they
- * get every change and nobody's hand. `node tools/check/logic.mjs online` plays all of them.
+ * get every change and nobody's hand. Games for fewer (`minSeats`) are played with empty seats too, without bots. `node tools/check/logic.mjs online` plays all of them.
  */
 import { TableServer } from '../../../src/game/online/TableServer';
 import type { TableGame, TableView } from '../../../src/game/online/TableGame';
 import type { MachineTable } from '../../../src/game/online/MachineTable';
+import { GAMES } from '../../../src/core/game/catalog';
 import * as games from './online-games';
 import { SHARED, TRIES, leaf, range, shuffled } from './online-people';
 
@@ -31,8 +32,9 @@ interface Client {
     act(): void;
 }
 
-function play(game: TableGame, rules: any, people: number): Promise<{ ended: boolean; views: number; moves: number }> {
-    const server = new TableServer(game, { pace: PACE, turnMs: 60_000 / PACE, bots: () => ({ enabled: true, delay: 0 }) });
+/** `alone`: a private table of exactly these people, the other seats stay empty. */
+function play(game: TableGame, rules: any, people: number, alone = false): Promise<{ ended: boolean; views: number; moves: number }> {
+    const server = new TableServer(game, { pace: PACE, turnMs: 60_000 / PACE, bots: () => ({ enabled: !alone, delay: 0 }), ...(alone ? { private: true, players: people } : {}) });
     const machine = rules.logic().definition;
     const clients: Client[] = [];
     let moves = 0;
@@ -65,6 +67,9 @@ function play(game: TableGame, rules: any, people: number): Promise<{ ended: boo
                         if (type === 'table:botOffer') setTimeout(() => session.receive({ type: 'table:bots', payload: { yes: true }, ts: 0 }));
                         if (type === 'table:start') {
                             client.names = payload.names;
+                            const free = payload.players.filter((p: any) => p.empty).length;
+                            const bots = payload.players.filter((p: any) => p.bot).length;
+                            if (alone && (free !== game.seats - people || bots)) fail(`${game.id}: ${people} people alone, ${free} empty seats and ${bots} bots`);
                             if (!i) setTimeout(() => session.receive({ type: 'watch:share', ts: 0 }));
                         }
                         if (type === 'watch:shared' && !i && !payload.viewers) {
@@ -201,6 +206,12 @@ async function main(): Promise<void> {
                 const started = Date.now();
                 const full = await play(game, game.rules, game.seats);
                 const alone = await play(game, game.rules, 1);
+                for (let few = game.minSeats ?? game.seats; few < game.seats; few++) {
+                    const party = await play(game, game.rules, few, true);
+                    if (!party.ended || party.moves < 2) fail(`${game.id}: ${few} people alone did not finish (${party.views} views, ${party.moves} moves)`);
+                }
+                const listed = GAMES.find((g) => g.id === game.id);
+                if (listed?.onlineMin !== game.minSeats) fail(`${game.id}: onlineMin in game.json is ${listed?.onlineMin}, minSeats ${game.minSeats}`);
                 if (!full.ended) fail(`${game.id}: a table of people did not finish (${full.views} views, ${full.moves} moves)`);
                 if (!alone.ended) fail(`${game.id}: a person with bots did not finish (${alone.views} views, ${alone.moves} moves)`);
                 if (full.moves < 2) fail(`${game.id}: people made only ${full.moves} moves`);

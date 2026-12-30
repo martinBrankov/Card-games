@@ -5,13 +5,14 @@ import { PokerLogic } from './PokerLogic';
 /** The seats in playing order, the player first. */
 const SEATS = ['you', 'georgi', 'elena'];
 
-/** Played by 3 people on the server (`online/`). */
+/** Played by 2 or 3 people on the server (`online/`). */
 export const online = machineTable({
     id: 'poker',
     seats: 3,
+    minSeats: 2,
     names: ['Георги', 'Елена'],
     logic: () => new PokerLogic(),
-    turn: turner({ seats: 3, words: [SEATS] }),
+    turn: turner({ seats: 3, words: [SEATS], arrays: ['empty'] }),
     turns: [
         { mine: 'playerDraws', theirs: 'botTurn', when: (context) => context.stage === 'draw' },
         { mine: 'playerBets', theirs: 'botTurn' },

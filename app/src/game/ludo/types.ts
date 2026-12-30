@@ -11,7 +11,9 @@ export interface LudoRules {
 
 export interface LudoContext {
     rules: LudoRules;
-    /** pieces[player][piece] = progress (-1 yard, 0 … 39 track, 40 … 43 home). */
+    /** Seats nobody has (a private table with fewer players). */
+    empty: boolean[];
+    /** An empty seat has no pieces. pieces[player][piece] = progress (-1 yard, 0 … 39 track, 40 … 43 home). */
     pieces: number[][];
     /** Whose turn it is. */
     turn: number;

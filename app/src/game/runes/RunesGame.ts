@@ -2,6 +2,7 @@ import type { FaceDown } from '../online/hiding';
 import { distinctUntilChanged, map } from 'rxjs';
 import type { Modal, PictureCardData, Settings } from '../../components';
 import { Game } from '../base/Game';
+import { showTaken } from '../base/emptySeats';
 import { WIDE_FRAME, fitFrame, isWide } from '../base/FrameLayout';
 import type { GameHost, SceneSize } from '../base/GameHost';
 import type { RunesEmitted, RunesLogic, RunesPhase } from './RunesLogic';
@@ -236,6 +237,7 @@ export class RunesGame extends Game<RunesConfig, RunesCommands, RunesOutput> {
 
     private bindState(): void {
         const state$ = this.logic.state$;
+        this.listen(state$.pipe(map((s) => s.context.empty.join()), distinctUntilChanged()), () => showTaken(this.context?.empty ?? [], SEATS.map((seat) => this.seatPart(seat))));
         this.listen(state$.pipe(map(phaseOf), distinctUntilChanged()), (phase) => phase && this.notify('phase', phase));
         this.listen(state$.pipe(map((s) => s.context.hands.map((h) => h.length).join()), distinctUntilChanged()), () => this.refreshSeats());
         this.listen(state$.pipe(map((s) => s.context.drawPile.length), distinctUntilChanged()), (n) => this.parts.drawPile.commands.emit('setCount', n));

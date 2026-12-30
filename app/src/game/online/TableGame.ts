@@ -8,6 +8,8 @@ export interface TableGame {
     readonly id: string;
     /** How many play at a table (people and bots together). */
     readonly seats: number;
+    /** The fewest who can play it at a private table: the other seats stay empty (default: all are taken). */
+    readonly minSeats?: number;
     /** The names the game's own texts use for the opponents, by relative seat 1 … seats-1 („Георги“, „Мария“ …). */
     readonly names: readonly (string | readonly string[])[];
     /** Partners sit opposite each other: seats 0 and 2 against 1 and 3. */
@@ -24,6 +26,8 @@ export interface TableHost {
     readonly pace: number;
     /** Time for a move, ms (before `pace`): whoever lets it run out loses. */
     readonly turnMs: number;
+    /** Seats nobody has in this game, not even a bot: a private table with fewer players. */
+    readonly empty?: readonly number[];
     /** A person has this seat (also while they reconnect); otherwise the game's own bot plays it. */
     isHuman(seat: number): boolean;
     /** The person of this seat is connected right now. */
@@ -103,8 +107,8 @@ export interface TableView {
 
 /** The first message of a table (`table:start`). */
 export interface TableStart {
-    /** The players by relative seat (0 = this player); `contact`: the id on the site of one who can be asked for friendship. */
-    players: { name: string; bot: boolean; contact?: string }[];
+    /** The players by relative seat (0 = this player); `contact`: the id on the site of one who can be asked for friendship; `empty`: nobody sits there. */
+    players: { name: string; bot: boolean; contact?: string; empty?: boolean }[];
     /** [the name in the game's texts, the player's name]. */
     names: [string, string][];
 }

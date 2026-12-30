@@ -3,6 +3,7 @@ import type { CardData } from '../../../src/components';
 import { SvaraLogic } from '../../../src/game/svara/SvaraLogic';
 import { act, botTurn, createContext, legalBets, settle, startHand, turnOf } from '../../../src/game/svara/moves';
 import { SEATS, bestSeats, evaluateHand, fullDeck, type Seat } from '../../../src/game/svara/rules';
+import { winnersOf } from '../../../src/game/online/winners';
 import type { SvaraContext } from '../../../src/game/svara/types';
 
 let failures = 0;
@@ -98,5 +99,6 @@ check('40 whole games (400 hands at most): chips kept, never below 0, svaras hap
     check('the machine starts dealing', logic.snapshot!.matches('dealing'));
     logic.destroy();
 }
+check('every seat can win an online game', SEATS.every((seat, i) => winnersOf('svara', { gameWinner: seat })?.join() === String(i)));
 console.log(failures ? `✗ ${failures} failed` : '✓ all passed');
 if (failures) process.exit(1);

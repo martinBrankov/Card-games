@@ -13,5 +13,6 @@
     ],
     "defaultPack": "gold",
     "deck": "full",
-    "online": 3
+    "online": 3,
+    "onlineMin": 2
 }

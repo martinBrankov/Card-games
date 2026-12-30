@@ -1,6 +1,7 @@
 import { distinctUntilChanged, map } from 'rxjs';
 import { fadeShown, isShown, cardCode, type Settings } from '../../components';
 import { Game } from '../base/Game';
+import { showTaken } from '../base/emptySeats';
 import { WIDE_FRAME, fitFrame, isWide } from '../base/FrameLayout';
 import type { GameHost, SceneSize } from '../base/GameHost';
 import type { BlackPeterEmitted, BlackPeterLogic, BlackPeterPhase } from './BlackPeterLogic';
@@ -154,7 +155,7 @@ export class BlackPeterGame extends Game<BlackPeterConfig, BlackPeterCommands, B
         const from = this.parts.discard.getGlobalPosition();
         this.parts.hand.commands.emit('sync', { cards: hands[HUMAN], from });
         for (const seat of SEATS) {
-            if (seat !== HUMAN) this.parts.hand.commands.emit('transfer', { from, to: this.seatPart(seat).toGlobal({ x: 52, y: 30 }), count: hands[seat].length });
+            if (seat !== HUMAN && hands[seat].length) this.parts.hand.commands.emit('transfer', { from, to: this.seatPart(seat).toGlobal({ x: 52, y: 30 }), count: hands[seat].length });
         }
         this.notify('dealt');
     }
@@ -202,6 +203,7 @@ export class BlackPeterGame extends Game<BlackPeterConfig, BlackPeterCommands, B
 
     private bindState(): void {
         const state$ = this.logic.state$;
+        this.listen(state$.pipe(map((s) => s.context.empty.join()), distinctUntilChanged()), () => showTaken(this.logic.snapshot?.context.empty ?? [], SEATS.map((seat) => this.seatPart(seat))));
         this.listen(state$.pipe(map(phaseOf), distinctUntilChanged()), (phase) => phase && this.notify('phase', phase));
         this.listen(state$.pipe(map((s) => s.context.hands.map((h) => h.length).join()), distinctUntilChanged()), () => this.refreshSeats());
         this.listen(state$.pipe(map((s) => `${phaseOf(s)}|${s.context.turn}|${s.context.donor}|${s.context.loser}`), distinctUntilChanged()), () => this.showTurn());
@@ -265,7 +267,7 @@ export class BlackPeterGame extends Game<BlackPeterConfig, BlackPeterCommands, B
         center(p.reveal, FRAME.width / 2, 240);
         place(p.banner, FRAME.width / 2, 500);
         center(p.hand, FRAME.width / 2, 436);
-        place(p.playerSeat, 14, 556);
+        place(p.playerSeat, 14, 572);
         place(p.discard, 346, 420);
         center(p.actions, FRAME.width / 2 + 52, 604);
     }

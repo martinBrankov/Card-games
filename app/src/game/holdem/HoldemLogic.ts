@@ -9,6 +9,8 @@ export interface HoldemInput {
     rules?: Partial<HoldemRules>;
     /** Random numbers for the shuffle and the bots. Tests pass a seeded one. */
     random?: () => number;
+    /** Seats nobody has. */
+    empty?: boolean[];
 }
 
 /** What the player can do. */
@@ -79,14 +81,14 @@ const holdemMachine = setup({
         }),
         clearTable: enqueueActions(({ enqueue }) => enqueue.emit({ type: 'tableCleared' })),
         newGame: enqueueActions(({ context, enqueue }) => {
-            const fresh = createContext(context.rules, context.random);
+            const fresh = createContext(context.rules, context.random, context.empty);
             enqueue.assign(() => fresh);
             enqueue.emit({ type: 'newGame', stacks: [...fresh.stacks] });
         }),
     },
 }).createMachine({
     id: 'holdem',
-    context: ({ input }) => createContext({ ...DEFAULT_RULES, ...input.rules }, input.random ?? Math.random),
+    context: ({ input }) => createContext({ ...DEFAULT_RULES, ...input.rules }, input.random ?? Math.random, input.empty),
     initial: 'dealing',
     // a new game can be started from any state
     on: { NEW_GAME: { target: '.dealing', actions: 'newGame' } },

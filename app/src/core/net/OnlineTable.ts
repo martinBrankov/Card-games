@@ -122,7 +122,7 @@ export class OnlineTable implements GameTable {
             if (payload.n <= this.last) return;
             this.last = payload.n;
         }
-        if (type === 'table:waiting') return this.search(payload.here);
+        if (type === 'table:waiting') return this.search(payload.here, payload.seats);
         if (type === 'table:botOffer') return this.offerBots(payload.here);
         if (type === 'table:start') {
             const start = payload as TableStart;
@@ -174,9 +174,10 @@ export class OnlineTable implements GameTable {
 
     // ---------------------------------------------------------------- what the player sees around the game
 
-    private search(here: number): void {
-        const missing = this.seats - here;
-        const text = this.seats === 2 ? 'Търсим ти съперник…' : `На масата: ${here} от ${this.seats}. ${missing === 1 ? 'Чакаме още един играч' : `Чакаме още ${missing} играчи`}…`;
+    /** `seats`: a private table may be played by fewer. */
+    private search(here: number, seats = this.seats): void {
+        const missing = seats - here;
+        const text = this.seats === 2 ? 'Търсим ти съперник…' : `На масата: ${here} от ${seats}. ${missing === 1 ? 'Чакаме още един играч' : `Чакаме още ${missing} играчи`}…`;
         this.panel.ask(this.seats === 2 ? 'Съперник' : 'Маса', text, [{ text: 'Отказ', work: () => this.goodbye(() => this.page.leave()) }], { busy: true });
     }
 

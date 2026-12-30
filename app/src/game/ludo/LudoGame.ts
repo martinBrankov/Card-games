@@ -2,6 +2,7 @@ import { Subscription, distinctUntilChanged, map, timer } from 'rxjs';
 import { fadeShown, type Modal, type Settings } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
+import { showTaken } from '../base/emptySeats';
 import { fromSide } from '../base/sides';
 import { fitBoardColumn, fitFrame, isWide, placeInTopRow } from '../base/FrameLayout';
 import { KINDS, LudoFactory, type LudoComponents } from './LudoFactory';
@@ -196,6 +197,7 @@ export class LudoGame extends Game<LudoConfig, LudoCommands, LudoOutput> {
 
     private bindState(): void {
         const watch = <T>(pick: (s: Snapshot) => T, apply: (value: T) => void) => this.listen(this.logic.state$.pipe(map(pick), distinctUntilChanged()), apply);
+        watch((s) => s.context.empty.join(), () => showTaken(this.logic.snapshot?.context.empty ?? [], this.parts.portraits, this.parts.names));
         watch((s) => `${PHASES.find((p) => s.hasTag(p)) ?? ''}:${s.context.turn}:${s.context.dice ?? ''}`, () => this.showTurn());
     }
 

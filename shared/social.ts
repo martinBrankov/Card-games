@@ -12,7 +12,8 @@ interface State {
     available?: boolean;
 }
 interface Room {
-    manual: boolean; started: boolean; seats: number; bots: number;
+    /** `min`: with so many the host may start; an older server does not say it. */
+    manual: boolean; started: boolean; seats: number; min?: number; bots: number;
     roster: {name:string; guest:number}[];
     members: { player: string; status: string }[]; here: number }
 const messages: Record<number,string> = {
@@ -237,6 +238,7 @@ export async function privateTable(game: string, name: string, seats: number, va
     const people = document.createElement('article');
     const count = label('p','');
     count.setAttribute('aria-live','polite');
+    const hint = label('p','');
     const roster = document.createElement('div');
     roster.className = 'room-roster';
     let leaving = false, started = false, busy = false;
@@ -265,7 +267,7 @@ export async function privateTable(game: string, name: string, seats: number, va
     controls.append(add,remove,start);
     start.disabled = add.disabled = true;
     remove.hidden = true;
-    content.append(count,roster,controls);
+    content.append(count,hint,roster,controls);
     if (code && share) content.append(share(game,code));
     let friends: HTMLDialogElement | undefined;
     content.append(button('Приятели',()=>{
@@ -283,7 +285,9 @@ export async function privateTable(game: string, name: string, seats: number, va
             controls.hidden = !table.manual;
             if (!table.manual && full) return await play(); // previous server during a rolling update
             started = !!table.started;
-            start.disabled = !full;
+            const min = table.min ?? seats;
+            start.disabled = table.here < min;
+            hint.textContent = full || min === seats ? '' : table.here < min ? 'Играе се от ' + min + ' до ' + seats + ' играчи.' : 'Можеш да започнеш или да изчакаш още играчи.';
             add.hidden = full;
             add.disabled = full;
             remove.hidden = !table.bots || started;
@@ -351,14 +355,14 @@ async function waitForRoom(room: string, game: string, variant: string, title: s
     async function refresh() {
         if (!dialog.open || launching || closed) return;
         try {
-            const state = await seatRequest<{here:number;seats:number;started?:boolean;bots?:number}>(guest,'ready',{room});
+            const state = await seatRequest<{here:number;seats:number;min?:number;started?:boolean;bots?:number}>(guest,'ready',{room});
             if (!dialog.open || launching) return;
             count.textContent = 'На масата · ' + state.here + ' / ' + state.seats;
             note.textContent = '';
             failed = false;
             leave.textContent = 'Напусни';
             if (state.bots) count.textContent += ' · Ботове ' + state.bots;
-            if (state.started === false && state.here === state.seats) count.textContent += ' · Чакаме домакина';
+            if (state.started === false && state.here >= (state.min ?? state.seats)) count.textContent += ' · Чакаме домакина';
             if (state.started ?? state.here === state.seats) {
                 launching = true;
                 leave.disabled = true;

@@ -41,6 +41,8 @@ export interface PokerContext {
     /** Source of luck for the bots. */
     random: () => number;
     balances: Record<Seat, number>;
+    /** Seats nobody has (a private table with fewer players), in the order of `SEATS`. */
+    empty: boolean[];
     /** Seats still in the game (not dropped for lack of chips). */
     inGame: Seat[];
     /** Seats still in this hand (not folded). */

@@ -4,8 +4,6 @@ import { RANKS, deckCards, shuffle, type CardData } from '../../components';
 export const SEATS = [0, 1, 2, 3] as const;
 export type Seat = 0 | 1 | 2 | 3;
 export const HUMAN: Seat = 0;
-/** Cards dealt per seat, starting with the human. */
-export const DEAL_SIZES: readonly number[] = [7, 6, 6, 6];
 
 /**
  * The card without a pair. It is a card no 9 – A deck has (the 2 of spades), so it can never pair up;
@@ -32,10 +30,14 @@ export function shuffledDeck(random: () => number = Math.random): CardData[] {
     return shuffle(newDeck(), random);
 }
 
-/** Deals 7 / 6 / 6 / 6 from the top of the deck, the human first. */
-export function dealHands(deck: readonly CardData[]): CardData[][] {
+/** Deals the whole deck from the top, the human first: 7 / 6 / 6 / 6, with fewer players 9 / 8 / 8 or 13 / 12. */
+export function dealHands(deck: readonly CardData[], empty: readonly boolean[] = []): CardData[][] {
+    const players = SEATS.filter((seat) => !empty[seat]);
     let at = 0;
-    return DEAL_SIZES.map((size) => {
+    return SEATS.map((seat) => {
+        const place = players.indexOf(seat);
+        if (place < 0) return [];
+        const size = Math.floor(deck.length / players.length) + (place < deck.length % players.length ? 1 : 0);
         const hand = deck.slice(at, at + size);
         at += size;
         return hand;

@@ -46,6 +46,8 @@ export interface Drive {
 export interface TableRules {
     id: string;
     seats: number;
+    /** Played by fewer too: the machine's input then has `empty` (by relative seat), and its data keeps it under this key. */
+    minSeats?: number;
     names: TableGame['names'];
     logic(): { readonly definition: unknown };
     /** Input of the machine. */
@@ -171,15 +173,24 @@ export class MachineTable implements TableCore {
     }
 
     start(): void {
-        this.starter = Math.floor(this.host.random() * this.rules.seats);
+        this.starter = this.taken(Math.floor(this.host.random() * this.rules.seats));
         this.begin();
+    }
+
+    private isEmpty(seat: number): boolean {
+        return this.host.empty?.includes(seat) ?? false;
+    }
+
+    /** This seat, or the next one where somebody sits. */
+    private taken(seat: number): number {
+        return this.seatsOf(seat).find((s) => !this.isEmpty(s))!;
     }
 
     private begin(): void {
         this.frame = this.home = this.starter;
         this.watchers.clear();
         this.masks = Array.from({ length: this.rules.seats }, () => new Mask(this.rules.hide ?? { seen: () => [] }, this.host.random));
-        const [snapshot, actions] = initialTransition(this.machine, { random: this.host.random, ...(typeof this.rules.input === 'function' ? this.rules.input(this.host.random, this.host.variant) : this.rules.input) } as never);
+        const [snapshot, actions] = initialTransition(this.machine, { random: this.host.random, ...(this.host.empty?.length ? { empty: this.seatsOf(this.starter).map((s) => this.isEmpty(s)) } : {}), ...(typeof this.rules.input === 'function' ? this.rules.input(this.host.random, this.host.variant) : this.rules.input) } as never);
         this.commit(snapshot as AnyMachineSnapshot, actions as any[]);
     }
 
@@ -322,7 +333,7 @@ export class MachineTable implements TableCore {
         clearTimeout(this.voteTimer);
         this.voteTimer = undefined;
         if (restart) {
-            this.starter = (this.starter + 1) % this.rules.seats;
+            this.starter = this.taken((this.starter + 1) % this.rules.seats);
             if (event.type === START_AGAIN || this.rules.fresh) return this.begin();
             if (this.rules.renew) this.snapshot = this.resolve(this.snapshot.value, this.rules.renew(this.snapshot.context));
             if (this.rules.starter !== 'keep') {
@@ -442,7 +453,7 @@ export class MachineTable implements TableCore {
     }
 
     private beside(seat: number): number {
-        const others = this.seatsOf(seat).slice(1);
+        const others = this.seatsOf(seat).slice(1).filter((s) => !this.isEmpty(s));
         return others.find((s) => this.host.isHuman(s)) ?? others[0];
     }
 
@@ -683,5 +694,5 @@ const emitted = (actions: any[]): any[] => actions.filter((a) => a.type === 'xst
 
 /** A game of the server from its rules. */
 export function machineTable(rules: TableRules): TableGame & { readonly rules: TableRules } {
-    return { id: rules.id, seats: rules.seats, names: rules.names, teams: rules.teams, rules, create: (host) => new MachineTable(rules, host) };
+    return { id: rules.id, seats: rules.seats, minSeats: rules.minSeats, names: rules.names, teams: rules.teams, rules, create: (host) => new MachineTable(rules, host) };
 }

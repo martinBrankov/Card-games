@@ -2,13 +2,14 @@ import { machineTable } from '../online/MachineTable';
 import { turner } from '../online/turning';
 import { OmahaLogic } from './OmahaLogic';
 
-/** Played by 3 people on the server (`online/`). */
+/** Played by 2 or 3 people on the server (`online/`). */
 export const online = machineTable({
     id: 'omaha',
     seats: 3,
+    minSeats: 2,
     names: ['Георги', 'Елена'],
     logic: () => new OmahaLogic(),
-    turn: turner({ seats: 3, arrays: ['hole', 'stacks', 'bets', 'committed', 'folded', 'out', 'acted', 'last', 'faced'], numbers: ['dealer', 'toAct', 'to', 'seat', 'seats'] }),
+    turn: turner({ seats: 3, arrays: ['empty', 'hole', 'stacks', 'bets', 'committed', 'folded', 'out', 'acted', 'last', 'faced'], numbers: ['dealer', 'toAct', 'to', 'seat', 'seats'] }),
     input: { rules: { lastOneWins: true } },
     turns: [{ mine: 'playerTurn', theirs: 'botTurn' }],
     onTurn: (context) => context.toAct,

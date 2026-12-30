@@ -2,6 +2,7 @@ import { distinctUntilChanged, map } from 'rxjs';
 import { fadeShown, type CardData, type Settings } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
+import { showTaken } from '../base/emptySeats';
 import { WIDE_FRAME, fitFrame, isWide } from '../base/FrameLayout';
 import { OmahaFactory, type OmahaComponents } from './OmahaFactory';
 import type { OmahaEmitted, OmahaEvent, OmahaLogic, OmahaPhase } from './OmahaLogic';
@@ -60,6 +61,7 @@ interface SeatNote {
  */
 export class OmahaGame extends Game<OmahaConfig, OmahaCommands, OmahaOutput> {
     private readonly factory: OmahaFactory;
+    private size: SceneSize = { width: 390, height: 844 };
     private parts!: OmahaComponents;
     private logic!: OmahaLogic;
     private dealer = 0;
@@ -298,11 +300,19 @@ export class OmahaGame extends Game<OmahaConfig, OmahaCommands, OmahaOutput> {
 
     private bindState(): void {
         const state$ = this.logic.state$;
+        this.listen(state$.pipe(map((s) => s.context.empty.join()), distinctUntilChanged()), () => this.showSeats());
         this.listen(state$.pipe(map(phaseOf), distinctUntilChanged()), (phase) => this.showPhase(phase));
         this.listen(state$.pipe(map((s) => this.controls(s)), distinctUntilChanged()), () => this.refreshControls());
         this.listen(state$.pipe(map((s) => s.context.stacks.join()), distinctUntilChanged()), () => this.refreshStacks());
         this.listen(state$.pipe(map((s) => s.context.toAct), distinctUntilChanged()), (seat) => this.showTurn(seat));
         this.listen(state$.pipe(map((s) => pot(s.context)), distinctUntilChanged()), () => this.refreshPot());
+    }
+
+    /** Only the seats somebody has; a lone opponent sits on the left. */
+    private showSeats(): void {
+        const { seats, holes, bets } = this.parts;
+        showTaken(this.logic.snapshot?.context.empty ?? [], seats, holes, bets);
+        this.layout(this.size);
     }
 
     private showPhase(phase: OmahaPhase | null): void {
@@ -400,6 +410,7 @@ export class OmahaGame extends Game<OmahaConfig, OmahaCommands, OmahaOutput> {
     // ---------------------------------------------------------------- layout
 
     protected layout(size: SceneSize): void {
+        this.size = size;
         const { width, height } = size;
         const p = this.parts;
         p.backdrop.commands.emit('setSize', { width, height });
@@ -425,12 +436,17 @@ export class OmahaGame extends Game<OmahaConfig, OmahaCommands, OmahaOutput> {
         const y = (v: number) => top + v;
         const half = FRAME.width / 2 - 8;
         // bots on the top, one at each side
-        place(p.seats[1], mx - half, y(0));
-        place(p.seats[2], mx + half - p.seats[2].layoutWidth, y(0));
-        center(p.holes[1], mx - half + p.seats[1].layoutWidth / 2, y(119));
-        center(p.holes[2], mx + half - p.seats[2].layoutWidth / 2, y(119));
+        const empty = this.logic.snapshot?.context.empty ?? [];
+        // a lone opponent sits on the left: in the middle the plate with the time would cover the face
+        const lone = empty[1] || empty[2];
+        const left = mx - half + p.seats[1].layoutWidth / 2;
+        const right = lone ? left : mx + half - p.seats[2].layoutWidth / 2;
+        place(p.seats[1], left - p.seats[1].layoutWidth / 2, y(0));
+        place(p.seats[2], right - p.seats[2].layoutWidth / 2, y(0));
+        center(p.holes[1], left, y(119));
+        center(p.holes[2], right, y(119));
         place(p.bets[1], mx - 130, y(213));
-        place(p.bets[2], mx + 130, y(213));
+        place(p.bets[2], lone ? mx - 130 : mx + 130, y(213));
         // the middle: street, five places, pot, what to pay
         place(p.street, mx - 80, y(204));
         place(p.board, mx, y(290));

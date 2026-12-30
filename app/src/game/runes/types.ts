@@ -20,6 +20,8 @@ export interface RunesContext {
     random: () => number;
     /** Deck order for a deal (tests stack it); null = shuffle the 40 cards with `random`. */
     stacked: (() => RuneCard[]) | null;
+    /** Seats nobody has (a private table with fewer players). */
+    empty: boolean[];
     /** One hand per seat. */
     hands: RuneCard[][];
     /** Draw pile; index 0 is the top. */
@@ -32,7 +34,7 @@ export interface RunesContext {
     seal: RuneColor | null;
     /** „Ехо“: the current player may add one normal card of this colour, or end the turn. */
     echo: RuneColor | null;
-    /** Turns in a row without a card played or drawn; 4 = the round ends in a tie. */
+    /** Turns in a row without a card played or drawn; one of everybody = the round ends in a tie. */
     passes: number;
     winner: RuneSeat | null;
     tie: boolean;
@@ -62,5 +64,7 @@ export type RunesEmitted =
 export interface RunesInput {
     random?: () => number;
     stacked?: () => RuneCard[];
+    /** Seats nobody has. */
+    empty?: boolean[];
     botDelay?: number;
 }

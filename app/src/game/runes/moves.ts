@@ -1,4 +1,5 @@
-import { DECK_SIZE, HAND_SIZE, HUMAN, MAX_PASSES, SEATS, firstNormal, isNormal, matches, newDeck, nextSeat, shuffleCards } from './rules';
+import { noneEmpty } from '../base/emptySeats';
+import { DECK_SIZE, HAND_SIZE, HUMAN, SEATS, firstNormal, isNormal, matches, newDeck, nextSeat, shuffleCards } from './rules';
 import type { RuneCard, RuneSeat, RunesContext, RunesEmitted, RunesInput } from './types';
 
 /** Every change as a pure function: context in → next context + announcements out. The machine decides WHEN. */
@@ -14,6 +15,7 @@ export function createContext(input: RunesInput = {}): RunesContext {
     return {
         random: input.random ?? Math.random,
         stacked: input.stacked ?? null,
+        empty: input.empty ?? noneEmpty(SEATS.length),
         hands: [[], [], [], []],
         drawPile: [],
         discard: [],
@@ -43,8 +45,8 @@ export function topCard(ctx: RunesContext): RuneCard | null {
  */
 export function deal(ctx: RunesContext): Step {
     const deck = ctx.stacked ? ctx.stacked() : shuffleCards(newDeck(), ctx.random);
-    const hands = SEATS.map((seat) => deck.slice(seat * HAND_SIZE, (seat + 1) * HAND_SIZE));
-    const rest = deck.slice(SEATS.length * HAND_SIZE);
+    const rest = [...deck];
+    const hands = SEATS.map((seat) => (ctx.empty[seat] ? [] : rest.splice(0, HAND_SIZE)));
     const at = firstNormal(rest);
     const top = rest[at];
     const setAside = rest.slice(0, at);
@@ -89,12 +91,12 @@ export function play(ctx: RunesContext, seat: RuneSeat, id: string): Step {
         return { context: { ...base, echo: card.color }, events };
     }
     const seal = !bonus && card.symbol === 'seal' ? card.color : null;
-    return { context: { ...base, seal, turn: nextSeat(seat) }, events };
+    return { context: { ...base, seal, turn: nextSeat(seat, ctx.empty) }, events };
 }
 
 /**
  * `seat` draws one card and the turn passes. An empty draw pile is refilled from the played cards
- * (shuffled; the top card stays). With nothing to draw at all the player skips; four skips in a row = tie.
+ * (shuffled; the top card stays). With nothing to draw at all the player skips; a skip of everybody in a row = tie.
  */
 export function draw(ctx: RunesContext, seat: RuneSeat): Step {
     if (!canDraw(ctx, seat)) return unchanged(ctx);
@@ -105,10 +107,10 @@ export function draw(ctx: RunesContext, seat: RuneSeat): Step {
         discard = discard.slice(-1);
         events.push({ type: 'reshuffled', count: drawPile.length });
     }
-    const turn = nextSeat(seat);
+    const turn = nextSeat(seat, ctx.empty);
     if (drawPile.length === 0) {
         const passes = ctx.passes + 1;
-        const tie = passes >= MAX_PASSES;
+        const tie = passes >= SEATS.filter((s) => !ctx.empty[s]).length;
         events.push({ type: 'skipped', seat });
         if (tie) events.push({ type: 'roundOver', winner: null });
         return { context: { ...ctx, drawPile, discard, passes, tie, seal: null, turn: tie ? seat : turn }, events };
@@ -122,7 +124,7 @@ export function draw(ctx: RunesContext, seat: RuneSeat): Step {
 /** Ends an „Ехо“ bonus without adding a card. */
 export function endTurn(ctx: RunesContext, seat: RuneSeat): Step {
     if (!canEndTurn(ctx, seat)) return unchanged(ctx);
-    return { context: { ...ctx, echo: null, turn: nextSeat(seat) }, events: [{ type: 'echoEnded', seat }] };
+    return { context: { ...ctx, echo: null, turn: nextSeat(seat, ctx.empty) }, events: [{ type: 'echoEnded', seat }] };
 }
 
 /**

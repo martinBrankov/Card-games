@@ -2,13 +2,14 @@ import { machineTable } from '../online/MachineTable';
 import { turner } from '../online/turning';
 import { RunesLogic } from './RunesLogic';
 
-/** Played by 4 people on the server (`online/`). */
+/** Played by 2 – 4 people on the server (`online/`). */
 export const online = machineTable({
     id: 'runes',
     seats: 4,
+    minSeats: 2,
     names: ['Георги', 'Мария', 'Иван'],
     logic: () => new RunesLogic(),
-    turn: turner({ seats: 4, arrays: ['hands'], numbers: ['turn', 'winner', 'seat'] }),
+    turn: turner({ seats: 4, arrays: ['empty', 'hands'], numbers: ['turn', 'winner', 'seat'] }),
     turns: [
         { mine: 'echo', theirs: 'bot', when: (context) => context.echo !== null },
         { mine: 'human', theirs: 'bot' },

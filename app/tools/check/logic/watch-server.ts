@@ -1,7 +1,7 @@
 /**
  * A game server for `watch.py`: at every address `/games/<game>?watch` simulated people play the game in its own tempo,
  * and whoever connects watches the first of them (or the one whose number is the code's last figure less 5). Any code opens the table, except one that a player's page has got:
- * without `?watch` the page plays itself, with simulated people in the other seats.
+ * without `?watch` the page plays itself, with simulated people in the other seats. PLAYERS=2: so many at each table.
  */
 import { createServer } from 'node:http';
 import { acceptUpgrade } from '../../../../server/associations/ws';
@@ -20,6 +20,8 @@ import { SHARED, TRIES, leaf, shuffled } from './online-people';
 type Watched = LocalServer & { watch(code: string, peer: ServerPeer): { close(): void } | null };
 /** A person thinks this long, ms. */
 const THINKS = 700;
+/** How many sit at a common table; by default everybody the game has a place for. */
+const PLAYERS = Number(process.env.PLAYERS) || undefined;
 const NAMES = ['Мартин', 'Елица', 'Стоян', 'Надя'];
 const tables = Object.fromEntries([...Object.values(games), airHockey, tableTennis].map((game) => [game.id, game])) as unknown as Record<string, TableGame & { rules: any }>;
 
@@ -29,14 +31,14 @@ function seat(server: Watched, i: number, act: (type: string, payload: any, send
     send(server instanceof ChessServer ? 'chess:join' : server instanceof BelotServer ? 'belot:join' : 'table:join');
 }
 
-const engine = (id: string): Watched => (id === 'chess' ? new ChessServer() : id === 'belot' ? new BelotServer() : new TableServer(tables[id], { private: true }));
+const engine = (id: string): Watched => (id === 'chess' ? new ChessServer() : id === 'belot' ? new BelotServer() : new TableServer(tables[id], { private: true, players: PLAYERS }));
 
 /** A new table with people who play; resolves with the link of the first one. `from` 1: the first seat is somebody else's. */
 function open(id: string, server = engine(id), from = 0): Promise<{ server: Watched; codes: string[] }> {
     return new Promise((resolve) => {
         const game = tables[id];
         const machine = game?.rules && game.rules.logic().definition;
-        const people = id === 'chess' ? 2 : id === 'belot' ? 4 : game.seats;
+        const people = id === 'chess' ? 2 : id === 'belot' ? 4 : Math.max(game.minSeats ?? game.seats, PLAYERS ?? game.seats);
         const codes: string[] = [];
         for (let i = from; i < people; i++) {
             let last = 0;

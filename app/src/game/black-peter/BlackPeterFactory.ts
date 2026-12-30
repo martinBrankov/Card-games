@@ -28,6 +28,8 @@ export interface BlackPeterComponents {
 }
 
 const CARD_WIDTH = 62;
+/** With two players the other one may hold 13 cards, and all of them must fit in the row. */
+const MIN_HIT = 24;
 const ROW_WIDTH = 350;
 
 /** Shared full-screen scene, with the original table as a fallback. */
@@ -64,7 +66,7 @@ export class BlackPeterFactory extends GameFactory<BlackPeterConfig, BlackPeterC
             }),
             seats: [1, 2, 3].map((i) => this.createSeat(names[i], avatars[i - 1] ?? this.asset('opponent'), gold)),
             playerSeat: this.createSeat(names[0], gold ? gold.avatar('player') : null, gold),
-            row: this.create(DrawRow, { cardWidth: CARD_WIDTH, maxWidth: ROW_WIDTH, minHit: 44, assets: this.cardAssets() }),
+            row: this.create(DrawRow, { cardWidth: CARD_WIDTH, maxWidth: ROW_WIDTH, minHit: MIN_HIT, assets: this.cardAssets() }),
             status: this.create(TextPlate, { width: 340, height: 44, texts: { text: '' }, fontScale: 0.42, color: gold?.cream ?? null, assets: { background: gold ? gold.plate('buttonDark') : null, icon: null } }).asHint(false),
             discard: this.create(CardPile, { faceUp: true, cardWidth: 40, texts: { label: t.discard }, showCount: true, assets: this.cardAssets() }),
             hand: this.create(Hand, { maxWidth: 340, cardWidth: 60, fan: 6, arc: 3, selectMode: 'none', reorder: false, playDistance: 0, disabled: false, assets: this.cardAssets() }),

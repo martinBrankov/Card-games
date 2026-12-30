@@ -145,12 +145,13 @@ function loadCatalog() {
 }
 let games = loadCatalog();
 const seats = new Map(CATALOG.filter(g => g.online).map(g => [g.id,g.online]));
+const fewest = new Map(CATALOG.filter(g => g.onlineMin).map(g => [g.id,g.onlineMin]));
 function multiplayer(operator, game, name) {
     return isOn(operatorFlags(operator), 'multiplayer', name, game);
 }
 const social = socialStore(process.env.POLICY_DB + '.social.sqlite', seats, (game,name) =>
     enabled.has(game) && allowed(SITE_OPERATOR,game) && multiplayer(SITE_OPERATOR,game,name)
-    && !registry.stopped(SITE_OPERATOR) && networks.read().rows.some(r => r.operator === SITE_OPERATOR && r.game === game));
+    && !registry.stopped(SITE_OPERATOR) && networks.read().rows.some(r => r.operator === SITE_OPERATOR && r.game === game), Date.now, Math.random, fewest);
 
 /** Guests have no sign-in that would slow a flood down. */
 const guestCalls = limiter(60, 60000);
@@ -259,7 +260,7 @@ const server = listen(Number(process.env.POLICY_PORT), async (route, auth, body,
         requireThat(!room || room.game === body.game,403);
         requireThat(process.env.PREVIEW_KEY, 503);
         const { game, ticket } = await post(address(process.env.AUTH_PORT) + '/preview', process.env.PREVIEW_KEY,
-            { operator: SITE_OPERATOR, player: guest.id, game: body.game, name: guest.name, display:room?.display, variant: room?.variant ?? variantOf(body.game, body.variant), room: room?.id, privateBots: room?.bots });
+            { operator: SITE_OPERATOR, player: guest.id, game: body.game, name: guest.name, display:room?.display, variant: room?.variant ?? variantOf(body.game, body.variant), room: room?.id, privateBots: room?.bots, privatePlayers: room?.players });
         return { url: launchUrl(Number(process.env.POLICY_PORT), game, ticket) };
     }
     if (route === 'POST /v1/play') {
@@ -277,7 +278,7 @@ const server = listen(Number(process.env.POLICY_PORT), async (route, auth, body,
         const variant = variantOf(body.game,room ? room.variant : body.variant);
         if (seats.has(body.game)) requireThat(multiplayer(SITE_OPERATOR,body.game,name),403);
         const { game, ticket } = await post(address(process.env.AUTH_PORT) + '/preview', process.env.PREVIEW_KEY,
-            { operator: SITE_OPERATOR, player: account.id, game: body.game, name, variant, room: room?.id, privateBots: room?.bots });
+            { operator: SITE_OPERATOR, player: account.id, game: body.game, name, variant, room: room?.id, privateBots: room?.bots, privatePlayers: room?.players });
         return { url: launchUrl(Number(process.env.POLICY_PORT), game, ticket) };
     }
     const who = await access(auth);
@@ -411,7 +412,7 @@ const server = listen(Number(process.env.POLICY_PORT), async (route, auth, body,
     if (route === 'POST /v1/preview' && process.env.PREVIEW_KEY) {
         requireThat(Object.hasOwn(engineRegistry, body.game) && mine(body.operator), 403);
         return post(address(process.env.AUTH_PORT) + '/preview', process.env.PREVIEW_KEY,
-            { ...body, room:undefined, privateBots:undefined, display:undefined }).then(({ game, ticket }) => ({
+            { ...body, room:undefined, privateBots:undefined, privatePlayers:undefined, display:undefined }).then(({ game, ticket }) => ({
             url: launchUrl(Number(process.env.POLICY_PORT), game, ticket),
         }));
     }

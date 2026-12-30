@@ -15,5 +15,6 @@
     ],
     "defaultPack": "runes",
     "deck": null,
-    "online": 4
+    "online": 4,
+    "onlineMin": 2
 }

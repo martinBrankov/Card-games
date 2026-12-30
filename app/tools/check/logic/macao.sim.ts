@@ -18,6 +18,7 @@ const table = (top: string, hands: Partial<Record<Seat, string>>, extra: Partial
     stock: cs('2C 3C 4C 5C 6C 7C 8C 9C 10C'),
     pile: [c(top)],
     turn: 'south',
+    empty: [false, false, false, false],
     attack: 0,
     skip: false,
     suit: null,

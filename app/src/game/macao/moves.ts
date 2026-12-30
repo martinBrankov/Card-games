@@ -14,17 +14,19 @@ export interface Step {
 export interface MacaoInput {
     rules?: Partial<MacaoRules>;
     shuffle?: (cards: CardData[]) => CardData[];
+    /** Seats nobody has. */
+    empty?: boolean[];
 }
 
 export function createContext(input: MacaoInput = {}): MacaoContext {
     const rules = { ...DEFAULT_RULES, ...input.rules };
     const shuffle = input.shuffle ?? ((cards: CardData[]) => shuffleCards(cards));
-    return { rules, shuffle, round: 0, table: deal(shuffle(fullDeck()), rules.handSize), wins: { south: 0, west: 0, north: 0, east: 0 } };
+    return { rules, shuffle, round: 0, table: deal(shuffle(fullDeck()), rules.handSize, input.empty), wins: { south: 0, west: 0, north: 0, east: 0 } };
 }
 
 /** A new round: five cards each, the winner of the last one (or you) starts. */
 export function startRound(ctx: MacaoContext): Step {
-    const table = deal(ctx.shuffle(fullDeck()), ctx.rules.handSize);
+    const table = deal(ctx.shuffle(fullDeck()), ctx.rules.handSize, ctx.table.empty);
     table.turn = ctx.table.winner ?? 'south';
     return { context: { ...ctx, round: ctx.round + 1, table }, events: [{ type: 'dealt', round: ctx.round + 1 }] };
 }
@@ -57,7 +59,7 @@ export function passTurn(ctx: MacaoContext, seat: Seat): Step | null {
 export function botStep(ctx: MacaoContext): Step | null {
     const seat = ctx.table.turn;
     const hand = ctx.table.hands[seat];
-    const card = chooseCard(hand, playable(ctx.table, seat), ctx.table.hands[seatAfter(seat)].length);
+    const card = chooseCard(hand, playable(ctx.table, seat), ctx.table.hands[seatAfter(seat, 1, ctx.table.empty)].length);
     if (card) return playCard(ctx, seat, card, chooseFor(hand, card));
     if (ctx.table.drawn) return passTurn(ctx, seat);
     return drawCards(ctx, seat);

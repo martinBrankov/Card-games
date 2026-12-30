@@ -3,6 +3,7 @@ import type { CardData, Settings } from '../../components';
 import { cardCode } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
+import { showTaken } from '../base/emptySeats';
 import { WIDE_FRAME, fitFrame, isWide, type FramePlacer } from '../base/FrameLayout';
 import { ACTION_IDS, PokerFactory, type ActionId, type PokerComponents } from './PokerFactory';
 import type { PokerLogic } from './PokerLogic';
@@ -47,6 +48,7 @@ export class PokerGame extends Game<PokerConfig, PokerCommands, PokerOutput> {
     private readonly factory: PokerFactory;
     private parts!: PokerComponents;
     private logic!: PokerLogic;
+    private size: SceneSize = { width: 390, height: 844 };
     /** The cards the player has marked for swapping. */
     private selection: CardData[] = [];
 
@@ -263,7 +265,15 @@ export class PokerGame extends Game<PokerConfig, PokerCommands, PokerOutput> {
     // ---------------------------------------------------------------- logic state → components
 
     private bindState(): void {
+        this.listen(this.logic.state$.pipe(map((s) => s.context.empty.join()), distinctUntilChanged()), () => this.showSeats());
         this.listen(this.logic.state$.pipe(map((s) => this.viewKey(s)), distinctUntilChanged()), () => this.refresh());
+    }
+
+    /** Only the seats somebody has. */
+    private showSeats(): void {
+        const { seats, playerHand, opponentHands } = this.parts;
+        showTaken(this.logic.snapshot?.context.empty ?? [], SEATS.map((s) => seats[s]), SEATS.map((s) => (s === 'you' ? playerHand : opponentHands[s])));
+        this.layout(this.size);
     }
 
     private modeOf(snapshot: Snapshot): Mode {
@@ -341,6 +351,7 @@ export class PokerGame extends Game<PokerConfig, PokerCommands, PokerOutput> {
 
     /** The backdrop fills the scene; everything else sits on a design frame scaled to fit. */
     protected layout(size: SceneSize): void {
+        this.size = size;
         this.parts.backdrop.commands.emit('setSize', { width: size.width, height: size.height });
         if (isWide(size)) return this.arrange(fitFrame(size, WIDE_FRAME), WIDE);
         this.arrange(fitFrame(size, FRAME), TALL);
@@ -348,8 +359,9 @@ export class PokerGame extends Game<PokerConfig, PokerCommands, PokerOutput> {
 
     private arrange({ place, center }: FramePlacer, at: Spots): void {
         const p = this.parts;
-        const left = at.opponentX[0];
-        const right = at.opponentX[1];
+        const [left, second] = at.opponentX;
+        // a lone opponent sits on the left: in the middle the plate with the time would cover the face
+        const right = this.logic.snapshot?.context.empty.includes(true) ? left : second;
         place(p.seats.georgi, left - 52, at.seatY);
         place(p.seats.elena, right - 52, at.seatY);
         center(p.opponentHands.georgi, left, at.opponentHandY);

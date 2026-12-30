@@ -10,9 +10,6 @@ export const SEATS: readonly RuneSeat[] = [0, 1, 2, 3];
 export const HUMAN: RuneSeat = 0;
 export const HAND_SIZE = 5;
 export const DECK_SIZE = 40;
-/** Turns in a row without a card played or drawn that end the round in a tie. */
-export const MAX_PASSES = 4;
-
 /** Code of a colour: I – IV. */
 export function colorCode(color: RuneColor): string {
     return ['I', 'II', 'III', 'IV'][RUNE_COLORS.indexOf(color)] ?? '';
@@ -47,9 +44,12 @@ export function shuffleCards<T>(cards: readonly T[], random: () => number): T[] 
     return out;
 }
 
-/** The next seat clockwise. */
-export function nextSeat(seat: RuneSeat): RuneSeat {
-    return ((seat + 1) % SEATS.length) as RuneSeat;
+/** The next seat clockwise where somebody sits. */
+export function nextSeat(seat: RuneSeat, empty: readonly boolean[] = []): RuneSeat {
+    let next = seat;
+    do next = ((next + 1) % SEATS.length) as RuneSeat;
+    while (empty[next]);
+    return next;
 }
 
 /** Rules of a single move: may `card` go on `top`? */
