@@ -182,7 +182,7 @@ function attach(ws, identity, token, { game, pools, rated }) {
     const pool = poolOf(identity);
     if (!pools.has(pool)) {
         const group = { privateBots: identity.privateBots ?? 0, private: !!identity.room, connections: 0, members: new Map(), bots: { enabled: false, delay: 10 } };
-        group.engine = engines[game]({ private: group.private, privateBots: group.privateBots, variant: identity.variant, random: () => randomInt(2 ** 40) / 2 ** 40, bots: () => ({ enabled: group.bots.enabled, delay: group.bots.delay * 1000 }) });
+        group.engine = engines[game]({ private: group.private, privateBots: group.privateBots, players: identity.privatePlayers, variant: identity.variant, random: () => randomInt(2 ** 40) / 2 ** 40, bots: () => ({ enabled: group.bots.enabled, delay: group.bots.delay * 1000 }) });
         pools.set(pool, group);
     }
     const group = pools.get(pool);

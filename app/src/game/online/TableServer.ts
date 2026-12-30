@@ -17,6 +17,8 @@ export interface TableIdentity {
 export interface TableServerOptions {
     /** Seats reserved by the host in the signed private room ticket. */
     privateBots?: number;
+    /** How many play at this private table, bots included; the other seats stay empty (`TableGame.minSeats`). */
+    players?: number;
     /** A private room: its people chose each other already. */
     private?: boolean;
     variant?: string;
@@ -68,7 +70,7 @@ interface Contestant {
 
 interface Table {
     seats: (Player | null)[];
-    names: { name: string; bot: boolean; contact?: string }[];
+    names: TableStart['players'];
     core: TableCore;
     /** People and bot-players at the start of this game: with one there is nobody to win against. */
     people: number;
@@ -133,6 +135,8 @@ export class TableServer implements LocalServer {
     private readonly tables = new Set<Table>();
     private readonly random: () => number;
     private readonly variant?: string;
+    /** Who sits at a table, and how many of them are people. */
+    private readonly party: number;
     private readonly humans: number;
     private readonly pace: number;
     private readonly turnMs: number;
@@ -149,7 +153,8 @@ export class TableServer implements LocalServer {
     );
 
     constructor(readonly game: TableGame, options: TableServerOptions = {}) {
-        this.humans = Math.max(1, game.seats - (options.privateBots ?? 0));
+        this.party = Math.min(game.seats, Math.max(game.minSeats ?? game.seats, options.players ?? game.seats));
+        this.humans = Math.max(1, this.party - (options.privateBots ?? 0));
         this.meets = !options.private && !options.privateBots;
         this.variant = options.variant;
         this.random = options.random ?? Math.random;
@@ -549,8 +554,8 @@ export class TableServer implements LocalServer {
 
     private tellWaiting(): void {
         // The bots of a private table have their seats already.
-        const here = this.waiting.length + this.game.seats - this.humans;
-        for (const p of this.waiting) this.tell(p, 'table:waiting', { here: Math.min(here, this.game.seats - 1), seats: this.game.seats });
+        const here = this.waiting.length + this.party - this.humans;
+        for (const p of this.waiting) this.tell(p, 'table:waiting', { here: Math.min(here, this.party - 1), seats: this.party });
     }
 
     /** Brings the waiting people together as long as there are enough. */
@@ -605,19 +610,25 @@ export class TableServer implements LocalServer {
             clearTimeout(guest.timer);
             this.guests.delete(guest.id);
         }
-        const seats: (Player | null)[] = Array.from({ length: this.game.seats }, (_, i) => people[i] ?? null);
+        const places: (Player | null)[] = Array.from({ length: this.party }, (_, i) => people[i] ?? null);
         const names = [...BOT_NAMES];
-        for (const list of [seats, names]) {
+        for (const list of [places, names]) {
             for (let i = list.length - 1; i > 0; i--) {
                 const j = Math.floor(this.random() * (i + 1));
                 [list[i], list[j]] = [list[j], list[i]];
             }
         }
-        const personas = seats.map((p) => (p ? null : guests.shift() ?? null));
+        // two at a table for four sit opposite each other
+        const apart = this.party * 2 === this.game.seats ? 2 : 1;
+        const taken = places.map((_, i) => i * apart);
+        const seats = Array.from({ length: this.game.seats }, (_, seat) => places[taken.indexOf(seat)] ?? null);
+        const empty = seats.flatMap((_, seat) => (taken.includes(seat) ? [] : [seat]));
+        const personas = seats.map((p, seat) => (p || empty.includes(seat) ? null : guests.shift() ?? null));
         const table = {
             seats, personas, people: ids.length, settled: false,
             names: seats.map((p, i) => {
                 if (p) return { name: p.name, bot: false, contact: p.contact };
+                if (empty.includes(i)) return { name: '', bot: false, empty: true };
                 const persona = personas[i]?.persona;
                 return persona ? { name: persona.name, bot: false, contact: persona.id } : { name: 'Бот ' + names[i], bot: true };
             }),
@@ -629,6 +640,7 @@ export class TableServer implements LocalServer {
             pace: this.pace,
             turnMs: this.turnMs,
             people: ids.length,
+            empty,
             isHuman: (seat) => table.seats[seat] !== null,
             isPresent: (seat) => Boolean(table.seats[seat]?.peer),
             send: (seat, type, payload) => {

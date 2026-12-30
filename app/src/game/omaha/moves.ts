@@ -1,4 +1,5 @@
 import type { CardData } from '../../components';
+import { noneEmpty } from '../base/emptySeats';
 import { HOLE_CARDS, SEATS, buildPots, categoryOf, evaluate, newDeck, payouts, uncalled, type OmahaRules, type Street } from './rules';
 import type { ActionKind, BetAction, OmahaContext, OmahaEmitted, Settlement, Step } from './types';
 
@@ -7,18 +8,19 @@ import type { ActionKind, BetAction, OmahaContext, OmahaEmitted, Settlement, Ste
 const NEXT_STREET: Record<Street, Street | null> = { preflop: 'flop', flop: 'turn', turn: 'river', river: null };
 const BOARD_CARDS: Record<Street, number> = { preflop: 0, flop: 3, turn: 1, river: 1 };
 
-export function createContext(rules: OmahaRules, random: () => number): OmahaContext {
+export function createContext(rules: OmahaRules, random: () => number, empty: boolean[] = noneEmpty(SEATS)): OmahaContext {
     return {
         rules,
         random,
         deck: [],
         hole: Array.from({ length: SEATS }, () => []),
         board: [],
-        stacks: Array(SEATS).fill(rules.startingChips),
+        empty,
+        stacks: empty.map((none) => (none ? 0 : rules.startingChips)),
         bets: Array(SEATS).fill(0),
         committed: Array(SEATS).fill(0),
         folded: Array(SEATS).fill(false),
-        out: Array(SEATS).fill(false),
+        out: [...empty],
         acted: Array(SEATS).fill(false),
         faced: Array(SEATS).fill(0),
         dealer: SEATS - 1,

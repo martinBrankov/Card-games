@@ -1,5 +1,6 @@
 import type { CardData } from '../../components';
 import { shuffle as shuffleCards } from '../../components';
+import { noneEmpty } from '../base/emptySeats';
 import { botBet } from './bot';
 import { DEFAULT_RULES, SEATS, bestSeats, evaluateHand, fullDeck, orderAfter, type Seat, type SvaraRules } from './rules';
 import type { BetKind, BetOption, BettingState, HandResult, SvaraContext, SvaraEmitted } from './types';
@@ -17,9 +18,19 @@ export interface SvaraInput {
     shuffle?: () => CardData[];
     /** The bots' luck (0 – 1). Tests pass a seeded one. */
     random?: () => number;
+    /** Seats nobody has. */
+    empty?: boolean[];
 }
 
 const record = <T>(value: T): Record<Seat, T> => ({ you: value, georgi: value, maria: value });
+
+/** Who starts: every seat somebody has, with the starting chips. */
+function seated(rules: SvaraRules, empty: readonly boolean[]) {
+    const inGame = SEATS.filter((_, i) => !empty[i]);
+    const balances = record(0);
+    for (const seat of inGame) balances[seat] = rules.startingChips;
+    return { inGame, balances };
+}
 
 /** The dealer before the first hand: the deal moves on from here, so the player deals first. */
 const FIRST_DEALER: Seat = 'maria';
@@ -31,12 +42,13 @@ function emptyBetting(cap = 0): BettingState {
 export function createContext(input: SvaraInput = {}): SvaraContext {
     const rules = { ...DEFAULT_RULES, ...input.rules };
     const random = input.random ?? Math.random;
+    const empty = input.empty ?? noneEmpty(SEATS.length);
     return {
         rules,
         shuffle: input.shuffle ?? (() => shuffleCards(fullDeck(), random)),
         random,
-        balances: record(rules.startingChips),
-        inGame: [...SEATS],
+        empty,
+        ...seated(rules, empty),
         active: [],
         dealer: FIRST_DEALER,
         handNumber: 0,
@@ -53,9 +65,9 @@ export function createContext(input: SvaraInput = {}): SvaraContext {
 
 /** Every seat back to the starting chips. */
 export function resetGame(ctx: SvaraContext): Step {
-    const balances = record(ctx.rules.startingChips);
+    const { inGame, balances } = seated(ctx.rules, ctx.empty);
     return {
-        context: { ...ctx, balances, inGame: [...SEATS], dealer: FIRST_DEALER, handNumber: 0, gameWinner: null, result: null, pot: 0, active: [], pending: [], svara: null },
+        context: { ...ctx, balances, inGame, dealer: FIRST_DEALER, handNumber: 0, gameWinner: null, result: null, pot: 0, active: [], pending: [], svara: null },
         events: [{ type: 'newGame', balances }],
     };
 }

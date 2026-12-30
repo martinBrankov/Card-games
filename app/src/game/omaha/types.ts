@@ -19,6 +19,8 @@ export interface OmahaContext {
     /** Put in during the whole hand. */
     committed: number[];
     folded: boolean[];
+    /** Seats nobody has (a private table with fewer players). */
+    empty: boolean[];
     /** Out of the game (no chips). */
     out: boolean[];
     acted: boolean[];

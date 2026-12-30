@@ -43,7 +43,7 @@ const WINNERS: Record<string, Read> = {
     rummy: word(['you', 'georgi']),
     war: (c) => only(['you', 'georgi'].indexOf(c.result?.winner)),
     poker: word(['you', 'georgi', 'elena'], 'gameWinner'),
-    svara: word(['you', 'georgi', 'elena'], 'gameWinner'),
+    svara: word(['you', 'georgi', 'maria'], 'gameWinner'),
     holdem: chips,
     omaha: chips,
     dominoes: word(['player', 'bot'], 'matchWinner'),

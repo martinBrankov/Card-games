@@ -192,6 +192,22 @@ test('private host chooses one bot and the game waits for the remaining human se
     assert.ok(players.some(p=>p.name==='Моят гост!'));
 });
 
+test('a private table starts with fewer players: the other seats stay empty', async t => {
+    const sit = await tables(t,'tables',['ludo'],{enabled:true,delay:0});
+    const options = {room:'few',privatePlayers:2};
+    const ann = await sit('ann','ludo','ludo',options);
+    ann.send('table:join');
+    await until(()=>ann.last('table:waiting'));
+    assert.deepEqual([ann.last('table:waiting').here,ann.last('table:waiting').seats],[1,2]);
+    const bob = await sit('bob','ludo','ludo',options);
+    bob.send('table:join');
+    await until(()=>ann.last('table:view') && bob.last('table:view'));
+    const players = ann.last('table:start').players;
+    assert.deepEqual(players.map(p=>p.name),['ann','','bob','']);
+    assert.ok(!players.some(p=>p.bot));
+    assert.deepEqual(ann.last('table:view').context.pieces.map(p=>p.length),[4,0,4,0]);
+});
+
 test('the two who are found see each other`s games first; who leaves loses, the other one may play on with a bot', async (t) => {
     const sit = await tables(t, 'tables', ['tic-tac-toe'], { enabled: false, delay: 10 });
     const ann = await sit('ann', 'tic-tac-toe', 'tic-tac-toe', { accepts: false });

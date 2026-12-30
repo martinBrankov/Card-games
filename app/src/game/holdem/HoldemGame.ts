@@ -2,6 +2,7 @@ import { distinctUntilChanged, map } from 'rxjs';
 import { fadeShown, type CardData, type Settings } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
+import { showTaken } from '../base/emptySeats';
 import { WIDE_FRAME, fitFrame, isWide } from '../base/FrameLayout';
 import { HoldemFactory, type HoldemComponents } from './HoldemFactory';
 import type { HoldemEmitted, HoldemEvent, HoldemLogic, HoldemPhase } from './HoldemLogic';
@@ -284,11 +285,18 @@ export class HoldemGame extends Game<HoldemConfig, HoldemCommands, HoldemOutput>
 
     private bindState(): void {
         const state$ = this.logic.state$;
+        this.listen(state$.pipe(map((s) => s.context.empty.join()), distinctUntilChanged()), () => this.showSeats());
         this.listen(state$.pipe(map(phaseOf), distinctUntilChanged()), (phase) => this.showPhase(phase));
         this.listen(state$.pipe(map((s) => this.controls(s)), distinctUntilChanged()), () => this.refreshControls());
         this.listen(state$.pipe(map((s) => s.context.stacks.join()), distinctUntilChanged()), () => this.refreshStacks());
         this.listen(state$.pipe(map((s) => s.context.toAct), distinctUntilChanged()), (seat) => this.showTurn(seat));
         this.listen(state$.pipe(map((s) => pot(s.context)), distinctUntilChanged()), () => this.refreshPot());
+    }
+
+    /** Only the seats somebody has. */
+    private showSeats(): void {
+        const { seats, holes, bets } = this.parts;
+        showTaken(this.logic.snapshot?.context.empty ?? [], seats, holes, bets);
     }
 
     private showPhase(phase: HoldemPhase | null): void {

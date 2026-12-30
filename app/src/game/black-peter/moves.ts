@@ -1,4 +1,5 @@
-import { activeSeats, dealHands, loserOf, nextActive, randomIndex, removePairs, type Seat, HUMAN, shuffledDeck } from './rules';
+import { noneEmpty } from '../base/emptySeats';
+import { SEATS, activeSeats, dealHands, loserOf, nextActive, randomIndex, removePairs, type Seat, HUMAN, shuffledDeck } from './rules';
 import type { BlackPeterContext, BlackPeterEmitted, BlackPeterInput } from './types';
 
 /** Every change as a pure function: context in → next context + announcements out. The machine decides WHEN. */
@@ -14,6 +15,7 @@ export function createContext(input: BlackPeterInput): BlackPeterContext {
     return {
         shuffle: input.shuffle ?? (() => shuffledDeck()),
         random: input.random ?? Math.random,
+        empty: input.empty ?? noneEmpty(SEATS.length),
         hands: [[], [], [], []],
         discarded: [],
         turn: HUMAN,
@@ -27,7 +29,7 @@ export function createContext(input: BlackPeterInput): BlackPeterContext {
 /** Deals a fresh game, lays down every starting pair and gives the turn to the first active player. */
 export function deal(ctx: BlackPeterContext): Step {
     const events: BlackPeterEmitted[] = [];
-    const dealt = dealHands(ctx.shuffle());
+    const dealt = dealHands(ctx.shuffle(), ctx.empty);
     events.push({ type: 'dealt', hands: dealt.map((h) => [...h]) });
     const discarded: BlackPeterContext['discarded'] = [];
     const hands = dealt.map((hand, seat) => {

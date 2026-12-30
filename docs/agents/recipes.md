@@ -77,7 +77,7 @@ Follow `docs/games.md` → „Нова игра“. In short:
 ## Put a game at the common tables (online)
 
 1. `<folder>/online.ts` exports `online = machineTable({...})` (turns, shots) or `arcadeTable({...})` (real time). Copy the nearest: `reversi` (board), `santase` (hidden cards), `ludo` (2–4 seats), `billiards` (a shot with physics), `air-hockey` (real time).
-2. `"online": <seats>` in `game.json`, then `node app/scripts/games.mjs`.
+2. `"online": <seats>` in `game.json`, then `node app/scripts/games.mjs`. A game that fewer can play at a private table also gets `"onlineMin"` there and `minSeats` in `online.ts`: its machine takes `empty: boolean[]` as input, keeps it in its data (key `empty` in the turner's `arrays`), deals and turns past those seats, and its Game hides them (`game/base/emptySeats.ts`; copy `runes`).
 3. The id in `TABLES` of `server/platform/games.mjs` (`id:folder` if they differ); a game with physics goes to `arcade` and also into the `platform-table` list of `server/deploy/Caddyfile`.
 4. Add it to `app/tools/check/logic/online-games.ts` and run `node app/tools/check/logic.mjs online` (people, bots, lost connections and restarts to the end of a game; it also checks that hidden data never leaves the server).
 5. Rules must be pure and take their randomness from the machine's input or `Math.random` (the server replaces it with the system's source). At a table physics runs in fixed frames of 1/60 s, the same on the server and in the page.

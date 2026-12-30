@@ -2,6 +2,7 @@ import type { CardData, Modal, Settings } from '../../components';
 import { cardCode } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
+import { showTaken } from '../base/emptySeats';
 import { WIDE_FRAME, fitFrame, handWidth, isWide } from '../base/FrameLayout';
 import { DEFAULT_MACAO_CONFIG, type MacaoConfig } from './config';
 import { MacaoFactory, type MacaoComponents } from './MacaoFactory';
@@ -191,7 +192,7 @@ export class MacaoGame extends Game<MacaoConfig, MacaoCommands, MacaoOutput> {
         });
         on('won', (e) => {
             const win = e.seat === 'south';
-            const list = SEATS.map((s) => `${this.config.names[s]} ${e.wins[s]}`).join(' · ');
+            const list = SEATS.filter((_, i) => !this.logic.snapshot?.context.table.empty[i]).map((s) => `${this.config.names[s]} ${e.wins[s]}`).join(' · ');
             this.parts.banner.commands.emit('show', { title: win ? t.result.won : t.result.lost.replace('{name}', this.config.names[e.seat]), subtitle: t.result.wins.replace('{list}', list), tone: win ? 'success' : 'warning' });
             this.notify('won', { win });
         });
@@ -217,6 +218,7 @@ export class MacaoGame extends Game<MacaoConfig, MacaoCommands, MacaoOutput> {
 
         const header = t.header.replace('{round}', String(round)).replace('{wins}', String(wins.south));
         this.once('header', header, () => p.header.commands.emit('setText', header));
+        this.once('empty', table.empty.join(), () => showTaken(table.empty, SEATS.map((seat) => p.portraits[seat])));
         for (const seat of SEATS) {
             const label = seat === 'south' ? this.config.names.south : t.seatLabel.replace('{name}', this.config.names[seat]).replace('{cards}', String(table.hands[seat].length));
             this.once(`name:${seat}`, label, () => p.portraits[seat].commands.emit('setName', label));

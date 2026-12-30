@@ -17,7 +17,8 @@ const FRIEND_MS = [15000, 120000],
 /** The chance that a bot-player with this many friends accepts one more: a lonely one nearly always does. */
 export const friendChance = (friends) => friends === 0 ? 0.9 : Math.max(0.2, 0.6 - 0.08 * friends);
 
-export function socialStore(file, seats, enabled, clock = Date.now, random = Math.random) {
+/** `seats`: places per game; `fewest`: the games that also start with fewer, and with how many. */
+export function socialStore(file, seats, enabled, clock = Date.now, random = Math.random, fewest = new Map()) {
     const db = new DatabaseSync(file);
     db.exec(`
         PRAGMA journal_mode=WAL;
@@ -48,7 +49,7 @@ export function socialStore(file, seats, enabled, clock = Date.now, random = Mat
         CREATE INDEX IF NOT EXISTS inbox ON invites(player,status);
     `);
     // Columns that came after the first release.
-    for (const [table, column] of [['profiles', 'bot'], ['friends', 'answer'], ['invites', 'answer'], ['invites', 'seen'], ['rooms', 'seen'], ['rooms', 'started'], ['rooms','manual'], ['rooms','bots']])
+    for (const [table, column] of [['profiles', 'bot'], ['friends', 'answer'], ['invites', 'answer'], ['invites', 'seen'], ['rooms', 'seen'], ['rooms', 'started'], ['rooms','manual'], ['rooms','bots'], ['rooms','players']])
         if (!db.prepare(`PRAGMA table_info(${table})`).all().some(c => c.name === column))
             db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} INTEGER NOT NULL DEFAULT 0`);
     const all = (sql, ...args) => db.prepare(sql).all(...args);
@@ -71,16 +72,17 @@ export function socialStore(file, seats, enabled, clock = Date.now, random = Mat
     /** Seats that are taken: the host's own and the guests who are still there. */
     const taken = id => 1 + one('SELECT bots FROM rooms WHERE id=?',id).bots + one("SELECT COUNT(*) AS n FROM invites WHERE room=? AND status='joined' AND seen>?", id, clock() - HERE_MS).n
         + one('SELECT COUNT(*) AS n FROM guest_seats WHERE room=? AND seen>?', id, clock() - HERE_MS).n;
-    /** How many are at the table now. A full table starts: from then on it is the same people's, whoever asks last. */
+    const fewestOf = game => fewest.get(game) ?? seats.get(game);
+    /** How many are at the table now. The host may start with `fewest`; the others' seats stay empty (`players`). A full table starts: from then on it is the same people's, whoever asks last. */
     function present(room, start = false) {
         const size = seats.get(room.game);
-        const { seen, started } = one('SELECT seen,started FROM rooms WHERE id=?', room.id);
-        if (started) return size;
+        const { seen, started, players } = one('SELECT seen,started,players FROM rooms WHERE id=?', room.id);
+        if (started) return players || size;
         const here = taken(room.id) - (fresh(seen) ? 0 : 1);
-        if (start) requireThat(here === size,409);
-        if (here === size && (start || !room.manual)) {
+        if (start) requireThat(here >= fewestOf(room.game),409);
+        if (start || (here === size && !room.manual)) {
             run('DELETE FROM guest_seats WHERE room=? AND seen<=?',room.id,clock()-HERE_MS);
-            run('UPDATE rooms SET started=1 WHERE id=?', room.id);
+            run('UPDATE rooms SET started=1,players=? WHERE id=?', here, room.id);
             run("UPDATE invites SET status='full' WHERE room=? AND (status='pending' OR status='joined' AND seen<=?)", room.id, clock() - HERE_MS);
         }
         return here;
@@ -188,7 +190,7 @@ export function socialStore(file, seats, enabled, clock = Date.now, random = Mat
                 run('UPDATE invites SET seen=? WHERE room=? AND player=?',now,room,id);
             }
             const here = present(r);
-            return { here, seats:seats.get(r.game), started:r.manual ? !!r.started : here === seats.get(r.game), bots:r.bots };
+            return { here, seats:seats.get(r.game), min:fewestOf(r.game), started:r.manual ? !!r.started : here === seats.get(r.game), bots:r.bots };
         } else if (['invite','cancel','room','addBot','removeBot','start'].includes(action)) {
             requireThat(typeof room === 'string');
             const r = roomFor(room,id);
@@ -224,7 +226,7 @@ export function socialStore(file, seats, enabled, clock = Date.now, random = Mat
                 UNION ALL SELECT name,1 FROM guest_seats WHERE room=? AND (seen>? OR ?)`,
                 room,now-HERE_MS,r.started,room,now-HERE_MS,r.started);
             return { members: all('SELECT player,status FROM invites WHERE room=?',room), here:present(r),
-                roster, bots:r.bots, manual:!!r.manual, started:!!r.started, seats:seats.get(r.game) };
+                roster, bots:r.bots, manual:!!r.manual, started:!!r.started, seats:seats.get(r.game), min:fewestOf(r.game) };
         } else if (action === 'join' || action === 'refuse') {
             requireThat(typeof room === 'string');
             const r = one("SELECT r.* FROM rooms r JOIN invites i ON i.room=r.id WHERE r.id=? AND i.player=? AND i.status='pending' AND expires>?",room,id,now);

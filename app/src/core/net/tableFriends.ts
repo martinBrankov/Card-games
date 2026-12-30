@@ -12,8 +12,8 @@ let redraw: (() => void) | undefined;
 /** Only the server's match roster is used. Local placeholders are never sent as requests. */
 export function roster({ type, payload }: WireMessage) {
     const previous = opponents;
-    const data = payload as { players?: {name:string; bot:boolean; contact?:string}[]; opponentName?:string; opponentContact?:string; names?:Record<string,string>; contacts?:Record<string,string> };
-    if (type === 'table:start') opponents = data.players?.slice(1).filter(p => !p.bot) ?? [];
+    const data = payload as { players?: {name:string; bot:boolean; contact?:string; empty?:boolean}[]; opponentName?:string; opponentContact?:string; names?:Record<string,string>; contacts?:Record<string,string> };
+    if (type === 'table:start') opponents = data.players?.slice(1).filter(p => !p.bot && !p.empty) ?? [];
     if (type === 'table:left' && payload) opponents = opponents.filter(o=>o.name !== (payload as {name:string}).name);
     if (type === 'chess:view') opponents = data.opponentName ? [{ name: data.opponentName, contact: data.opponentContact }] : [];
     if (type === 'belot:view') opponents = Object.entries(data.names ?? {}).filter(([,name])=>name).map(([seat,name])=>({ name, contact: data.contacts?.[seat] }));

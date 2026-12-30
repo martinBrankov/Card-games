@@ -1,7 +1,8 @@
 import { deckCards, type CardData } from '../../components';
+import { noneEmpty } from '../base/emptySeats';
 
 /**
- * Pure „Макао“ rules (one clear version of the folk game): four players, five cards each; play a card of the top
+ * Pure „Макао“ rules (one clear version of the folk game): two to four players, five cards each; play a card of the top
  * card's suit or rank, or draw. The special cards:
  * - 2 and 3: the next player draws 2 / 3 – unless it answers with another attacking card (they add up);
  * - K♥: the next player draws 5; K♠: the player before draws 5 (both answerable, both add up);
@@ -31,8 +32,12 @@ export const DEFAULT_RULES: MacaoRules = { handSize: 5, dealDelay: 600, botDelay
 export const same = (a: CardData, b: CardData) => a.rank === b.rank && a.suit === b.suit;
 export const fullDeck = () => deckCards('full');
 
-export function seatAfter(seat: Seat, steps = 1): Seat {
-    return SEATS[(SEATS.indexOf(seat) + steps + SEATS.length * 4) % SEATS.length];
+/** The neighbour of a seat: the next one where somebody sits, or (`step` -1) the one before. */
+export function seatAfter(seat: Seat, step: 1 | -1 = 1, empty: readonly boolean[] = []): Seat {
+    let at = SEATS.indexOf(seat);
+    do at = (at + step + SEATS.length) % SEATS.length;
+    while (empty[at]);
+    return SEATS[at];
 }
 
 /** How many cards an attacking card makes the target draw (0 = it does not attack). */
@@ -44,6 +49,8 @@ export function attackOf(c: CardData): number {
 }
 
 export interface Table {
+    /** Seats nobody has (a private table with fewer players), in the order of `SEATS`. */
+    empty: boolean[];
     hands: Record<Seat, CardData[]>;
     /** Face down; the last card is on top. */
     stock: CardData[];
@@ -64,14 +71,14 @@ export interface Table {
 }
 
 /** A shuffled deal: five cards each, the first card up that is not special (the others go back in). */
-export function deal(deck: readonly CardData[], handSize: number): Table {
+export function deal(deck: readonly CardData[], handSize: number, empty: boolean[] = noneEmpty(SEATS.length)): Table {
     const cards = [...deck];
     const hands: Record<Seat, CardData[]> = { south: [], west: [], north: [], east: [] };
-    for (let i = 0; i < handSize; i++) for (const seat of SEATS) hands[seat].push(cards.pop()!);
+    for (let i = 0; i < handSize; i++) for (const seat of SEATS.filter((_, k) => !empty[k])) hands[seat].push(cards.pop()!);
     let index = cards.length - 1;
     while (index > 0 && isSpecial(cards[index])) index--;
     const [top] = cards.splice(index, 1);
-    return { hands, stock: cards, pile: [top], turn: 'south', attack: 0, skip: false, suit: null, demand: null, drawn: null, winner: null };
+    return { empty, hands, stock: cards, pile: [top], turn: 'south', attack: 0, skip: false, suit: null, demand: null, drawn: null, winner: null };
 }
 
 export function isSpecial(c: CardData): boolean {
@@ -123,14 +130,14 @@ export function play(t: Table, card: CardData, choice: Choice = {}): Table {
     next.pile.push(card);
     next.suit = null;
     const hit = attackOf(card);
-    let to = seatAfter(seat);
+    let to = seatAfter(seat, 1, t.empty);
     if (hit) {
         next.attack += hit;
-        if (card.rank === 'K' && card.suit === 'S') to = seatAfter(seat, -1);
+        if (card.rank === 'K' && card.suit === 'S') to = seatAfter(seat, -1, t.empty);
     }
     if (card.rank === '4') next.skip = true;
     if (card.rank === 'A') next.suit = choice.suit ?? card.suit;
-    if (card.rank === 'J') next.demand = choice.rank ? { rank: choice.rank, turns: SEATS.length + 1 } : null;
+    if (card.rank === 'J') next.demand = choice.rank ? { rank: choice.rank, turns: t.empty.filter((none) => !none).length + 1 } : null;
     if (!next.hands[seat].length) next.winner = seat;
     passTurn(next, to);
     return next;
@@ -165,24 +172,24 @@ export function draw(t: Table, shuffle: (cards: CardData[]) => CardData[]): { ta
     if (t.attack > 0) {
         const cards = take(t.attack);
         next.attack = 0;
-        passTurn(next, seatAfter(seat));
+        passTurn(next, seatAfter(seat, 1, t.empty));
         return { table: next, cards, stood: false };
     }
     if (t.skip) {
         next.skip = false;
-        passTurn(next, seatAfter(seat));
+        passTurn(next, seatAfter(seat, 1, t.empty));
         return { table: next, cards: [], stood: true };
     }
     const cards = take(1);
     if (cards[0] && canPlay({ ...next, drawn: cards[0] }, cards[0])) next.drawn = cards[0];
-    else passTurn(next, seatAfter(seat));
+    else passTurn(next, seatAfter(seat, 1, t.empty));
     return { table: next, cards, stood: false };
 }
 
 /** After drawing a playable card, the seat keeps it. */
 export function pass(t: Table): Table {
     const next = copy(t);
-    passTurn(next, seatAfter(t.turn));
+    passTurn(next, seatAfter(t.turn, 1, t.empty));
     return next;
 }
 

@@ -209,6 +209,33 @@ test('only the host starts a full manual table and controls its reserved bots', 
     assert.throws(()=>act('owner','removeBot',{room}),{status:409});
 });
 
+test('the host starts with fewer players where the game allows it', t => {
+    const store = socialStore(':memory:',new Map([['ludo',4],['belot',4]]),()=>true,Date.now,Math.random,new Map([['ludo',2]]));
+    t.after(()=>store.close());
+    const act = (id,action,data={}) => store.request({id,name:'Player_'+id},{action,...data});
+    const table = (game, guests) => {
+        const {room,code} = act('owner','create',{game,manual:true});
+        for (const id of guests) act(id,'joinLink',{game,code,display:id});
+        return room;
+    };
+    const alone = table('ludo',[]);
+    assert.equal(act('owner','room',{room:alone}).min,2);
+    assert.throws(()=>act('owner','start',{room:alone}),{status:409});
+    const two = table('ludo',['guest-a']);
+    assert.deepEqual([act('guest-a','ready',{room:two}).min,act('guest-a','ready',{room:two}).started],[2,false],'not before the host says so');
+    act('owner','start',{room:two});
+    assert.equal(act('guest-a','ready',{room:two}).started,true);
+    assert.equal(store.roomFor(two,'guest-a').players,2);
+    assert.equal(store.roomFor(two,'owner').players,2);
+    const withBot = table('ludo',['guest-a']);
+    act('owner','addBot',{room:withBot});
+    act('owner','start',{room:withBot});
+    assert.deepEqual([store.roomFor(withBot,'owner').players,store.roomFor(withBot,'owner').bots],[3,1]);
+    const belot = table('belot',['guest-a','guest-b']);
+    assert.equal(act('owner','room',{room:belot}).min,4);
+    assert.throws(()=>act('owner','start',{room:belot}),{status:409});
+});
+
 test('the host may leave the page to send the link: the table and its guests wait for them', t => {
     const { at, store, act, befriend } = world(t);
     befriend('owner','friend');

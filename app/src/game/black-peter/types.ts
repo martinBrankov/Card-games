@@ -9,6 +9,8 @@ export interface BlackPeterContext {
     shuffle: () => CardData[];
     /** Bot choices: 0 ≤ random() < 1. */
     random: () => number;
+    /** Seats nobody has (a private table with fewer players). */
+    empty: boolean[];
     /** One hand per seat (0 = you, 1 – 3 the bots left to right). */
     hands: CardData[][];
     /** Pairs laid down so far. */
@@ -37,6 +39,8 @@ export type BlackPeterEmitted =
 export interface BlackPeterInput {
     shuffle?: () => CardData[];
     random?: () => number;
+    /** Seats nobody has. */
+    empty?: boolean[];
     botDelay?: number;
     settleDelay?: number;
 }

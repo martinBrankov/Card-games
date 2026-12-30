@@ -1,3 +1,4 @@
+import { noneEmpty } from '../base/emptySeats';
 import { chooseMove } from './bot';
 import { PLAYERS, applyMove, finished, initialPieces, legalMoves, onlySixHelps, type LudoMove } from './rules';
 import type { LudoContext, LudoEmitted, LudoRules } from './types';
@@ -10,23 +11,27 @@ export interface Step {
 
 export interface LudoInput {
     rules?: Partial<LudoRules>;
+    /** Seats nobody has. */
+    empty?: boolean[];
 }
 
 export const DEFAULT_LUDO_RULES: LudoRules = { humanSeat: 0, botDelay: 650, tries: 3 };
 
 export function createContext(input: LudoInput = {}): LudoContext {
-    return { rules: { ...DEFAULT_LUDO_RULES, ...input.rules }, pieces: initialPieces(), turn: 0, dice: null, tries: 0, lastMove: null, winner: null };
+    const empty = input.empty ?? noneEmpty(PLAYERS);
+    const pieces = initialPieces().map((row, player) => (empty[player] ? [] : row));
+    return { rules: { ...DEFAULT_LUDO_RULES, ...input.rules }, empty, pieces, turn: 0, dice: null, tries: 0, lastMove: null, winner: null };
 }
 
 export function newGame(ctx: LudoContext): Step {
-    const context = createContext({ rules: ctx.rules });
+    const context = createContext({ rules: ctx.rules, empty: ctx.empty });
     return { context, events: [{ type: 'started', pieces: context.pieces, humanSeat: ctx.rules.humanSeat }] };
 }
 
 export const humansTurn = (ctx: LudoContext) => ctx.turn === ctx.rules.humanSeat;
 export const movesNow = (ctx: LudoContext): LudoMove[] => (ctx.dice === null ? [] : legalMoves(ctx.pieces, ctx.turn, ctx.dice));
 
-/** The next player who has not finished. */
+/** The next player who has not finished (an empty seat has nothing left to bring home). */
 function nextTurn(ctx: LudoContext): LudoContext {
     let turn = ctx.turn;
     for (let k = 0; k < PLAYERS; k++) {

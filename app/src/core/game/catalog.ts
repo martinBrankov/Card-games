@@ -25,6 +25,8 @@ export interface GameInfo {
     fallbackPage?: string;
     /** Played against people through our server too (play.html offers the choice on gamuko.com): how many sit at a table. */
     online?: number;
+    /** The fewest who can play it at a private table (without it: all of `online`). */
+    onlineMin?: number;
     /** Folder in the game package. */
     folder: string;
     /** The game's class file, from `src/` (`game/poker/PokerGame.ts`). */
