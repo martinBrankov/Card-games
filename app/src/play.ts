@@ -92,9 +92,6 @@ if (info && !params.get('server') && (info.id === 'tabla' || online)) {
     await beforePlay(info.id,info.name,info.online,online,player ? undefined : signIn);
 }
 
-// At a table of our server the page first looks for players: that is shown over the empty scene.
-if (!standalone && info?.online && params.get('server')) revealGame();
-
 // AdSense is for websites: the app builds of one game (mobile, operators) show no web ads.
 // The flag „Google реклами“ (backoffice → Флагове) switches them off for everyone or for groups of players.
 // Where Google has no ad, our own of the lobby's settings takes the place.

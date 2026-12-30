@@ -100,6 +100,7 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 ## Log
 
 - Multiplayer confirmation and table questions use the shared gear dialog. Browser coverage in lobby/test_social.py checks the four-player roster, stable actions and closing on start.
+- 2026-12-30 · No empty table before an online game (Martin, screenshot): `play.ts` called `revealGame()` for every `?server=` page before the game was loaded. The loader now stays until the first scene is ready; `TablePanel` dialogs lie over it, „Гледаш на живо“ is hidden until then. `watch.py` (also `--share`) fails when a page is seen without its loader before the game runs.
 
 - Lobby house ads follow the game column. The mobile close glyph sits inside the banner with a 44px touch target. Google sizes are unchanged. Width checks in `lobby/test_ads.py house`.
 

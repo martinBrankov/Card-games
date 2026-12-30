@@ -8,7 +8,8 @@ server of the check (logic/watch-server.ts) and the page connects to it without 
 
     python3 tools/check/watch.py --share          a player's page shares its table and another page opens that link
 
-Checked: the game shows and changes, there is nothing to press in it, a touch sends nothing, the page reports no error.
+Checked: the game shows and changes, there is nothing to press in it, a touch sends nothing, the page reports no error,
+the loader stays until the game is there (no empty table).
 Screenshots: tools/check/.shots/watch-<game>.png – look at them.
 """
 import argparse
@@ -37,10 +38,16 @@ CONTROLS = """() => {
   return out;
 }"""
 
+# Notes whether the page was ever seen without its loader before the game was there (an empty table).
+EMPTY = """setInterval(() => {
+  if (document.body && !document.body.classList.contains('game-loading') && !globalThis.game?.isRunning) globalThis.__empty = true;
+}, 20)"""
+
 
 async def watch(browser, base: str, server: str, game: str) -> list[str]:
     context = await browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=1, is_mobile=True, has_touch=True)
     page = await context.new_page()
+    await page.add_init_script(EMPTY)
     problems, got, sent = [], [], []
     page.on('pageerror', lambda e: problems.append(f'pageerror: {e}'))
     page.on('console', lambda m: problems.append(f'console: {m.text}') if m.type == 'error' and 'audio device' not in m.text else None)
@@ -64,6 +71,8 @@ async def watch(browser, base: str, server: str, game: str) -> list[str]:
         await page.wait_for_timeout(300)
         await page.screenshot(path=str(shot_path(f'watch-{game}')))
         views = sum(f['type'].endswith(':view') for f in got)
+        if await page.evaluate('() => globalThis.__empty'):
+            problems.append('an empty table was seen before the game')
         if views < 2:
             problems.append(f'only {views} changes came')
         if len(sent) != 1:
@@ -84,12 +93,15 @@ async def share(browser, base: str, server: str, game: str) -> list[str]:
     context = await browser.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True)
     try:
         page = await context.new_page()
+        await page.add_init_script(EMPTY)
         page.on('pageerror', lambda e: problems.append(f'pageerror: {e}'))
         await page.goto(f'{base}play.html?game={game}&server={server}{game}')
         if game in ('belot', 'chess'):  # the common tables of the check are private: nobody has to accept
             await page.get_by_role('button', name='Приемам').click(timeout=60_000)
         await page.wait_for_function('() => !document.body.classList.contains("game-loading")', timeout=60_000)
         await page.wait_for_timeout(4000)
+        if await page.evaluate('() => globalThis.__empty'):
+            problems.append('an empty table was seen before the game')
         if game == 'belot':
             await page.locator('#menu').click()
             await page.get_by_text('Сподели за гледане').click()
