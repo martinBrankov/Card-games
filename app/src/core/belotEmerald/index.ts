@@ -307,7 +307,7 @@ export function mountEmerald(instance: AnyGame, stage: Stage, share?: ()=>void) 
             pendingResults = false;
             modal.close();
         }
-        const bidding = t.phase === 'bidding' || (t.phase === 'dealing' && !t.contract);
+        const bidding = !watched(t) && (t.phase === 'bidding' || (t.phase === 'dealing' && !t.contract));
         $('main').classList.toggle('bidding', bidding);
         $('#bids').hidden = !bidding;
         if (bidding) drawBids(t);

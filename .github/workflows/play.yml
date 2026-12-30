@@ -59,6 +59,7 @@ jobs:
         run: |
           set -o pipefail
           python3 app/tools/check/watch.py --shard ${{ matrix.shard }}/6 2>&1 | tee -a play.log
+          [ ${{ matrix.shard }} != 1 ] || python3 app/tools/check/watch.py --share 2>&1 | tee -a play.log
 
       - name: Failed games as annotations
         if: failure()

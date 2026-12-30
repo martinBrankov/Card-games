@@ -1,6 +1,7 @@
 /**
  * A game server for `watch.py`: at every address `/games/<game>?watch` simulated people play the game in its own tempo,
- * and whoever connects watches the first of them. Any code opens the table.
+ * and whoever connects watches the first of them. Any code opens the table, except one that a player's page has got:
+ * without `?watch` the page plays itself, with simulated people in the other seats.
  */
 import { createServer } from 'node:http';
 import { acceptUpgrade } from '../../../../server/associations/ws';
@@ -28,14 +29,15 @@ function seat(server: Watched, i: number, act: (type: string, payload: any, send
     send(server instanceof ChessServer ? 'chess:join' : server instanceof BelotServer ? 'belot:join' : 'table:join');
 }
 
-/** A new table with people who play; resolves with the link of the first one. */
-function open(id: string): Promise<{ server: Watched; code: string }> {
+const engine = (id: string): Watched => (id === 'chess' ? new ChessServer() : id === 'belot' ? new BelotServer() : new TableServer(tables[id], { private: true }));
+
+/** A new table with people who play; resolves with the link of the first one. `from` 1: the first seat is somebody else's. */
+function open(id: string, server = engine(id), from = 0): Promise<{ server: Watched; code: string }> {
     return new Promise((resolve) => {
         const game = tables[id];
-        const server: Watched = id === 'chess' ? new ChessServer() : id === 'belot' ? new BelotServer() : new TableServer(game, { private: true });
         const machine = game?.rules && game.rules.logic().definition;
         const people = id === 'chess' ? 2 : id === 'belot' ? 4 : game.seats;
-        for (let i = 0; i < people; i++) {
+        for (let i = from; i < people; i++) {
             let last = 0;
             let shared = false;
             seat(server, i, (type, payload, send) => {
@@ -78,19 +80,36 @@ function open(id: string): Promise<{ server: Watched; code: string }> {
 
 const http = createServer((_, res) => res.end(JSON.stringify(['chess', 'belot', ...Object.keys(tables)])));
 const opened = new Map<string, ReturnType<typeof open>>();
+/** The servers where a page plays. */
+const played: Watched[] = [];
 http.on('upgrade', (req, socket) => {
-    const id = /^\/games\/([\w-]+)\?watch$/.exec(req.url ?? '')?.[1];
+    const [, id, watch] = /^\/games\/([\w-]+)(\?watch)?$/.exec(req.url ?? '') ?? [];
     if (!id || (!tables[id] && id !== 'chess' && id !== 'belot')) return socket.destroy();
-    const ws = acceptUpgrade(req, socket, { maxMessage: 256, heartbeat: 25_000 });
+    const ws = acceptUpgrade(req, socket, { maxMessage: 64_000, heartbeat: 25_000 });
     if (!ws) return;
+    if (!watch) {
+        const server = engine(id);
+        played.push(server);
+        const session = server.connect({ send: (frame) => ws.send(JSON.stringify(frame)) }, { operator: 'o', player: 'page', name: NAMES[0] } as never);
+        ws.onMessage((text) => session.receive(JSON.parse(text)));
+        ws.onClose(() => session.close());
+        void open(id, server, 1);
+        return;
+    }
     let joined = false;
-    ws.onMessage(async () => {
+    ws.onMessage(async (text) => {
         // whoever watches says one thing: the code
         if (joined) return ws.close(1008, 'Only watching');
         joined = true;
+        const peer = { send: (frame: object) => ws.send(JSON.stringify(frame)) };
+        const own = JSON.parse(text).payload.code;
+        for (const server of played) {
+            const show = server.watch(own, peer);
+            if (show) return ws.onClose(() => show.close());
+        }
         if (!opened.has(id)) opened.set(id, open(id));
         const { server, code } = await opened.get(id)!;
-        const show = server.watch(code, { send: (frame) => ws.send(JSON.stringify(frame)) });
+        const show = server.watch(code, peer);
         ws.onClose(() => show?.close());
     });
 });

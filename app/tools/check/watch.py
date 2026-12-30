@@ -6,6 +6,8 @@ server of the check (logic/watch-server.ts) and the page connects to it without 
     python3 tools/check/watch.py chess belot     these games
     python3 tools/check/watch.py --shard 1/4     every fourth game
 
+    python3 tools/check/watch.py --share          a player's page shares its table and another page opens that link
+
 Checked: the game shows and changes, there is nothing to press in it, a touch sends nothing, the page reports no error.
 Screenshots: tools/check/.shots/watch-<game>.png – look at them.
 """
@@ -18,7 +20,7 @@ from urllib.request import urlopen
 
 from playwright.async_api import async_playwright
 
-from browser import CHECK, open_phone, serve, shot_path
+from browser import CHECK, open_phone, serve, shot_path, tap
 
 WATCH_MS = 11_000
 # more pages at once and Chrome, which draws in software here, is too slow for a screenshot
@@ -76,16 +78,62 @@ async def watch(browser, base: str, server: str, game: str) -> list[str]:
     return problems
 
 
+async def share(browser, base: str, server: str, game: str) -> list[str]:
+    """The way of a player: found opponents, the menu, the link; and of whoever opens the link."""
+    problems = []
+    context = await browser.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True)
+    try:
+        page = await context.new_page()
+        page.on('pageerror', lambda e: problems.append(f'pageerror: {e}'))
+        await page.goto(f'{base}play.html?game={game}&server={server}{game}')
+        if game in ('belot', 'chess'):  # the common tables of the check are private: nobody has to accept
+            await page.get_by_role('button', name='Приемам').click(timeout=60_000)
+        await page.wait_for_function('() => !document.body.classList.contains("game-loading")', timeout=60_000)
+        await page.wait_for_timeout(4000)
+        if game == 'belot':
+            await page.locator('#menu').click()
+            await page.get_by_text('Сподели за гледане').click()
+        else:
+            box = await page.locator('#game-menu').bounding_box()
+            await page.touchscreen.tap(box['x'] + box['width'] / 2, box['y'] + box['height'] / 2)
+            await page.wait_for_timeout(1200)
+            if not await tap(page, 'text:Сподели за гледане'):
+                return problems + ['„Сподели за гледане“ is missing in the menu']
+        await page.get_by_role('button', name='Започни споделяне').click(timeout=10_000)
+        link = await page.get_by_label('Линк за гледане').input_value(timeout=10_000)
+        await page.screenshot(path=str(shot_path(f'share-{game}')))
+        address, code = link.split('#')
+        viewer = await context.new_page()
+        viewer.on('pageerror', lambda e: problems.append(f'viewer: {e}'))
+        await viewer.goto(f'{address}&server={server}{game}#{code}')
+        await viewer.locator('.watch-live').wait_for(timeout=60_000)
+        await viewer.wait_for_timeout(6000)
+        if game == 'belot' and await viewer.locator('#bids').is_visible():
+            problems.append('the viewer sees the bids')
+        await viewer.screenshot(path=str(shot_path(f'shared-{game}')))
+        await page.bring_to_front()
+        badge = await page.locator('.watch-live').text_content(timeout=10_000)
+        if badge != '● На живо · 1':
+            problems.append(f'the player reads {badge}')
+        await page.get_by_role('button', name='Спри споделянето').click()
+        await viewer.get_by_text('Край на гледането').wait_for(timeout=10_000)
+    except Exception as error:  # noqa: BLE001
+        problems.append(repr(error)[:400])
+    await context.close()
+    return problems
+
+
 async def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument('games', nargs='*')
     parser.add_argument('--shard', default='1/1')
+    parser.add_argument('--share', action='store_true')
     args = parser.parse_args()
     process = subprocess.Popen(['node', str(CHECK / 'watch-server.mjs')], stdout=subprocess.PIPE, text=True)
     try:
         port = process.stdout.readline().split()[-1]
         part, parts = (int(n) for n in args.shard.split('/'))
-        games = args.games or json.load(urlopen(f'http://127.0.0.1:{port}/'))[part - 1::parts]
+        games = args.games or (['belot', 'chess', 'santase'] if args.share else None) or json.load(urlopen(f'http://127.0.0.1:{port}/'))[part - 1::parts]
         base, failed, places = serve(), 0, asyncio.Semaphore(AT_ONCE)
         async with async_playwright() as playwright:
             browser, _, _ = await open_phone(playwright)
@@ -93,7 +141,7 @@ async def main() -> int:
             async def check(game: str) -> None:
                 nonlocal failed
                 async with places:
-                    problems = await watch(browser, base, f'ws://127.0.0.1:{port}/games/', game)
+                    problems = await (share if args.share else watch)(browser, base, f'ws://127.0.0.1:{port}/games/', game)
                 failed += bool(problems)
                 print(('✗ ' if problems else '✓ ') + game + ''.join('\n    ' + p for p in problems), flush=True)
             await asyncio.gather(*(check(game) for game in games))
