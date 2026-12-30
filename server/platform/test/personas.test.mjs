@@ -178,7 +178,7 @@ test('roster: seated at one table at a time, online by the plan, people rated wi
     assert.deepEqual([record.wins, record.losses, record.leaves, record.drops], [0, 1, 1, 2]);
     assert.equal((await roster.player({ ...human, external: human.player, game: 'chess' })).record.leaves, 0, 'for this game only');
     const listed = await roster.list({ filter: 'people' });
-    assert.equal(listed.rows[0].name, 'Martin');
+    assert.deepEqual(listed.rows.map((r) => r.name).sort(), ['Friend', 'Martin'], 'both seen in the same millisecond: any order');
     assert.equal((await roster.list({ filter: 'bots' })).total, 60);
     assert.ok((await roster.list({ filter: 'all' })).rows.some((r) => r.bot), 'the mark is in the list for the admins');
 
