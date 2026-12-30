@@ -30,6 +30,8 @@ const MAX_TICK_S = 0.05;
 const SERVE_MS = 12_000;
 const REMATCH_MS = 30_000;
 const IDLE_MS = 180_000;
+/** Whoever does not touch the screen sees the time left once so much of it is gone. */
+const STILL_SHOWN = 0.5;
 
 /**
  * One table of a game in real time: the server plays it, the players send where their fingers are and get 30 pictures
@@ -85,6 +87,10 @@ export class ArcadeTable<S> implements TableCore {
     /** Both play all the time: whoever does not touch the screen for the time of a move loses. */
     clock(seat: number): number | null {
         return this.over || this.paused ? null : Math.max(0, this.touched[seat] + this.stillMs - Date.now());
+    }
+
+    turnLeft(): number | null {
+        return null;
     }
 
     private get stillMs(): number {
@@ -204,6 +210,8 @@ export class ArcadeTable<S> implements TableCore {
 
     private send(seat: number, events: any[], kept: boolean): void {
         const view = this.viewOf(seat, events);
+        const left = this.clock(seat);
+        if (left !== null && left < this.stillMs * STILL_SHOWN) Object.assign(view, { clock: left, idle: true });
         if (kept) this.host.send(seat, 'table:view', view);
         else this.host.stream(seat, 'table:view', view);
     }

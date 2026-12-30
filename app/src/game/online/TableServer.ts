@@ -117,7 +117,7 @@ const NAME_LENGTH = 24;
  * `table:answer`, `table:leave`, and the messages of `meeting.ts`.
  * Watching (`watching.ts`): `watch:share` gives a player a link, `watch:stop` ends it.
  * To a player: `table:waiting` (`{ here, seats }`), `table:botOffer`, `table:start`, `table:view`, `table:left`,
- * `table:ask`, `table:hurry`, `table:playing` (a new game was asked for in the middle of this one), `table:search`,
+ * `table:clock` (`{ left }`, after `resume`: the time of the running turn now), `table:ask`, `table:hurry`, `table:playing` (a new game was asked for in the middle of this one), `table:search`,
  * `table:closed` (`{ reason }`: `time` lost, `won` the opponents left, `over`, `lost`, `elsewhere`).
  */
 export class TableServer implements LocalServer {
@@ -341,7 +341,12 @@ export class TableServer implements LocalServer {
             player.log = [];
             this.start(player);
             table.core.show(player.seat);
-        } else for (const { n, message } of player.log) if (n > last) peer.send(message);
+        } else {
+            for (const { n, message } of player.log) if (n > last) peer.send(message);
+            // the clocks in these messages are from when they were sent
+            const left = table.core.turnLeft();
+            if (left !== null) this.tell(player, 'table:clock', { left });
+        }
         this.tellPlaying(player);
         if (this.shows.of(table).length) this.tellShared(player);
         if (wasAway) for (const other of this.others(player)) this.tell(other, 'match:back', { name: player.name });

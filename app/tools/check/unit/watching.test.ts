@@ -11,7 +11,8 @@ import { online as heartsOnline } from '../../../src/game/hearts/online';
 import { online as ticTacToeOnline } from '../../../src/game/tic-tac-toe/online';
 import { TableServer } from '../../../src/game/online/TableServer';
 import { VIEWERS } from '../../../src/game/online/watching';
-import { ViewQueue } from '../../../src/core/net/ViewQueue';
+import { ViewQueue, arrive } from '../../../src/core/net/ViewQueue';
+import { readTurn, tableTurn } from '../../../src/core/net/TurnClock';
 import { until } from './app';
 
 type Engine = (TableServer | ChessServer | BelotServer) & { watch(code: string, peer: ServerPeer): { close(): void } | null };
@@ -169,8 +170,8 @@ test('the lines for „you“ are said about the player who is watched', () => {
 
 test('a change that waits for an animation holds those after it, not longer than it says', async () => {
     const shown: string[] = [];
-    const queue = new ViewQueue((view) => shown.push(String(view.state)));
-    const view = (state: string, more = {}) => ({ state, context: {}, events: [], turn: null, ...more });
+    const queue = new ViewQueue(({ view }) => shown.push(String(view.state)));
+    const view = (state: string, more = {}) => arrive({ state, context: {}, events: [], turn: null, ...more });
     queue.take(view('a', { until: 'DONE' }));
     queue.take(view('b'));
     queue.take(view('c', { pass: true }));
@@ -182,4 +183,13 @@ test('a change that waits for an animation holds those after it, not longer than
     queue.take(view('e'));
     await until(() => shown.includes('e'));
     assert.deepEqual(shown, ['a', 'c', 'b', 'd', 'e']);
+});
+
+test('the time for a move is said with the name of whoever plays', () => {
+    const players = [{ name: 'Ана', bot: false }, { name: 'Борис', bot: false }];
+    const label = (turn: number | null) => tableTurn({ state: '', context: {}, events: [], turn, clock: 9_000 }, 0, players, true);
+    assert.deepEqual([label(0), label(1)], [{ own: false, label: 'Ход на Ана', until: 0 }, { own: false, label: 'Ход на Борис', until: 0 }]);
+    const context = { position: { turn: 'w' }, rules: { playerColor: 'w' }, clocks: { w: 9_000 }, turnStartedAt: 0 };
+    const chess = readTurn('chess:view', { context, now: 0, watching: 'Ана', opponentName: 'Борис' })!;
+    assert.deepEqual([chess.own, chess.label], [false, 'Ход на Ана']);
 });

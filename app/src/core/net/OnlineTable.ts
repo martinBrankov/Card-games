@@ -3,13 +3,11 @@ import type { GameNetwork } from '../../game/base/GameNetwork';
 import type { GameTable } from '../../game/base/GameTable';
 import type { TableStart, TableView } from '../../game/online/TableGame';
 import { TablePanel } from './TablePanel';
+import { TurnClock, tableTurn } from './TurnClock';
+import { ViewQueue, arrive, type Arrived } from './ViewQueue';
 
-/** The next change waits for the game's own animation at most this long (`TableView.until`), ms. */
-const HOLD_MS = 6_000;
 /** No connection for this long: the player hears about it. */
 const CONNECT_MS = 12_000;
-/** The clock shows when so little of the turn is left, ms. */
-const HURRY_MS = 15_000;
 
 /** What the page does for a table: where „new game“ and „leave“ lead. */
 export interface TablePage {
@@ -31,15 +29,16 @@ export class OnlineTable implements GameTable {
     private readonly others = new Subject<{ type: string; payload: unknown }>();
     readonly messages$ = this.others.asObservable();
     private readonly panel = new TablePanel();
+    private readonly clock = new TurnClock();
     private readonly listening = new Subscription();
     /** The last numbered message (`resume` after a lost connection). */
     private last = 0;
     private playing = false;
     private closed = false;
-    /** Changes that wait for an animation of the game, and what releases them. */
-    private queue: TableView[] = [];
-    private until: string | null = null;
-    private holding?: ReturnType<typeof setTimeout>;
+    private readonly queue = new ViewQueue((arrived) => this.show(arrived));
+    /** The newest change, shown or waiting. */
+    private newest: Arrived | null = null;
+    private shown: Arrived | null = null;
     private readonly latest = new Map<string, { at: number; event: { type: string } | null; timer?: ReturnType<typeof setTimeout> }>();
     private players: TableStart['players'] = [];
     private ready!: () => void;
@@ -60,6 +59,8 @@ export class OnlineTable implements GameTable {
             })
         );
         this.listening.add(network.received$.subscribe(({ type, payload, replyTo }) => !replyTo && type.startsWith('table:') && this.receive(type, payload as Record<string, any>)));
+        // the opponents are gone: nobody's time runs until the player has decided
+        this.listening.add(network.messages('match:left').subscribe(() => this.clock.show(null)));
         this.search(1);
         void network.connect().catch(() => undefined); // it tries again by itself
     }
@@ -67,7 +68,7 @@ export class OnlineTable implements GameTable {
     // ---------------------------------------------------------------- the game's side
 
     send(event: { type: string }, every?: number): void {
-        if (event.type === this.until) return this.release();
+        if (this.queue.done(event.type)) return;
         if (every === undefined) {
             this.flush();
             return this.network.send('table:event', { event });
@@ -105,7 +106,8 @@ export class OnlineTable implements GameTable {
         if (!this.closed) this.network.send('table:leave');
         this.closed = true;
         this.listening.unsubscribe();
-        clearTimeout(this.holding);
+        this.clock.show(null);
+        this.queue.clear();
         for (const { timer } of this.latest.values()) clearTimeout(timer);
         this.panel.destroy();
         this.views.complete();
@@ -129,7 +131,11 @@ export class OnlineTable implements GameTable {
             this.names = start.names;
             return this.panel.close();
         }
-        if (type === 'table:view') return this.take(payload as TableView);
+        if (type === 'table:view') {
+            this.newest = arrive(payload as TableView);
+            return this.queue.take(this.newest);
+        }
+        if (type === 'table:clock') return this.setClock(payload.left);
         if (type === 'table:left') return this.panel.note(`${payload.name} ${payload.why === 'time' ? 'не игра навреме' : 'напусна'} и губи.`, 'line', 5_000);
         if (type === 'table:ask') return this.panel.ask('Предложение', 'Другият играч предлага реми. Приемаш ли?', [
             { text: 'Приемам', primary: true, work: () => this.network.send('table:answer', { yes: true }) },
@@ -145,34 +151,25 @@ export class OnlineTable implements GameTable {
         this.others.next({ type, payload });
     }
 
-    private take(view: TableView): void {
-        if (view.pass && this.until) return this.show(view);
-        if (this.until) {
-            this.queue.push(view);
-            return;
-        }
-        this.show(view);
-        if (view.until) {
-            this.until = view.until;
-            this.holding = setTimeout(() => this.release(), view.hold ?? HOLD_MS);
-        }
+    /** After a lost connection the missed changes come with the time they had then; this is what is left now. */
+    private setClock(left: number): void {
+        if (!this.newest) return;
+        this.newest.until = Date.now() + left;
+        if (this.shown === this.newest) this.showClock(this.newest);
     }
 
-    private release(): void {
-        clearTimeout(this.holding);
-        this.until = null;
-        const waiting = this.queue;
-        this.queue = [];
-        for (const view of waiting) this.take(view);
-    }
-
-    private show(view: TableView): void {
+    private show(arrived: Arrived): void {
+        const { view } = arrived;
+        this.shown = arrived;
         this.views.next(view);
         this.ready();
         if (view.waiting) this.panel.note(this.seats === 2 ? 'Чакаме другия играч…' : 'Чакаме другите…', 'line');
         else if (view.events.length || view.turn === 0) this.panel.note(null, 'line');
-        if (view.turn === 0 && view.clock !== undefined && !view.waiting) this.panel.countdown('Твой ред е. Остават', view.clock, 'clock', HURRY_MS);
-        else this.panel.note(null, 'clock');
+        this.showClock(arrived);
+    }
+
+    private showClock(arrived: Arrived): void {
+        this.clock.show(tableTurn(arrived.view, arrived.until, this.players));
     }
 
     // ---------------------------------------------------------------- what the player sees around the game
@@ -197,6 +194,7 @@ export class OnlineTable implements GameTable {
 
     private over(reason: string): void {
         this.closed = true;
+        this.clock.show(null);
         const text =
             reason === 'elsewhere' ? 'Влезе в играта от друго място.'
             : reason === 'time' ? 'Времето за хода ти изтече. Губиш играта.'

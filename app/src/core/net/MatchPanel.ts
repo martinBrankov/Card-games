@@ -2,17 +2,20 @@ import { keepTable } from '../../../../shared/openTables';
 import type { GameNetwork, WireMessage } from '../../game/base/GameNetwork';
 import type { MetPlayer } from '../../game/online/meeting';
 import { TablePanel, type PanelButton } from './TablePanel';
+import { TurnClock, readTurn } from './TurnClock';
 
 /** Messages of the games that show a new table: the meeting is over. */
 const SEATED = new Set(['table:start', 'chess:view', 'belot:view']);
 
 /**
  * What every online game shows around its rules (`game/online/meeting.ts`): the player who was found with their record,
- * an opponent who lost the connection or left, the end by time. It also remembers the unfinished game for the lobby and
+ * an opponent who lost the connection or left, the end by time, and in chess and Belot the time for the move (at the
+ * common tables `OnlineTable` shows it, in the game's own tempo). It also remembers the unfinished game for the lobby and
  * asks before the player goes away from it.
  */
 export class MatchPanel {
     private readonly panel = new TablePanel();
+    private readonly clock = new TurnClock();
     private playing = false;
     private readonly game = new URLSearchParams(location.search).get('game') ?? '';
     /** The page goes to another one without a question (the player has answered). */
@@ -25,12 +28,15 @@ export class MatchPanel {
     destroy(): void {
         document.removeEventListener('click', this.home, true);
         this.panel.destroy();
+        this.clock.show(null);
     }
 
     receive({ type, payload, replyTo }: WireMessage): void {
         if (replyTo) return;
         const p = (payload ?? {}) as Record<string, any>;
         if (SEATED.has(type)) this.panel.close('meeting');
+        const turn = readTurn(type, p);
+        if (turn !== undefined) this.clock.show(turn);
         if (type === 'match:found') this.meet(p.players, p.me, p.ms);
         else if (type === 'match:accepted') this.panel.say(`Приели: ${p.count} от ${p.of}`);
         else if (type === 'match:off') this.refused(p.own, p.name);
@@ -64,6 +70,7 @@ export class MatchPanel {
         const gone = why === 'time' ? `${name} не игра навреме` : `${name} напусна играта`;
         const answer = (yes: boolean) => () => this.network.send('match:bot', { yes });
         this.panel.note(null, 'away');
+        this.clock.show(null);
         this.panel.ask(won ? 'Печелиш!' : 'Край на играта', `${gone}. ${won ? 'Победата е твоя. ' : ''}Искаш ли да доиграеш с бот?`, [
             { text: 'Да, с бот', primary: true, work: answer(true) },
             { text: 'Не, край', work: answer(false) },
@@ -90,7 +97,9 @@ export class MatchPanel {
     private play(on: boolean): void {
         this.playing = on;
         if (this.game) keepTable(this.game, on ? location.href.split('#')[0] : null);
-        if (!on) this.panel.close('home');
+        if (on) return;
+        this.clock.show(null);
+        this.panel.close('home');
     }
 
     private readonly home = (event: Event): void => {

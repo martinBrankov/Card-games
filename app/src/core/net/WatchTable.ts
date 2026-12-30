@@ -2,7 +2,8 @@ import { NEVER, ReplaySubject, Subscription } from 'rxjs';
 import type { GameNetwork } from '../../game/base/GameNetwork';
 import type { GameTable } from '../../game/base/GameTable';
 import type { TableStart, TableView } from '../../game/online/TableGame';
-import { ViewQueue } from './ViewQueue';
+import { TurnClock, tableTurn } from './TurnClock';
+import { ViewQueue, arrive } from './ViewQueue';
 
 /**
  * A table somebody watches, for the games of `game/online`: the same changes the players get, from the side of the one
@@ -13,10 +14,13 @@ export class WatchTable implements GameTable {
     /** The player at the bottom of the screen. */
     watching = '';
     readonly messages$ = NEVER;
+    private players: TableStart['players'] = [];
+    private readonly clock = new TurnClock();
     private readonly views = new ReplaySubject<TableView>();
     readonly views$ = this.views.asObservable();
-    private readonly queue = new ViewQueue((view) => {
+    private readonly queue = new ViewQueue(({ view, until }) => {
         this.views.next(view);
+        this.clock.show(tableTurn(view, until, this.players, true));
         this.ready();
     });
     private readonly listening = new Subscription();
@@ -29,11 +33,13 @@ export class WatchTable implements GameTable {
             network.messages<TableStart>('table:start').subscribe(({ players, names }) => {
                 // also after a lost connection: the whole table comes again
                 this.queue.clear();
+                this.players = players;
                 this.names = names;
                 this.watching = players[0].name;
             })
         );
-        this.listening.add(network.messages<TableView>('table:view').subscribe((view) => this.queue.take(view)));
+        this.listening.add(network.messages<TableView>('table:view').subscribe((view) => this.queue.take(arrive(view))));
+        this.listening.add(network.messages('watch:over').subscribe(() => this.clock.show(null)));
         void network.connect().catch(() => undefined); // it tries again by itself
     }
 
@@ -52,6 +58,7 @@ export class WatchTable implements GameTable {
     destroy(): void {
         this.listening.unsubscribe();
         this.queue.clear();
+        this.clock.show(null);
         this.views.complete();
     }
 }
