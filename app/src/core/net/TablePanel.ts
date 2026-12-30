@@ -114,8 +114,8 @@ export class TablePanel {
         this.lines.set(slot, { node, timer: ms ? setTimeout(() => this.note(null, slot), ms) : undefined });
     }
 
-    /** A note with the seconds left, shown in the last `from` ms. */
-    countdown(text: string, ms: number, slot: string, from = ms): void {
+    /** A note with the seconds left. */
+    countdown(text: string, ms: number, slot: string): void {
         const end = Date.now() + ms;
         const step = () => {
             const left = Math.ceil((end - Date.now()) / 1000);
@@ -124,10 +124,7 @@ export class TablePanel {
             this.lines.get(slot)!.timer = setTimeout(step, 1000);
         };
         this.note(null, slot);
-        if (ms <= from) return step();
-        // a line that is not there yet still has its timer
-        const node = document.createElement('div');
-        this.lines.set(slot, { node, timer: setTimeout(() => (this.notes.append(node), step()), ms - from) });
+        step();
     }
 
     destroy(): void {

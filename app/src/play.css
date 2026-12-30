@@ -209,6 +209,63 @@ body {
     text-align: center;
 }
 
+/* The time for a move in every online game (core/net/TurnClock.ts): between the title and the game, as wide as the page */
+.turn-clock {
+    position: fixed;
+    top: max(5px, env(safe-area-inset-top));
+    left: var(--safe-left);
+    right: var(--safe-right);
+    z-index: 3;
+    width: var(--game-width);
+    margin-inline: auto;
+    container-type: inline-size;
+    pointer-events: none;
+}
+.turn-clock > div {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    box-sizing: border-box;
+    width: max-content;
+    max-width: 70cqw;
+    height: clamp(15px, 5.4cqw, 21px);
+    margin: clamp(35px, 12.8cqw, 50px) auto 0;
+    padding: 0 min(12px, 3cqw);
+    overflow: hidden;
+    border: 1px solid rgba(226, 184, 90, 0.45);
+    border-radius: 999px;
+    background: #11100c;
+    color: #d9cba8;
+    /* the line is as high as the plate without its border */
+    font: 600 clamp(10px, 3.35cqw, 13px)/calc(clamp(15px, 5.4cqw, 21px) - 2px) system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    white-space: nowrap;
+}
+.turn-clock > div::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: #4a4438;
+    transform: scaleX(var(--left));
+    transform-origin: left;
+    transition: transform 0.2s linear;
+}
+.turn-clock span { position: relative; overflow: hidden; text-overflow: ellipsis }
+.turn-clock b { position: relative; font-variant-numeric: tabular-nums }
+.turn-clock.own > div { border-color: #f6d98b; color: #fff }
+.turn-clock.own > div::before { background: #8a6112 }
+.turn-clock.hurry > div { border-color: #ff9d92; animation: turn-hurry 1s ease-in-out infinite }
+.turn-clock.hurry > div::before { background: #c0271c }
+/* the notes make room for it */
+body:has(> .turn-clock) .table-notes { top: calc(env(safe-area-inset-top, 0px) + 82px) }
+
+@keyframes turn-hurry {
+    50% { transform: scale(1.12) }
+}
+@media (prefers-reduced-motion: reduce) {
+    .turn-clock.hurry > div { animation: none }
+}
+
 .table-contacts {
     position: fixed;
     top: max(4px, env(safe-area-inset-top));

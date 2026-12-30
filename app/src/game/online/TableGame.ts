@@ -58,6 +58,8 @@ export interface TableCore {
     show(seat: number): void;
     /** The time left for this seat's move, ms; null: it is not their turn. */
     clock(seat: number): number | null;
+    /** The time left of the turn that runs now, whoever plays, ms; null: none does. */
+    turnLeft(): number | null;
     /** The seat plays no more (without chips) and only watches. */
     out?(seat: number): boolean;
     dispose(): void;
@@ -72,8 +74,10 @@ export interface TableView {
     events: { type: string }[];
     /** The relative seat on turn (0 = this player), null: nobody in particular. */
     turn: number | null;
-    /** The time left for the player on turn, ms. */
+    /** The time left for the player on turn, ms; without a turn: for everybody at once. */
     clock?: number;
+    /** A game without turns: `clock` is what this player, who does not touch the screen, has left before losing. */
+    idle?: boolean;
     /** The next change waits until the player's own game sends this event (it is not for the server). */
     until?: string;
     /** … but no longer than this, ms (default 6000): a shot may take a while. */

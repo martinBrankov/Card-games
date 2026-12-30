@@ -115,7 +115,7 @@ const NAME_LENGTH = 24;
  * that opens anew gets the unfinished game as it is), `table:bots` (`{ yes }`), `table:event` (`{ event }` for the game),
  * `table:answer`, `table:leave`, and the messages of `meeting.ts`.
  * To a player: `table:waiting` (`{ here, seats }`), `table:botOffer`, `table:start`, `table:view`, `table:left`,
- * `table:ask`, `table:hurry`, `table:playing` (a new game was asked for in the middle of this one), `table:search`,
+ * `table:clock` (`{ left }`, after `resume`: the time of the running turn now), `table:ask`, `table:hurry`, `table:playing` (a new game was asked for in the middle of this one), `table:search`,
  * `table:closed` (`{ reason }`: `time` lost, `won` the opponents left, `over`, `lost`, `elsewhere`).
  */
 export class TableServer implements LocalServer {
@@ -321,7 +321,12 @@ export class TableServer implements LocalServer {
             player.log = [];
             this.start(player);
             table.core.show(player.seat);
-        } else for (const { n, message } of player.log) if (n > last) peer.send(message);
+        } else {
+            for (const { n, message } of player.log) if (n > last) peer.send(message);
+            // the clocks in these messages are from when they were sent
+            const left = table.core.turnLeft();
+            if (left !== null) this.tell(player, 'table:clock', { left });
+        }
         this.tellPlaying(player);
         if (wasAway) for (const other of this.others(player)) this.tell(other, 'match:back', { name: player.name });
         if (table.choice?.asked.has(player)) this.ask(player, table.choice);

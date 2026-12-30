@@ -505,11 +505,14 @@ export class MachineTable implements TableCore {
         this.timers.clear();
     }
 
-    /** The clock of the person on turn (or of everybody, in a phase everybody plays at once). */
+    /**
+     * The clock of the person on turn (or of everybody, in a phase everybody plays at once). A bot has one too, only to
+     * be shown: a bot-player's turn looks like a person's.
+     */
     private watchTurn(): void {
         const actor = this.actor;
         const human = actor !== null && !this.byBot(actor) ? actor : null;
-        const key = this.solo ? 'solo' : human === null ? (this.isOver ? 'over' : '') : 'seat' + human;
+        const key = this.solo ? 'solo' : human !== null ? 'seat' + human : this.isOver ? 'over' : actor === null ? '' : 'bot' + actor;
         const now = Date.now();
         if (key !== this.turnKey) {
             this.turnStarted = now;
@@ -520,6 +523,7 @@ export class MachineTable implements TableCore {
         if (!key) return;
         const ms = (key === 'over' ? IDLE_MS : key === 'solo' && this.rules.solo!.setup ? SETUP_MS : this.host.turnMs) * this.host.pace;
         this.deadline = Math.min(now + ms, this.turnStarted + ms * LONGEST_TURN);
+        if (human === null && key !== 'solo' && key !== 'over') return;
         this.turnTimer = setTimeout(() => this.late(key, human), Math.max(1, this.deadline - now));
     }
 
@@ -576,6 +580,10 @@ export class MachineTable implements TableCore {
         return playing && !this.paused && !this.isOver ? Math.max(0, this.deadline - Date.now()) : null;
     }
 
+    turnLeft(): number | null {
+        return this.turnKey && this.turnKey !== 'over' ? Math.max(0, this.deadline - Date.now()) : null;
+    }
+
     out(seat: number): boolean {
         return !this.isOver && (this.rules.out?.(this.snapshot.context) ?? []).some((rel) => (rel + this.frame) % this.rules.seats === seat);
     }
@@ -595,7 +603,7 @@ export class MachineTable implements TableCore {
         let view: Seen = { state: value, context: own ? own.context : this.rules.turn(this.snapshot.context, by), events, waiting: ready };
         if (this.rules.view) view = this.rules.view(view);
         if (this.rules.hide) view = this.masks[seat].apply(view);
-        const clock = this.turnKey && this.turnKey !== 'over' ? Math.max(0, this.deadline - Date.now()) : undefined;
+        const clock = this.turnLeft() ?? undefined;
         const message: TableView = {
             ...view,
             turn: actor === null ? null : (actor - seat + this.rules.seats) % this.rules.seats,
