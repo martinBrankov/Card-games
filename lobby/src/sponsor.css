@@ -184,9 +184,12 @@
     [data-brami] .promo-title { font-size: 3cqw; }
     .promo-banner [data-brami] .promo-action { font-size: 1.48cqw; }
 }
-@container (max-width: 500px) {
+/* Short banners keep the 3:1 scene and extend only its backdrop. */
+@container (max-width: 500px) and (height > 130px) {
     [data-brami] .promo-wall { display: none; }
     [data-brami] .promo-photo { mask-image: none; }
+}
+@container (max-width: 500px) {
     .promo-banner [data-brami] { padding-left: 5%; gap: 7cqh; }
     [data-brami] .promo-brand { font-size: 5.4cqw; }
     [data-brami] .promo-title { font-size: 7.35cqw; max-width: 56%; }
@@ -194,10 +197,9 @@
     .promo-banner [data-brami] .promo-action { font-size: 3.55cqw; }
 }
 @container (max-width: 500px) and (max-height: 130px) {
-    [data-brami] .promo-photo { width: 100%; object-fit: fill; }
     [data-brami] .promo-badge { left: auto; right: 6px; font-size: 7px; }
-    [data-brami] .promo-brand { font-size: 4.3cqw; }
-    [data-brami] .promo-title { font-size: 5.6cqw; max-width: 65%; }
+    [data-brami] .promo-brand { font-size: min(4.3cqw, 16cqh); }
+    [data-brami] .promo-title { font-size: min(5.6cqw, 20cqh); max-width: 65%; }
     [data-brami] em { display: inline; }
-    .promo-banner [data-brami] .promo-action { font-size: 3.2cqw; }
+    .promo-banner [data-brami] .promo-action { font-size: min(3.2cqw, 12.5cqh); }
 }

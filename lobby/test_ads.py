@@ -143,6 +143,18 @@ async def test_house(pw, base):
     await expect(top).to_have_attribute('href', re.compile(r'^https://www\.brami\.shop/produkti/[a-z-]+$'))
     await expect(top).to_have_attribute('rel', 'sponsored noopener noreferrer')
     await expect(page.locator('.page[data-page=kids] .ad')).to_have_count(0)
+    for width in (320, 365, 390, 430, 768, 1280, 1440):
+        await page.set_viewport_size({'width': width, 'height': 844})
+        await page.wait_for_function('''() => {
+            const rect = selector => document.querySelector(selector).getBoundingClientRect();
+            const game = rect('.page[data-page=all] .spot-stage');
+            const promo = rect('.page[data-page=all] .ad[data-ad=top] .promo-link');
+            const bar = rect('.house-anchor .promo-link');
+            const close = rect('.house-anchor-close');
+            return [bar, promo].every(b => Math.abs(b.left-game.left) < 1 && Math.abs(b.right-game.right) < 1)
+                && close.width >= 44 && close.height >= 44 && close.right <= bar.right && close.top >= bar.top
+                && close.bottom <= bar.bottom && close.left >= bar.left;
+        }''')
     assert not google and not errors, (google, errors)
     await browser.close()
 

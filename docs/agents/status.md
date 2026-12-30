@@ -99,6 +99,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- Lobby house ads follow the game column. The mobile close glyph sits inside the banner with a 44px touch target. Google sizes are unchanged. Width checks in `lobby/test_ads.py house`.
+
 - Category header symbols — `app/src/core/belotEmerald/categoryMark.ts` uses the existing gold gradient. Lobby defaults in `lobby/data/lobby.json`, older Gamuko placements upgraded by `currentCategories` in `shared/siteRules.ts` (categoryRevision 1). Keep palette and pause behavior independent of categorisation.
 
 - 2026-12-30 · **Watching a game = a client of the game server without a seat** (Martin: the stream of pictures was „грешен подход“; the viewer's own client gets the real data over the WebSocket and shows only the players' moves, without their controls). `game/online/watching.ts` (links, 24 viewers each) in all three engines; `wss://…/games/<game>?watch` in `game.mjs`; client `core/net/{WatchNetwork,WatchTable,WatchPanel,TableShare,ViewQueue}.ts`, `core/spectate.ts` hides the controls. Decided: viewers never see anybody's hand (a player could otherwise read an opponent's hand through that opponent's link), only online tables can be shared, not games against the computer, Associations or Flight. The picture relay (`spectators.mjs`, `/v1/watch`, npm `ws`) is gone. Checks: `online.sim.ts` has a viewer at every table, `watching.test.ts`, `tables.test.mjs`, `watch.py` (also in `play.yml`; `--share` goes the whole way from a player's menu to the viewer). **Found on the way: online Battleship never swapped the fleets**, so the second player saw the first one's ships as their own and both shot at the same board; fixed in `battleship/online.ts` with a test.
