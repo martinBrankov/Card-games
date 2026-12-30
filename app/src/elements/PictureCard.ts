@@ -9,6 +9,8 @@ export interface PictureCardData {
     id: string;
     /** Key of the picture in `assets.faces`. */
     face: string;
+    /** Only its back is seen: the picture is made up. */
+    hidden?: boolean;
 }
 
 export interface PictureCardAssets {

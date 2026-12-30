@@ -127,7 +127,12 @@ export class ChessGame extends Game<ChessConfig, ChessCommands, ChessOutput> {
             .catch(() => this.flash({ title: 'Действието не е прието' }));
     }
 
+    /** Somebody only watches: the texts speak about this player. */
+    private watched: string | undefined;
+
     private displayOnline(view: OnlineView): void {
+        if (view.watching !== undefined && this.watched === undefined) this.namePlayers([], (this.watched = view.watching));
+        const rival = this.watched !== undefined && (view.opponentBot ? 'Бот ' + view.opponentBot : view.opponentName);
         const ctx = view.context;
         const me = ctx.rules.playerColor;
         const last = this.online?.context.lastMove;
@@ -151,7 +156,7 @@ export class ChessGame extends Game<ChessConfig, ChessCommands, ChessOutput> {
         }
         // Ratings where the platform keeps them (people and bot-players alike), after the name.
         const rated = (text: string, rating?: number) => (rating === undefined ? text : text + ' · ' + Math.round(rating));
-        this.parts.playerName.commands.emit('setText', rated(me === 'w' ? 'Ти · бели' : 'Ти · черни', view.rating));
+        this.parts.playerName.commands.emit('setText', rated((this.watched ?? 'Ти') + (me === 'w' ? ' · бели' : ' · черни'), view.rating));
         // A bot that took the seat (no player came) says so; a player by the name from the lobby, else by the colour.
         this.parts.botName.commands.emit('setText', view.opponentBot ? 'Бот ' + view.opponentBot : rated(view.opponentName ?? (me === 'w' ? 'Черни' : 'Бели'), view.opponentRating));
         this.showClocks();
@@ -163,7 +168,8 @@ export class ChessGame extends Game<ChessConfig, ChessCommands, ChessOutput> {
         if (view.opponentLeft) {
             const { result } = view.context;
             const walkover = result?.reason === 'resign' && result.winner === me;
-            this.showBanner({ title: walkover ? 'Печелиш! Съперникът напусна' : 'Съперникът напусна масата', subtitle: '„Нова игра“ търси друг играч', tone: walkover ? 'success' : 'info' });
+            if (rival) this.showBanner({ title: walkover ? `${this.watched} печели! ${rival} напусна` : `${rival} напусна масата`, tone: 'info' });
+            else             this.showBanner({ title: walkover ? 'Печелиш! Съперникът напусна' : 'Съперникът напусна масата', subtitle: '„Нова игра“ търси друг играч', tone: walkover ? 'success' : 'info' });
         }
         else if (view.rematch === me) this.showBanner({ title: 'Чакаме съперника', subtitle: 'Новата игра започва, когато и той приеме', tone: 'info' });
         if (asked) this.offerRematch();
@@ -342,7 +348,7 @@ export class ChessGame extends Game<ChessConfig, ChessCommands, ChessOutput> {
         const win = result.winner === playerColor;
         this.select(null);
         this.showBanner({
-            title: draw ? t.drawn : win ? t.won : this.network ? 'Съперникът печели' : t.lost,
+            title: draw ? t.drawn : win ? t.won : this.network && !this.watched ? 'Съперникът печели' : t.lost,
             subtitle: t.reasons[result.reason],
             tone: draw ? 'info' : win ? 'success' : 'danger',
         });
@@ -366,7 +372,7 @@ export class ChessGame extends Game<ChessConfig, ChessCommands, ChessOutput> {
     private showTurn(phase: ChessPhase | null): void {
         const t = this.config.texts;
         const p = this.parts;
-        p.turn.commands.emit('setText', phase === 'botTurn' ? (this.network ? 'Ход на съперника' : t.botTurn) : t.yourTurn);
+        p.turn.commands.emit('setText', phase === 'botTurn' ? (this.network ? (this.watched && this.online ? `Ход на ${this.online.opponentBot ?? this.online.opponentName ?? 'съперника'}` : 'Ход на съперника') : t.botTurn) : t.yourTurn);
         const turn = phase === 'playerTurn' || phase === 'botTurn';
         // dimmer on the bot's turn; a line that comes fades in to that alpha
         if (turn) p.turn.alpha = phase === 'playerTurn' ? 1 : 0.6;

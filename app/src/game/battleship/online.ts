@@ -6,6 +6,7 @@ import { randomFleet, sunkShips, type Placement } from './rules';
 /** The other fleet as this player knows it: the sunk ships (all of them at the end), the others nowhere on the board. */
 function known(context: any): Placement[] {
     const ships = context.botShips as Placement[];
+    if (ships.includes(null!)) return []; // not placed yet
     if (context.winner) return ships;
     const sunk = new Set(sunkShips(ships, context.shotsAtBot));
     return ships.map((ship, i) => (sunk.has(i) ? ship : { ...ship, row: -50, col: -50 }));
@@ -18,7 +19,7 @@ export const online = machineTable({
     names: ['Георги'],
     logic: () => new BattleshipLogic(),
     turns: [{ mine: 'playerTurn', theirs: 'botTurn' }],
-    turn: turner({ seats: 2, words: [['player', 'bot']], keys: {} }),
+    turn: turner({ seats: 2, words: [['player', 'bot'], ['placements', 'botShips'], ['shotsAtPlayer', 'shotsAtBot']] }),
     solo: {
         tag: 'placing',
         ready: 'START',

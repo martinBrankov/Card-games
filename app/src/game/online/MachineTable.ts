@@ -153,6 +153,8 @@ export class MachineTable implements TableCore {
     private turnKey = '';
     private readonly votes = new Map<number, any>();
     private masks: Mask[] = [];
+    /** The hidden cards of those who watch, by the seat from whose side they do. */
+    private readonly watchers = new Map<number, Mask>();
     private solo: { snapshots: Map<number, AnyMachineSnapshot>; ready: Map<number, any> } | null = null;
     private offer: { from: number; to: number } | null = null;
     private readonly offered = new Set<number>();
@@ -173,6 +175,7 @@ export class MachineTable implements TableCore {
 
     private begin(): void {
         this.frame = this.starter;
+        this.watchers.clear();
         this.masks = Array.from({ length: this.rules.seats }, () => new Mask(this.rules.hide ?? { seen: () => [] }, this.host.random));
         const [snapshot, actions] = initialTransition(this.machine, { random: this.host.random, ...(typeof this.rules.input === 'function' ? this.rules.input(this.host.random, this.host.variant) : this.rules.input) } as never);
         this.commit(snapshot as AnyMachineSnapshot, actions as any[]);
@@ -456,6 +459,7 @@ export class MachineTable implements TableCore {
         const viewers = this.people();
         const seen = viewers.map((s) => this.rules.turn(events, s - frame + this.rules.seats));
         viewers.forEach((s, i) => this.sendView(s, seen[i]));
+        this.showWatchers(events, frame);
         if (this.isOver === this.told) return;
         this.told = this.isOver;
         if (this.told) this.host.finish(winnersOf(this.rules.id, this.snapshot.context)?.map((rel) => (rel + this.frame) % this.rules.seats) ?? null);
@@ -558,6 +562,7 @@ export class MachineTable implements TableCore {
         if (this.settle() || resumed) this.schedule();
         this.watchTurn();
         for (const s of this.people()) this.sendView(s, []);
+        this.showWatchers([], this.frame);
         // somebody may have been waiting only for them
         const [first] = this.votes;
         if (first && this.voters().every((s) => this.votes.has(s))) this.carry(first[1], this.isOver);
@@ -606,6 +611,52 @@ export class MachineTable implements TableCore {
         const before = this.rules.before?.(message);
         if (before) this.host.send(seat, 'table:view', before);
         this.host.send(seat, 'table:view', message);
+    }
+
+    /** The change for those who watch; `events` are from the side of the seat `frame`. */
+    private showWatchers(events: any[], frame: number): void {
+        for (const seat of this.host.watched()) {
+            const view = this.publicView(seat, this.rules.turn(events, seat - frame + this.rules.seats));
+            const before = this.rules.before?.(view);
+            if (before) this.host.showWatchers(seat, 'table:view', before);
+            this.host.showWatchers(seat, 'table:view', view);
+        }
+    }
+
+    watchView(seat: number): TableView {
+        return { ...this.publicView(seat, []), whole: true };
+    }
+
+    /**
+     * The game from the side of a seat with only what everybody at the table sees: the other players' `view` and `hide`
+     * apply to this seat too.
+     */
+    private publicView(seat: number, events: any[]): TableView {
+        const { seats, turn, hide } = this.rules;
+        const by = seat - this.frame + seats;
+        const { actor } = this;
+        const pair = this.pair();
+        const state = pair ? withLeaf(this.snapshot.value, actor === seat ? pair.turn.mine : pair.turn.theirs) : turn(this.snapshot.value, by);
+        const see = this.rules.view ?? ((one: Seen) => one);
+        const context = turn(this.snapshot.context, by);
+        let view = see({ state, context, events, waiting: false });
+        const others: Seen[] = [];
+        for (let other = 1; other < seats; other++) {
+            others.push(see({ state, context: turn(context, other), events: turn(events, other), waiting: false }));
+            // what their `view` takes away or does not let them see in the state is not for a viewer either
+            const without = see({ ...view, context: turn(view.context, other), events: [] });
+            view = { ...view, state: without.state, context: turn(without.context, seats - other) };
+        }
+        if (hide) {
+            if (!this.watchers.has(seat)) this.watchers.set(seat, new Mask(hide, this.host.random, true));
+            view = this.watchers.get(seat)!.apply(view, others);
+        }
+        return {
+            ...view,
+            waiting: undefined,
+            turn: actor === null || this.solo ? null : (actor - seat + seats) % seats,
+            clock: this.turnKey && this.turnKey !== 'over' ? Math.max(0, this.deadline - Date.now()) : undefined,
+        };
     }
 }
 

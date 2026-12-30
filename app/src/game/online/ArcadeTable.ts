@@ -188,12 +188,22 @@ export class ArcadeTable<S> implements TableCore {
         this.shown = Date.now();
         const kept = events.some((e) => e.type === 'started' || this.rules.loud.includes(e.type));
         for (const seat of this.people()) this.send(seat, events, kept);
+        for (const seat of this.host.watched()) this.host.showWatchers(seat, 'table:view', this.viewOf(seat, events));
+    }
+
+    /** Nothing is hidden in these games: whoever watches sees what the players do. */
+    watchView(seat: number): TableView {
+        return this.viewOf(seat, []);
+    }
+
+    private viewOf(seat: number, events: any[]): TableView {
+        const own = seat === this.frame;
+        const { state, context } = this.rules.view(this.state, !own);
+        return { state, context, events: own ? events : this.rules.turnEvents(events), turn: null };
     }
 
     private send(seat: number, events: any[], kept: boolean): void {
-        const own = seat === this.frame;
-        const { state, context } = this.rules.view(this.state, !own);
-        const view: TableView = { state, context, events: own ? events : this.rules.turnEvents(events), turn: null };
+        const view = this.viewOf(seat, events);
         if (kept) this.host.send(seat, 'table:view', view);
         else this.host.stream(seat, 'table:view', view);
     }

@@ -14,15 +14,19 @@ import { previewSkin } from '../../shared/gameSkin';
 import { DEFAULT_SKIN } from '../../shared/flags';
 import { beforePlay, offersOnline, sharedInvitation } from './onlinePlay';
 import { gameHidden, liveLobby } from './hiddenGames';
+import { SITE_API } from '../../shared/siteApi';
+import { canBeWatched } from './core/spectate';
 
 const params = new URLSearchParams(location.search);
 declare const __SINGLE_GAME__: string | undefined;
 const standalone = typeof __SINGLE_GAME__ === 'string' ? __SINGLE_GAME__ : undefined;
 const gameId = standalone || params.get('game');
 const link = new URLSearchParams(location.hash.slice(1));
-if (!standalone && link.has('watch')) {
-    (await import('./core/spectate')).watch(link.get('watch')!);
-    await new Promise<never>(()=>{});
+/** Somebody opened a link for watching: the page is a client of the game's server without a seat. */
+const watch = standalone ? null : link.get('watch');
+if (watch !== null && gameId && !params.has('server')) {
+    params.set('server',SITE_API.replace(/^http/,'ws') + 'games/' + gameId);
+    history.replaceState(history.state,'','?' + params + location.hash);
 }
 // Everybody plays, signed in or as a guest (`player` null). The feature flags load while the sign-in is checked; they may differ per game (no ads in the children's games).
 const flags = standalone ? null : fetchFlags();
@@ -71,6 +75,11 @@ const emerald = gameId === 'belot' && skin === 'emerald'
         console.error('Belot table could not load', error);
         return null;
     }) : null;
+// Somebody who watches has no menu of the game: the way out is the button of the page.
+if (watch !== null) {
+    document.body.classList.add('watching');
+    byId('back').hidden = false;
+}
 document.title = `${info?.name ?? 'Игра'} · Card Games`;
 const online = offersOnline(info?.id ?? null,player,params,features?.multiplayer);
 const invitation = link.get('join');
@@ -92,25 +101,19 @@ if (!standalone && info?.online && params.get('server')) revealGame();
 const panels = features && lobby ? webPanels(features.ads, lobby) : undefined;
 const ads = panels?.ads;
 
-App.play({ stageHost: byId('stage'), controls: byId('play-controls'), game: gameId, pack, topInset, linkMenu, ads, look, pictures, onBusy: sceneLoader })
+App.play({ stageHost: byId('stage'), controls: byId('play-controls'), game: gameId, pack, topInset, watch, linkMenu: watch === null ? linkMenu : undefined, ads, look, pictures, onBusy: sceneLoader })
     .then(async ({ app, game }) => {
         linkSound(app.injector.get(SOUND));
-        if (player?.auth === 'supabase' && params.has('server') && !params.has('private')) {
+        if (player?.auth === 'supabase' && params.has('server') && !params.has('private') && watch === null) {
             const { bindOpponents } = await import('./core/net/tableFriends');
             bindOpponents(app.stage);
         }
-        let drawTable: ((ctx: CanvasRenderingContext2D)=>void) | undefined;
-        let share: (()=>void) | undefined;
-        if (!standalone && info) {
-            let open: (()=>void) | undefined;
-            share = async ()=>{
-                open ??= (await import('./core/spectate')).broadcaster(app.stage,game,info.id,drawTable);
-                open();
-            };
-        }
+        // At a table of our server whoever gets the link sees the game live: the server sends it to them too.
+        const share = !standalone && watch === null && params.has('server') && canBeWatched(info)
+            ? async ()=>{ void (await import('./core/net/TableShare')).TableShare.current?.open(); } : undefined;
         // The menus of the scene take it from the page's look; Belot's own table has no such look.
         if (look.navigation) look.navigation.share = share;
-        if (emerald) drawTable = (await emerald)?.mountEmerald(game, app.stage,share);
+        if (emerald) (await emerald)?.mountEmerald(game, app.stage,share);
         revealGame();
         panels?.mount(info ?? GAMES[0]);
     })

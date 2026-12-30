@@ -192,3 +192,8 @@ header svg,.tool svg{stroke-width:2.6}
 .illustrated #panel>.close{position:absolute}
 .illustrated h2{margin-top:0;text-shadow:0 2px 8px #000}
 @container (max-width:315px){h1{left:50%}}
+/* somebody who watches: the player's cards from their backs, a name for each team */
+.mine.back{background:none;border:0;box-shadow:none;padding:0}
+.mine.back>svg{width:100%;height:100%}
+#score.people{gap:14px;padding-inline:6px}
+#score.people span{font-size:12px;min-width:0;justify-items:center}

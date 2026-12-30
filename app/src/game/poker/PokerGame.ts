@@ -228,8 +228,8 @@ export class PokerGame extends Game<PokerConfig, PokerCommands, PokerOutput> {
         const texts = this.config.texts;
         for (const { seat, cards, score } of result.shown) {
             p.seats[seat].commands.emit('setStatus', texts.categories[score.category]);
-            if (seat === 'you') continue;
-            p.opponentHands[seat].commands.emit('sync', { cards, from: p.pot.topPoint(), open: true });
+            const hand = seat === 'you' ? p.playerHand : p.opponentHands[seat];
+            hand.commands.emit('sync', { cards, from: p.pot.topPoint(), open: true });
         }
         p.pot.commands.emit('setAmount', 0);
         this.showBalances(balances);

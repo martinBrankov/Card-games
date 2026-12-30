@@ -44,7 +44,7 @@ export type BelotTableBase = Omit<BelotTable, 'collecting' | 'taken' | 'team' | 
  */
 export function onlineBase(view: TableView, texts: BelotConfig['texts']['online']): BelotTableBase {
     const played = (seat: Seat) => Number(view.trick.some((p) => p.seat === seat));
-    const cards = view.hand.length + played('south');
+    const cards = (view.watched ?? view.hand.length) + played('south');
     const bySeat = <T>(read: (seat: Seat) => T) => Object.fromEntries(SEATS.map((seat) => [seat, read(seat)])) as Record<Seat, T>;
     const name = (seat: Seat) => {
         const bot = view.bots[seat];

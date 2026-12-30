@@ -42,6 +42,8 @@ export interface PlayOptions {
     game: string | null;
     /** Asset pack; null = the game's default. */
     pack: string | null;
+    /** Only watch the table with this code. */
+    watch?: string | null;
     /** Google's full-screen ads between rounds (play.html); left out = none. */
     ads?: GoogleAds;
     /** The page's UI material (`pageLook`): every part gets it through the theme. Left out = classic. */
@@ -73,7 +75,7 @@ export class App {
         return { app, game };
     }
 
-    private async bootGame({ stageHost, game, pack, topInset, linkMenu, controls, ads, look = CLASSIC_LOOK, pictures, onBusy }: PlayOptions): Promise<AnyGame> {
+    private async bootGame({ stageHost, game, pack, topInset, linkMenu, controls, ads, look = CLASSIC_LOOK, pictures, onBusy, watch }: PlayOptions): Promise<AnyGame> {
         // Google answers about the preroll while the stage and the game's code load.
         const preroll = ads?.preroll();
         this.stage = await Stage.create(stageHost, { backdrops: Boolean(look.glass || look.table) });
@@ -83,7 +85,7 @@ export class App {
         if (ads?.enabled) this.wireAds(ads, info.id);
         const gate = pictures ? new SceneGate(this.stage.app.stage, this.stage.ticker, onBusy ?? (() => undefined)) : null;
         if (gate) this.stage.drawWhen(gate.pass);
-        const launched = await launchGame(info.id, this.injector.child(), { pack, pageMenu: Boolean(linkMenu), priority: pictures && gate ? { pictures, gate } : null });
+        const launched = await launchGame(info.id, this.injector.child(), { pack, watch, pageMenu: Boolean(linkMenu || watch), priority: pictures && gate ? { pictures, gate } : null });
         if (ads?.enabled) {
             launched.host.covered = () => ads.covering;
             launched.host.onLevelBreak = () => ads.next(`${info.id}-next`, atServer(location.search));

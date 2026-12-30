@@ -1,5 +1,5 @@
 import { matchmaker, tablePersonas, allowed, fillLobby, ratings } from './bots/seats.mjs';
-import { isGuest } from './guests.mjs';
+import { addressOf, isGuest, limiter } from './guests.mjs';
 import { flightWallet } from './flight-wallet.mjs';
 import { createHmac, randomFillSync, randomInt } from 'node:crypto';
 import { acceptUpgrade } from '../associations/ws.ts';
@@ -112,6 +112,70 @@ function seatSignature(game, identity, token) {
         .digest('base64url');
 }
 
+/** Who watches (app/src/game/online/watching.ts) has no session: the code of the link is all they know. */
+const WATCH = { connections: 300, perAddress: 40, hello: 8000, slow: 64_000, stuck: 1_000_000, code: /^[a-f0-9-]{36}$/ };
+const admit = limiter(90, 60000);
+const watchers = new Map(); // open connections by address
+let watching = 0;
+/** One view goes to many viewers: written once. */
+const written = new WeakMap();
+const textOf = (frame) => {
+    if (!written.has(frame)) written.set(frame, JSON.stringify(frame));
+    return written.get(frame);
+};
+
+function watch(req, socket, { pools }) {
+    const from = addressOf(req);
+    requireThat(watching < WATCH.connections && (watchers.get(from) ?? 0) < WATCH.perAddress, 429);
+    admit(req);
+    const ws = acceptUpgrade(req, socket, { maxMessage: 256, heartbeat: 25000 });
+    if (!ws) return;
+    let show = null;
+    // A slow phone misses pictures between two events of a moving game (the newest one waits); one that takes nothing goes.
+    let late = null, later;
+    const peer = {
+        send: (frame) => {
+            if (ws.buffered > WATCH.stuck) return ws.close(1013, 'Too slow');
+            const picture = frame.type === 'table:view' && !frame.payload.events?.length && !frame.payload.until;
+            clearTimeout(later);
+            late = picture && ws.buffered > WATCH.slow ? frame : null;
+            if (late) later = setTimeout(() => peer.send(late), 300);
+            else ws.send(textOf(frame));
+        },
+    };
+    const over = () => {
+        peer.send({ type: 'watch:over', payload: { reason: 'ended' }, ts: Date.now() });
+        ws.close(1000, 'No such table');
+    };
+    watching++;
+    watchers.set(from, (watchers.get(from) ?? 0) + 1);
+    const hello = setTimeout(() => ws.close(1008, 'No code'), WATCH.hello);
+    ws.onMessage((text) => {
+        // the code and nothing else: a viewer never reaches the game
+        if (show) return ws.close(1008, 'Only watching');
+        clearTimeout(hello);
+        let code;
+        try {
+            const { type, payload } = JSON.parse(text);
+            if (type === 'watch:join' && WATCH.code.test(payload?.code)) code = payload.code;
+        } catch {
+            /* not a message of ours */
+        }
+        if (!code) return ws.close(1008, 'No code');
+        for (const { engine } of pools.values()) if ((show = engine.watch?.(code, peer))) return;
+        over();
+    });
+    ws.onClose(() => {
+        clearTimeout(hello);
+        clearTimeout(later);
+        show?.close();
+        watching--;
+        const left = watchers.get(from) - 1;
+        if (left) watchers.set(from, left);
+        else watchers.delete(from);
+    });
+}
+
 let sockets = 0;
 function attach(ws, identity, token, { game, pools, rated }) {
     // Only the signed-in ticket determines the queue. Never take a room id from a websocket frame.
@@ -211,9 +275,11 @@ function attach(ws, identity, token, { game, pools, rated }) {
 server.on('upgrade', async (req, socket, head) => {
     socket.on('error', () => socket.destroy());
     try {
-        const place = played.get(/^\/games\/([\w-]+)$/.exec(req.url)?.[1]);
+        const [, game, viewer] = /^\/games\/([\w-]+)(\?watch)?$/.exec(req.url) ?? [];
+        const place = played.get(game);
         requireThat(req.headers.host === '127.0.0.1:' + port && place && !head.length);
         requireThat(!req.headers.origin || req.headers.origin === client.origin);
+        if (viewer) return watch(req, socket, place);
         const token = sessionOf(req);
         requireThat(token);
         const identity = await auth('inspect', token, place.game);

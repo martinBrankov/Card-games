@@ -11,6 +11,8 @@ export type Rank = 'A' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' | '10' | 
 export interface CardData {
     rank: Rank;
     suit: Suit;
+    /** Somebody who watches sees only its back: the rank and suit are made up (`game/online/hiding.ts`). */
+    hidden?: boolean;
 }
 
 export const RANKS: readonly Rank[] = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];

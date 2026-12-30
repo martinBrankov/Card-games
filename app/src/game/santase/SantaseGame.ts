@@ -248,6 +248,9 @@ export class SantaseGame extends Game<SantaseConfig, SantaseCommands, SantaseOut
         const score = `${result.points.player} : ${result.points.bot}`;
         this.parts.botHand.commands.emit('setFaces', this.logic.snapshot?.context.hands.bot ?? []);
         this.parts.botHand.commands.emit('reveal');
+        // open already, but not for somebody who watches
+        this.parts.playerHand.commands.emit('setFaces', this.logic.snapshot?.context.hands.player ?? []);
+        this.parts.playerHand.commands.emit('reveal');
         this.parts.playerHand.commands.emit('setPlayable', null);
         this.showBanner({
             title: win ? t.handWon : t.handLost,

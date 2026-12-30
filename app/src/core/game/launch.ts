@@ -24,6 +24,8 @@ export interface LaunchOptions {
     pack?: string | null;
     /** The page has its own menu button (play.html): games hide theirs (`GameHost.pageMenu`). */
     pageMenu?: boolean;
+    /** Only watch the table with this code (`game/online/watching.ts`). */
+    watch?: string | null;
     /** The visible pictures first, the others behind the game (`ContainerGameHost.priority`). */
     priority?: ContainerGameHost['priority'];
 }
@@ -44,9 +46,17 @@ export async function launchGame(id: GameId, injector: Injector, options: Launch
     const host = new ContainerGameHost(injector, info.rules.join('\n\n'));
     host.pageMenu = Boolean(options.pageMenu);
     host.priority = options.priority ?? null;
+    host.watch = options.watch ?? null;
+    if (host.watch) injector.onCreate((await import('../spectate')).withoutControls);
     const server = host.page.param('server');
     if (info.online && server && /^wss?:\/\//.test(server) && !OWN_TABLES.has(id)) {
         host.findTable = async () => {
+            if (host.watch) {
+                const { WatchTable } = await import('../net/WatchTable');
+                const table = new WatchTable(host.network({ url: server }));
+                await table.joined;
+                return table;
+            }
             const { joinTable } = await import('../net/joinTable');
             return joinTable(host, server, info.online!);
         };

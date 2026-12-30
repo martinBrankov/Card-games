@@ -2,22 +2,36 @@ import { Subscription, animationFrames, filter, type Observable } from 'rxjs';
 import { SignalBus, mergeConfig, type PayloadArgs, type Settings, type SignalMap } from '../../components';
 import { GameLogic } from './GameLogic';
 import type { GameTable } from './GameTable';
+import { forViewer } from './viewerTexts';
 import type { AnyComponent, AssetPackRequest, GameHost, SceneSize } from './GameHost';
 
 let nextNumber = 1;
+/** Stands for the watched player's name until the other names are in place (it may look like one of them). */
+const WATCHED = ['\u0001', '\u0002'] as const;
 
-/** Puts the players' names (also written in capitals) in the game's texts, in place: the factory and the parts read the same object. */
-function renameIn(value: object, names: ReadonlyMap<string, string>, seen = new Set<object>()): void {
-    if (!names.size || seen.has(value)) return;
+/** Changes every text of a config, in place: the factory and the parts read the same object. `made`: also those its functions make. */
+function rewriteIn(value: object, change: (text: string) => string, made = false, seen = new Set<object>()): void {
+    if (seen.has(value)) return;
     seen.add(value);
-    const pattern = new RegExp([...names.keys()].sort((a, b) => b.length - a.length).map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'g');
     const fields = value as Record<string, unknown>;
     for (const [key, inner] of Object.entries(fields)) {
         if (typeof inner === 'string') {
-            const text = inner.replace(pattern, (name) => names.get(name)!);
+            const text = change(inner);
             if (text !== inner) fields[key] = text;
-        } else if (inner && typeof inner === 'object' && (Array.isArray(inner) || Object.getPrototypeOf(inner) === Object.prototype)) renameIn(inner, names, seen);
+        } else if (made && typeof inner === 'function' && !Object.getOwnPropertyDescriptor(inner, 'prototype')) {
+            fields[key] = (...args: unknown[]) => {
+                const text = (inner as (...args: unknown[]) => unknown)(...args);
+                return typeof text === 'string' ? change(text) : text;
+            };
+        } else if (inner && typeof inner === 'object' && (Array.isArray(inner) || Object.getPrototypeOf(inner) === Object.prototype)) rewriteIn(inner, change, made, seen);
     }
+}
+
+/** Puts the players' names (also written in capitals) in a text. */
+function renamer(names: ReadonlyMap<string, string>): (text: string) => string {
+    if (!names.size) return (text) => text;
+    const pattern = new RegExp([...names.keys()].sort((a, b) => b.length - a.length).map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'g');
+    return (text) => text.replace(pattern, (name) => names.get(name)!);
 }
 
 /**
@@ -80,7 +94,7 @@ export abstract class Game<C extends object, Cmd extends SignalMap = object, Out
         // A game at a table of the server first finds its players; their names take the places of the computer's.
         const table = await this.host.joinTable?.();
         if (this.destroyed) return;
-        if (table) renameIn(this.config, new Map(table.names.flatMap(([from, to]) => [[from, to], [from.toUpperCase(), to.toUpperCase()]])));
+        if (table) this.namePlayers(table.names, table.watching);
         this.build();
         this.onlineTable = table ?? null;
         if (table) this.sitAt(table);
@@ -90,6 +104,15 @@ export abstract class Game<C extends object, Cmd extends SignalMap = object, Out
         if (this.destroyed) return;
         this.state = 'running';
         this.run();
+    }
+
+    /** The names of the people in the game's texts; `watching`: they speak about this player instead of to them. */
+    protected namePlayers(names: readonly (readonly [string, string])[], watching?: string): void {
+        const all = new Map(names.flatMap(([from, to]) => [[from, to], [from.toUpperCase(), to.toUpperCase()]]));
+        if (watching === undefined) return void (all.size && rewriteIn(this.config, renamer(all)));
+        all.set(WATCHED[0], watching).set(WATCHED[1], watching.toUpperCase());
+        const rename = renamer(all);
+        rewriteIn(this.config, (text) => rename(forViewer(text, ...WATCHED)), true);
     }
 
     /** The game is played with other people at a table of the server. */

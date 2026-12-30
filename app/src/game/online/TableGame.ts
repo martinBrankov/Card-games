@@ -40,6 +40,10 @@ export interface TableHost {
     finish(winners: number[] | null): void;
     /** The same people started another game. */
     begin(): void;
+    /** The seats whose side somebody watches (`watching.ts`): `watchView` goes to them with every change. */
+    watched(): readonly number[];
+    /** To those who watch from the side of this seat. */
+    showWatchers(seat: number, type: string, payload: unknown): void;
     /** How many people sat down when the table was made. */
     readonly people: number;
 }
@@ -56,6 +60,8 @@ export interface TableCore {
     seatLeft(seat: number): void;
     /** The whole game as it is now, for a page that opens anew. */
     show(seat: number): void;
+    /** The whole game as it is now for somebody who watches from the side of this seat: only what everybody may see. */
+    watchView(seat: number): TableView;
     /** The time left for this seat's move, ms; null: it is not their turn. */
     clock(seat: number): number | null;
     /** The seat plays no more (without chips) and only watches. */

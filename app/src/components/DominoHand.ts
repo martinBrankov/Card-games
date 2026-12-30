@@ -8,6 +8,8 @@ export interface DominoInHand {
     id: string;
     a: number;
     b: number;
+    /** Only its back is seen: the numbers are made up. */
+    hidden?: boolean;
 }
 
 export interface DominoHandConfig {
@@ -135,7 +137,7 @@ export class DominoHand extends Component<DominoHandConfig, DominoHandCommands, 
                     this.layer.addChild(view);
                     this.views.set(t.id, view);
                 }
-                drawDomino(view, t.a, t.b, long, true, look);
+                drawDomino(view, t.a, t.b, long, true, look, t.hidden);
             }
         }
         this.arrange(animate);
@@ -158,10 +160,10 @@ export class DominoHand extends Component<DominoHandConfig, DominoHandCommands, 
             const rowWidth = inRow * short + (inRow - 1) * gap;
             const x = (maxWidth - rowWidth) / 2 + (i % perRow) * (short + gap) + short / 2;
             const baseY = LIFT * 2 + row * (long + gap) + long / 2 + (this.config.rows - rowsUsed) * (long + gap) * 0.5;
-            const can = this.playable?.includes(t.id) ?? false;
+            const can = !t.hidden && (this.playable?.includes(t.id) ?? false);
             const chosen = this.selected === t.id;
             const y = baseY - (chosen ? LIFT * 2 : can ? LIFT : 0);
-            const alpha = this.playable && !can ? 0.5 : 1;
+            const alpha = this.playable && !can && !t.hidden ? 0.5 : 1;
             if (view.label === 'new') {
                 // a new tile rises into its place
                 view.label = 'tile';

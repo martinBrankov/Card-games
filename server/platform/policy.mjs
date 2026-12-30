@@ -1,4 +1,3 @@
-import { spectators } from './spectators.mjs';
 // The platform's policy: which operator has which game (the game servers and the tickets ask here), the settings of the
 // lobbies and the flags, and the API of the backoffice (/v1/…) with its page. The registry of the operators is in
 // operators.mjs, their games and shared tables in networks.mjs, the settings in site-store.mjs.
@@ -435,4 +434,3 @@ const server = listen(Number(process.env.POLICY_PORT), async (route, auth, body,
     }
     requireThat(false, 404);
 });
-spectators(server, [...PLAY_ORIGINS, 'https://martinbrankov.github.io'], Number(process.env.POLICY_PORT));

@@ -1,3 +1,4 @@
+import type { FaceDown } from '../online/hiding';
 import type { CardData, MeldView, Modal, Settings } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
@@ -255,7 +256,7 @@ export class CanastaGame extends Game<CanastaConfig, CanastaCommands, CanastaOut
             this.handShown = sortHand(table.hands.you);
             this.chosen = [];
             p.hand.commands.emit('sync', {
-                cards: this.handShown.map((c) => ({ rank: c.rank, suit: c.suit })),
+                cards: this.handShown.map((c) => ({ rank: c.rank, suit: c.suit, hidden: (c as FaceDown).hidden })),
                 from: p[this.source].getGlobalPosition(),
                 to: this.melding ? p.myMelds.toGlobal({ x: p.myMelds.layoutWidth / 2, y: 20 }) : undefined,
             });

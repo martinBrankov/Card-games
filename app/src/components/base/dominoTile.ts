@@ -47,9 +47,9 @@ const PIPS: Readonly<Record<number, [number, number][]>> = {
 
 /**
  * Draws a domino tile into `view` (its old content goes), centred on (0, 0): `long` × `long / 2`, `a` on the
- * left (top when `vertical`), `b` on the right (bottom). The pips are drawn over the face (picture or drawn).
+ * left (top when `vertical`), `b` on the right (bottom); `back`: the plain other side. The pips are drawn over the face (picture or drawn).
  */
-export function drawDomino(view: Container, a: number, b: number, long: number, vertical: boolean, look: DominoLook): void {
+export function drawDomino(view: Container, a: number, b: number, long: number, vertical: boolean, look: DominoLook, back = false): void {
     for (const child of view.removeChildren()) child.destroy();
     const short = long / 2;
     const w = vertical ? short : long;
@@ -57,6 +57,10 @@ export function drawDomino(view: Container, a: number, b: number, long: number, 
     const radius = long * 0.08;
     const shadow = new Graphics().roundRect(-w / 2 + 1, -h / 2 + 2, w, h, radius).fill({ color: 0x000000, alpha: 0.35 });
     view.addChild(shadow);
+    if (back) {
+        view.addChild(new Graphics().roundRect(-w / 2, -h / 2, w, h, radius).fill(look.edge).stroke({ color: look.face, width: 1.4 }));
+        return;
+    }
     if (look.faceImage) {
         const face = new Sprite(look.faceImage);
         face.anchor.set(0.5);

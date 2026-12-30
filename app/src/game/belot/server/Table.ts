@@ -61,6 +61,8 @@ export interface TableView {
     points: Record<Team, number>;
     lastCall?: { seat: Seat; call: Call };
     said?: Said;
+    /** For somebody who watches (`online/watching.ts`): how many cards the hand of `south` has; `hand` is empty. */
+    watched?: number;
     /** The score of the hand that has just ended. */
     score?: HandScore | null;
 }
@@ -93,6 +95,8 @@ export interface TableHost {
     contact(id: string): string | undefined;
     rating(id: string): number | undefined;
     send(id: string, view: TableView): void;
+    /** The players have got their views: now those who watch. */
+    shown(table: Table): void;
     /** The player's time ran out: the server takes them from the table (`leave`). */
     late(id: string): void;
     /** The match is over and the table is free. `result`: null if nobody won; `brokenOff`: it ended without its last view. */
@@ -331,6 +335,15 @@ export class Table {
 
     private showAll(): void {
         for (const id of this.players) if (!this.left.has(id)) this.show(id);
+        this.host.shown(this);
+    }
+
+    /** The table from the side of a player with only what everybody at it sees. */
+    watchView(id: string): TableView {
+        const seat = this.seatOf(id);
+        const view = this.view(seat);
+        const name = botName(id) ? undefined : this.host.name(id);
+        return { ...view, hand: [], playable: [], bids: [], contacts: undefined, names: { ...view.names, ...(name ? { south: name } : {}) }, watched: view.hand.length };
     }
 
     private show(id: string): void {

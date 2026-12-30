@@ -1,3 +1,4 @@
+import type { FaceDown } from '../online/hiding';
 import { distinctUntilChanged, map } from 'rxjs';
 import type { Modal, PictureCardData, Settings } from '../../components';
 import { Game } from '../base/Game';
@@ -31,7 +32,7 @@ const FRAME = { width: 400, height: 760 } as const;
 const NOTE_MS = 1400;
 
 /** What a card shows: its id and the name of its picture. */
-const view = (card: RuneCard): PictureCardData => ({ id: card.id, face: faceOf(card) });
+const view = (card: RuneCard): PictureCardData => ({ id: card.id, face: faceOf(card), hidden: (card as FaceDown).hidden });
 
 /**
  * „Руни“ – you against three bots: match the colour or the symbol, „Печат“ and „Ехо“ change the round.

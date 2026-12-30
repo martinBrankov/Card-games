@@ -3,6 +3,7 @@ import { agreeDraw, applyMove, createContext, end, timeout, timeLeft } from '../
 import { findMove, other, type Color, type EndReason } from '../rules';
 import type { ChessContext } from '../types';
 import { CHOICE_MS, DROP_MS, Matchmaking, TURN_MS, type MetPlayer, type OpenTable, type PlayerRecord } from '../../online/meeting';
+import { Shows } from '../../online/watching';
 
 interface Match {
     seats: Record<Color, string>;
@@ -56,6 +57,8 @@ export interface OnlineView {
     /** The ratings of the player and of the opponent at this game, where the platform rates them. */
     rating?: number;
     opponentRating?: number;
+    /** For somebody who watches (`online/watching.ts`): the name of the player from whose side it is; no moves to make. */
+    watching?: string;
 }
 
 export interface ChessOptions {
@@ -104,6 +107,12 @@ export class ChessServer implements LocalServer {
     waitingSince = 0;
     private readonly pace: number;
     private readonly matchmaking: Matchmaking;
+    private readonly shows = new Shows<Match>(
+        (match) => {
+            for (const id of Object.values(match.seats)) if (this.matches.get(id) === match) this.tellShared(match, id);
+        },
+        ({ table, by }, peer) => peer.send({ type: 'chess:view', payload: this.watchView(table, by), ts: Date.now() })
+    );
 
     constructor(private readonly options: ChessOptions = {}) {
         this.pace = options.pace ?? 1;
@@ -174,6 +183,20 @@ export class ChessServer implements LocalServer {
 
     setRecord(id: string, record: PlayerRecord): void {
         if (this.peers.has(id) || this.matches.has(id)) this.records.set(id, record);
+    }
+
+    /** Somebody with a link watches a game (`online/watching.ts`); null: no such link here. */
+    watch(code: string, peer: ServerPeer): { close(): void } | null {
+        return this.shows.watch(code, peer);
+    }
+
+    private tellShared(match: Match, id: string): void {
+        this.tell(id, 'watch:shared', this.shows.stateFor(match, id));
+    }
+
+    /** Nobody sits at the table any more: nothing to watch either. */
+    private endShows(match: Match): void {
+        if (!Object.values(match.seats).some((id) => this.matches.get(id) === match)) this.shows.end(match);
     }
 
     connect(peer: ServerPeer, identity?: ChessIdentity): ServerSession {
@@ -290,6 +313,7 @@ export class ChessServer implements LocalServer {
             this.matches.delete(seat);
             this.forgetPlayer(seat);
         }
+        this.endShows(match);
     }
 
     private join(id: string, peer: ServerPeer): void {
@@ -301,6 +325,7 @@ export class ChessServer implements LocalServer {
         if (match) {
             this.push(match);
             this.tellPlaying(match);
+            if (this.shows.of(match).length) this.tellShared(match, id);
             if (match.choice) this.ask(match);
             else if (back) this.tell(this.opponent(match, id), 'match:back', { name: this.names.get(id) ?? 'Съперникът' });
             return;
@@ -351,6 +376,7 @@ export class ChessServer implements LocalServer {
         if (!bot) return this.stop(match, left);
         const player = 'seat-' + Math.random().toString(36).slice(2);
         const seat = JSON.stringify(['', player, 'Алекс']);
+        for (const show of this.shows.of(match)) if (show.by === match.seats[left]) show.by = seat;
         match.seats[left] = seat;
         this.matches.set(seat, match);
         match.offer = undefined;
@@ -369,6 +395,7 @@ export class ChessServer implements LocalServer {
         this.push(match);
         this.tellPlaying(match);
         this.forget(match.seats[other(left)]);
+        this.endShows(match);
     }
 
     private report(match: Match, winner: Color | null, reason: EndReason): void {
@@ -416,6 +443,8 @@ export class ChessServer implements LocalServer {
         const match = this.matches.get(id);
         if (!match) return 'join';
         if (match.choice) return 'over';
+        if (message.type === 'watch:share') return void this.shows.open(match, id, 0);
+        if (message.type === 'watch:stop') return void this.shows.end(match, id);
         const now = Date.now();
         const ctx = match.context;
         const color = match.seats.w === id ? 'w' : 'b';
@@ -464,23 +493,35 @@ export class ChessServer implements LocalServer {
         return;
     }
 
+    private view(match: Match, playerColor: Color, now: number): OnlineView {
+        const ctx = match.context;
+        const opponent = match.seats[other(playerColor)];
+        // Keep the full movement history on the server.
+        const context = { ...ctx, history: [], moves: [], rules: { ...ctx.rules, playerColor } };
+        return {
+            context, revision: match.revision, offer: match.offer, now, rematch: match.rematch,
+            opponentLeft: match.left === other(playerColor) || undefined,
+            opponentName: this.names.get(opponent), opponentContact: this.contacts.get(opponent), opponentBot: botName(opponent),
+            rating: this.ratings.get(match.seats[playerColor]), opponentRating: this.ratings.get(opponent),
+        };
+    }
+
+    /** The board as somebody sees it who watches from the side of `by`: no offers and nobody to ask for friendship. */
+    private watchView(match: Match, by: string): OnlineView {
+        const view = this.view(match, match.seats.b === by ? 'b' : 'w', Date.now());
+        const bot = botName(by);
+        return { ...view, offer: undefined, rematch: undefined, opponentContact: undefined, watching: bot ? 'Бот ' + bot : (this.names.get(by) ?? 'Играч') };
+    }
+
     private push(match: Match): void {
         if (!match.choice) clearTimeout(match.deadline);
         const now = Date.now();
         for (const playerColor of ['w', 'b'] as const) {
             const id = match.seats[playerColor];
             if (this.matches.get(id) !== match) continue; // this side has left the table
-            const ctx = match.context;
-            // Keep the full movement history on the server.
-            const context = { ...ctx, history: [], moves: [], rules: { ...ctx.rules, playerColor } };
-            const payload: OnlineView = { context, revision: match.revision, offer: match.offer, now, rematch: match.rematch,
-                opponentLeft: match.left === other(playerColor) || undefined,
-                opponentName: this.names.get(match.seats[other(playerColor)]),
-                opponentContact: this.contacts.get(match.seats[other(playerColor)]),
-                opponentBot: botName(match.seats[other(playerColor)]),
-                rating: this.ratings.get(id), opponentRating: this.ratings.get(match.seats[other(playerColor)]) };
-            this.peers.get(id)?.send({ type: 'chess:view', payload, ts: now });
+            this.peers.get(id)?.send({ type: 'chess:view', payload: this.view(match, playerColor, now), ts: now });
         }
+        for (const show of this.shows.of(match)) this.shows.send(show, 'chess:view', this.watchView(match, show.by));
         const { result } = match.context;
         if (result && !match.reported) this.report(match, result.winner, result.reason);
         if (result) this.tellPlaying(match);

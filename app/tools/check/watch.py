@@ -1,0 +1,109 @@
+"""
+Watches online games in a real browser like somebody who opened a link „Гледай на живо“: simulated people play on a
+server of the check (logic/watch-server.ts) and the page connects to it without a seat.
+
+    python3 tools/check/watch.py                 every online game (after `node tools/check/build.mjs`)
+    python3 tools/check/watch.py chess belot     these games
+    python3 tools/check/watch.py --shard 1/4     every fourth game
+
+Checked: the game shows and changes, there is nothing to press in it, a touch sends nothing, the page reports no error.
+Screenshots: tools/check/.shots/watch-<game>.png – look at them.
+"""
+import argparse
+import asyncio
+import json
+import subprocess
+import sys
+from urllib.request import urlopen
+
+from playwright.async_api import async_playwright
+
+from browser import CHECK, open_phone, serve, shot_path
+
+WATCH_MS = 11_000
+# more pages at once and Chrome, which draws in software here, is too slow for a screenshot
+AT_ONCE = 2
+# Buttons and the like that the viewer still sees.
+CONTROLS = """() => {
+  const out = [];
+  const walk = (c) => {
+    if (!c.visible || !c.renderable || c.alpha === 0) return;
+    if (/^(Button|ActionBar|Stepper|SpinPicker|PowerMeter)\\b/.test(String(c.label))) out.push(c.label);
+    for (const child of c.children ?? []) walk(child);
+  };
+  walk(globalThis.__PIXI_APP__.stage);
+  return out;
+}"""
+
+
+async def watch(browser, base: str, server: str, game: str) -> list[str]:
+    context = await browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=1, is_mobile=True, has_touch=True)
+    page = await context.new_page()
+    problems, got, sent = [], [], []
+    page.on('pageerror', lambda e: problems.append(f'pageerror: {e}'))
+    page.on('console', lambda m: problems.append(f'console: {m.text}') if m.type == 'error' and 'audio device' not in m.text else None)
+
+    def socket(ws):
+        if '/games/' not in ws.url:
+            return
+        ws.on('framereceived', lambda f: got.append(json.loads(f)))
+        ws.on('framesent', lambda f: sent.append(f))
+    page.on('websocket', socket)
+    try:
+        await page.goto(f'{base}play.html?game={game}&server={server}{game}#watch=11111111-2222-4333-8444-555555555555')
+        for _ in range(150):
+            if any(f['type'].endswith(':view') for f in got):
+                break
+            await page.wait_for_timeout(200)
+        await page.wait_for_function('() => !document.body.classList.contains("game-loading")', timeout=60_000)
+        await page.wait_for_timeout(WATCH_MS)
+        for x, y in ((195, 700), (195, 422), (100, 760), (300, 760)):
+            await page.touchscreen.tap(x, y)
+        await page.wait_for_timeout(300)
+        await page.screenshot(path=str(shot_path(f'watch-{game}')))
+        views = sum(f['type'].endswith(':view') for f in got)
+        if views < 2:
+            problems.append(f'only {views} changes came')
+        if len(sent) != 1:
+            problems.append(f'the viewer sent {sent}')
+        if not await page.locator('.watch-live').count():
+            problems.append('it does not say that it is live')
+        if seen := await page.evaluate(CONTROLS):
+            problems.append(f'controls: {seen}')
+    except Exception as error:  # noqa: BLE001 – one game must not stop the others
+        problems.append(repr(error)[:300])
+    await context.close()
+    return problems
+
+
+async def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument('games', nargs='*')
+    parser.add_argument('--shard', default='1/1')
+    args = parser.parse_args()
+    process = subprocess.Popen(['node', str(CHECK / 'watch-server.mjs')], stdout=subprocess.PIPE, text=True)
+    try:
+        port = process.stdout.readline().split()[-1]
+        part, parts = (int(n) for n in args.shard.split('/'))
+        games = args.games or json.load(urlopen(f'http://127.0.0.1:{port}/'))[part - 1::parts]
+        base, failed, places = serve(), 0, asyncio.Semaphore(AT_ONCE)
+        async with async_playwright() as playwright:
+            browser, _, _ = await open_phone(playwright)
+
+            async def check(game: str) -> None:
+                nonlocal failed
+                async with places:
+                    problems = await watch(browser, base, f'ws://127.0.0.1:{port}/games/', game)
+                failed += bool(problems)
+                print(('✗ ' if problems else '✓ ') + game + ''.join('\n    ' + p for p in problems), flush=True)
+            await asyncio.gather(*(check(game) for game in games))
+            await browser.close()
+    finally:
+        process.kill()
+    print(f'{"✗" if failed else "✓"} {len(games) - failed}/{len(games)} online games can be watched')
+    return 1 if failed else 0
+
+
+if __name__ == '__main__':
+    sys.stdout.reconfigure(encoding='utf-8')
+    sys.exit(asyncio.run(main()))

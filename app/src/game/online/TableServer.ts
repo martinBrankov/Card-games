@@ -1,5 +1,6 @@
 import type { LocalServer, ServerPeer, ServerSession, WireMessage } from '../base/GameNetwork';
 import { CHOICE_MS, DROP_MS, Matchmaking, TURN_MS, type MetPlayer, type OpenTable, type Outcome, type PlayerRecord } from './meeting';
+import { Shows } from './watching';
 import type { TableCore, TableGame, TableHost, TableStart } from './TableGame';
 
 /** Who sits down: the gateway's identity of a player. */
@@ -114,6 +115,7 @@ const NAME_LENGTH = 24;
  * From a player: `table:join` (`{ resume: n }` after a lost connection: the last message they have; without it a page
  * that opens anew gets the unfinished game as it is), `table:bots` (`{ yes }`), `table:event` (`{ event }` for the game),
  * `table:answer`, `table:leave`, and the messages of `meeting.ts`.
+ * Watching (`watching.ts`): `watch:share` gives a player a link, `watch:stop` ends it.
  * To a player: `table:waiting` (`{ here, seats }`), `table:botOffer`, `table:start`, `table:view`, `table:left`,
  * `table:ask`, `table:hurry`, `table:playing` (a new game was asked for in the middle of this one), `table:search`,
  * `table:closed` (`{ reason }`: `time` lost, `won` the opponents left, `over`, `lost`, `elsewhere`).
@@ -138,6 +140,13 @@ export class TableServer implements LocalServer {
     private readonly bots: () => { enabled: boolean; delay: number };
     private readonly tick: ReturnType<typeof setInterval>;
     private readonly matchmaking: Matchmaking;
+    private readonly shows = new Shows<Table>(
+        (table) => table.seats.forEach((player) => player && this.tellShared(player)),
+        ({ table, seat }, peer) => {
+            peer.send({ type: 'table:start', payload: this.startOf(table, seat, true), ts: Date.now() });
+            peer.send({ type: 'table:view', payload: table.core.watchView(seat), ts: Date.now() });
+        }
+    );
 
     constructor(readonly game: TableGame, options: TableServerOptions = {}) {
         this.humans = Math.max(1, game.seats - (options.privateBots ?? 0));
@@ -224,6 +233,15 @@ export class TableServer implements LocalServer {
         return true;
     }
 
+    /** Somebody with a link watches a table (`watching.ts`); null: no such link here. */
+    watch(code: string, peer: ServerPeer): { close(): void } | null {
+        return this.shows.watch(code, peer);
+    }
+
+    private tellShared(player: Player): void {
+        this.tell(player, 'watch:shared', this.shows.stateFor(player.table!, player.id));
+    }
+
     connect(peer: ServerPeer, identity?: TableIdentity): ServerSession {
         if (!identity) throw Error('Identity required');
         const id = JSON.stringify([identity.operator, identity.player]);
@@ -273,6 +291,8 @@ export class TableServer implements LocalServer {
             return;
         }
         if (!player.table) return 'wait';
+        if (message.type === 'watch:share') return void this.shows.open(player.table, id, player.seat);
+        if (message.type === 'watch:stop') return this.shows.end(player.table, id) as undefined;
         if (message.type === 'match:bot') {
             this.choose(player, payload?.yes === true);
             return;
@@ -323,6 +343,7 @@ export class TableServer implements LocalServer {
             table.core.show(player.seat);
         } else for (const { n, message } of player.log) if (n > last) peer.send(message);
         this.tellPlaying(player);
+        if (this.shows.of(table).length) this.tellShared(player);
         if (wasAway) for (const other of this.others(player)) this.tell(other, 'match:back', { name: player.name });
         if (table.choice?.asked.has(player)) this.ask(player, table.choice);
     }
@@ -388,6 +409,7 @@ export class TableServer implements LocalServer {
         }
         if (!others.length) return this.close(table);
         for (const other of others) this.send(other, 'table:left', { seat: this.relative(seat, other), name: player.name, why });
+        for (const show of this.shows.of(table)) this.shows.send(show, 'table:left', { name: player.name, why });
         if (table.choice) {
             table.choice.free.push(seat);
             return this.choose(player, false);
@@ -422,6 +444,7 @@ export class TableServer implements LocalServer {
     private close(table: Table): void {
         clearTimeout(table.empty);
         clearTimeout(table.choice?.timer);
+        this.shows.end(table);
         table.core.dispose();
         this.tables.delete(table);
         for (const party of new Set(table.personas.map((guest) => guest?.party))) party?.done();
@@ -608,6 +631,10 @@ export class TableServer implements LocalServer {
                 if (player) this.send(player, type, payload);
             },
             stream: (seat, type, payload) => this.tell(table.seats[seat] ?? undefined, type, payload),
+            watched: () => this.shows.of(table).filter((show) => show.peers.size).map((show) => show.seat),
+            showWatchers: (seat, type, payload) => {
+                for (const show of this.shows.of(table)) if (show.seat === seat) this.shows.send(show, type, payload);
+            },
             dismiss: (seat) => this.dismiss(table.seats[seat], 'over'),
             forfeit: (seat) => this.dismiss(table.seats[seat], 'time'),
             finish: (winners) => {
@@ -640,13 +667,16 @@ export class TableServer implements LocalServer {
     }
 
     private start(player: Player): void {
-        const { names } = player.table!;
-        const players = names.map((_, i) => names[(player.seat + i) % this.game.seats]);
-        const start: TableStart = {
+        this.send(player, 'table:start', this.startOf(player.table!, player.seat));
+    }
+
+    /** `watched`: for a viewer, who asks nobody for friendship. */
+    private startOf({ names }: Table, seat: number, watched = false): TableStart {
+        const players = names.map((_, i) => names[(seat + i) % this.game.seats]).map((one) => (watched ? { name: one.name, bot: one.bot } : one));
+        return {
             players,
             names: this.game.names.flatMap((words, i) => [words].flat().map((word): [string, string] => [word, players[i + 1].name])),
         };
-        this.send(player, 'table:start', start);
     }
 
     private dismiss(player: Player | null, reason: 'over' | 'time'): void {

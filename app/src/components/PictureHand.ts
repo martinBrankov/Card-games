@@ -126,7 +126,7 @@ export class PictureHand extends Component<PictureHandConfig, PictureHandCommand
         this.onCommand('setCards', (cards) => this.setCards(cards));
         this.onCommand('add', (incoming) => this.add(incoming));
         this.onCommand('play', (id) => {
-            const card = this.cards.find((c) => c.card.id === id);
+            const card = this.cards.find((c) => c.card.id === id) ?? this.cards.find((c) => c.card.hidden);
             if (card) this.playCard(card);
         });
         this.onCommand('setPlayable', (ids) => {
@@ -151,7 +151,7 @@ export class PictureHand extends Component<PictureHandConfig, PictureHandCommand
     private setCards(cards: PictureCardData[]): void {
         for (const c of this.cards.splice(0)) c.destroy({ children: true });
         for (const card of cards) {
-            const view = this.makeCard(card, true);
+            const view = this.makeCard(card, !card.hidden);
             this.strip.addChild(view);
             this.cards.push(view);
         }
@@ -159,8 +159,9 @@ export class PictureHand extends Component<PictureHandConfig, PictureHandCommand
         this.arrange(false);
     }
 
-    private add({ card, from, flip }: IncomingPictureCard): void {
-        const view = this.makeCard(card, !flip);
+    private add({ card, from, flip: turns }: IncomingPictureCard): void {
+        const flip = turns && !card.hidden;
+        const view = this.makeCard(card, !flip && !card.hidden);
         this.cards.push(view);
         this.scroll = this.maxScroll();
         if (from) {
@@ -245,7 +246,7 @@ export class PictureHand extends Component<PictureHandConfig, PictureHandCommand
         this.cards.forEach((card, i) => {
             const marked = this.isMarked(card);
             this.tell(card, 'setOutline', marked ? outline : null);
-            card.tint = this.disabled || !this.playable || marked ? NORMAL_TINT : DIM_TINT;
+            card.tint = this.disabled || !this.playable || marked || card.card.hidden ? NORMAL_TINT : DIM_TINT;
             card.zIndex = i;
             if (card === skip || card.parent !== this.strip) return;
             const s = this.slot(i);

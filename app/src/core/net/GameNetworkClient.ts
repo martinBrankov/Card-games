@@ -1,6 +1,7 @@
 import { BehaviorSubject, type Observable } from 'rxjs';
 import type { GameNetwork, GameNetworkOptions, NetState, WireMessage } from '../../game';
 import { MatchPanel } from './MatchPanel';
+import { TableShare } from './TableShare';
 import { roster } from './tableFriends';
 import { NetworkClient, RequestError } from './NetworkClient';
 
@@ -16,6 +17,7 @@ export class GameNetworkClient implements GameNetwork {
     readonly received$: Observable<WireMessage>;
     private readonly client: NetworkClient;
     private readonly match: MatchPanel | null = null;
+    private readonly share: TableShare | null = null;
     private readonly state = new BehaviorSubject<NetState>('idle');
 
     constructor(options: GameNetworkOptions) {
@@ -30,6 +32,8 @@ export class GameNetworkClient implements GameNetwork {
         if (options.url) {
             this.match = new MatchPanel(this);
             this.received$.subscribe((message) => this.match!.receive(message));
+            this.share = new TableShare(this);
+            this.received$.subscribe((message) => this.share!.receive(message));
         }
         if (options.url?.startsWith('wss://api.gamuko.com/games/') && !new URLSearchParams(location.search).has('private')) {
             this.received$.subscribe(roster);
@@ -63,6 +67,7 @@ export class GameNetworkClient implements GameNetwork {
 
     destroy(): void {
         this.match?.destroy();
+        this.share?.destroy();
         this.client.destroy();
         this.state.complete();
     }

@@ -1,3 +1,4 @@
+import type { FaceDown } from '../online/hiding';
 import type { CardData, Modal, Settings } from '../../components';
 import { cardCode } from '../../components';
 import { Game } from '../base/Game';
@@ -224,7 +225,8 @@ export class HeartsGame extends Game<HeartsConfig, HeartsCommands, HeartsOutput>
             if (seat === 'south' || target === 'south') continue;
             hand.emit('transfer', { from: point(seat), to: point(target), count: given.length });
         }
-        this.setNote(this.config.texts.hints.received.replace('{cards}', received.map(cardName).join(' ')));
+        // somebody who watches does not know the cards
+        if (!received.some((card: FaceDown) => card.hidden)) this.setNote(this.config.texts.hints.received.replace('{cards}', received.map(cardName).join(' ')));
         this.notify('passed');
     }
 

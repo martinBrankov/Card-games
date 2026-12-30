@@ -9,6 +9,8 @@ import type { GameTable } from '../../game/base/GameTable';
 import type { GamePage, GameStorage } from '../../game/base/GameStorage';
 import { browserPage, browserStorage } from './browserPage';
 import { GameNetworkClient } from '../net/GameNetworkClient';
+import { WatchNetwork } from '../net/WatchNetwork';
+import { WatchPanel } from '../net/WatchPanel';
 import type { PictureQueue } from './PictureQueue';
 import type { SceneGate } from './SceneGate';
 import type { Injector } from '../di/Injector';
@@ -47,6 +49,9 @@ export class ContainerGameHost implements GameHost {
     /** Finds the game's table on the server (set by `launchGame` when the page asks for one). */
     findTable: (() => Promise<GameTable & { destroy(): void }>) | null = null;
     private table: { destroy(): void } | null = null;
+    /** Somebody only watches: the code of their link (set by `launchGame`). */
+    watch: string | null = null;
+    private watchPanel: WatchPanel | null = null;
 
     /**
      * @param storage where the game keeps its data (the browser's storage by default)
@@ -136,7 +141,8 @@ export class ContainerGameHost implements GameHost {
     }
 
     network(options: GameNetworkOptions): GameNetwork {
-        const network = new GameNetworkClient(options);
+        const network = this.watch && options.url ? new WatchNetwork(options.url, this.watch) : new GameNetworkClient(options);
+        if (network instanceof WatchNetwork) this.watchPanel = new WatchPanel(network);
         this.networks.add(network);
         return network;
     }
@@ -178,6 +184,7 @@ export class ContainerGameHost implements GameHost {
 
     dispose(): void {
         this.table?.destroy();
+        this.watchPanel?.destroy();
         for (const network of this.networks) network.destroy();
         this.networks.clear();
         this.size.complete();

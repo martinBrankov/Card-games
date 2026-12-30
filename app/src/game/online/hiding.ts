@@ -1,3 +1,8 @@
+/** A card nobody watching may know: it has a made-up face and is drawn from its back. */
+export interface FaceDown {
+    hidden?: boolean;
+}
+
 /**
  * Hidden cards. A player gets the whole data of the game with every card they may not see replaced by another hidden
  * one: each hand and the deck keep their size, but not what is in them. The replacement (a permutation of the hidden
@@ -19,16 +24,20 @@ export class Mask {
     private readonly faces = new Map<string, any>();
     private readonly key: (value: any) => string | null;
 
-    constructor(private readonly hiding: Hiding, private readonly random: () => number) {
+    /** `marked`: the hidden cards say that they are (`FaceDown`), for somebody who watches and has no hand of their own. */
+    constructor(private readonly hiding: Hiding, private readonly random: () => number, private readonly marked = false) {
         this.key = hiding.key ?? cardKey;
     }
 
-    /** The context and the events without what this player may not know. */
-    apply<T extends { context: any; events: any[] }>(view: T): T {
+    /**
+     * The context and the events without what this player may not know. `others`: the same change as every other player
+     * gets it – then only what all of them see stays open (for somebody who watches).
+     */
+    apply<T extends { context: any; events: any[] }>(view: T, others: readonly { context: any; events: any[] }[] = []): T {
         const all = new Map<string, any>();
         this.collect([view.context, view.events], all);
-        const seen = new Map<string, any>();
-        this.collect(this.hiding.seen(view.context, view.events), seen);
+        const seen = this.seenIn(view);
+        for (const theirs of others.map((other) => this.seenIn(other))) for (const key of [...seen.keys()]) if (!theirs.has(key)) seen.delete(key);
         for (const [key, card] of all) if (!this.faces.has(key)) this.faces.set(key, card);
         // what is seen shows its own face; whoever wore that face gets the one it had
         const hidden = [...this.faces.keys()].filter((key) => !seen.has(key));
@@ -49,7 +58,16 @@ export class Mask {
                 this.faces.set(other, face);
             }
         }
+        this.shown = seen;
         return { ...view, context: this.cover(view.context), events: this.cover(view.events) };
+    }
+
+    private shown = new Map<string, any>();
+
+    private seenIn({ context, events }: { context: any; events: any[] }): Map<string, any> {
+        const seen = new Map<string, any>();
+        this.collect(this.hiding.seen(context, events), seen);
+        return seen;
     }
 
     private collect(value: any, into: Map<string, any>): void {
@@ -63,7 +81,10 @@ export class Mask {
         if (!value || typeof value !== 'object') return value;
         if (Array.isArray(value)) return value.map((v) => this.cover(v));
         const key = this.key(value);
-        if (key !== null) return this.faces.get(key) ?? value;
+        if (key !== null) {
+            const face = this.faces.get(key) ?? value;
+            return this.marked && !this.shown.has(key) ? { ...face, hidden: true } : face;
+        }
         return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, this.hiding.named?.includes(k) ? v : this.cover(v)]));
     }
 }

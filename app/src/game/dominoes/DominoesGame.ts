@@ -1,3 +1,4 @@
+import type { FaceDown } from '../online/hiding';
 import type { DominoEnd, Modal, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
@@ -176,7 +177,7 @@ export class DominoesGame extends PuzzleGame<DominoesConfig, DominoesCommands, D
         if (phase) this.notify('phase', phase);
         p.line.commands.emit('setLine', ctx.line);
         p.line.commands.emit('setLast', ctx.last);
-        p.hand.commands.emit('setTiles', ctx.hands.player.map((tile) => ({ id: tileId(tile), a: tile.a, b: tile.b })));
+        p.hand.commands.emit('setTiles', ctx.hands.player.map((tile) => ({ id: tileId(tile), a: tile.a, b: tile.b, hidden: (tile as FaceDown).hidden })));
         const mine = phase === 'playerTurn';
         const moves = mine ? legalMoves(ctx.hands.player, ctx.line).map((m) => m.id) : null;
         p.hand.commands.emit('setPlayable', moves ? [...new Set(moves)] : null);

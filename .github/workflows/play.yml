@@ -54,6 +54,12 @@ jobs:
           set -o pipefail
           python3 app/tools/check/play.py --shard ${{ matrix.shard }}/6 2>&1 | tee play.log
 
+      - name: Watch the online games
+        if: ${{ !cancelled() }}
+        run: |
+          set -o pipefail
+          python3 app/tools/check/watch.py --shard ${{ matrix.shard }}/6 2>&1 | tee -a play.log
+
       - name: Failed games as annotations
         if: failure()
         run: |

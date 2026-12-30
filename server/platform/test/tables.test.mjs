@@ -55,6 +55,20 @@ async function tables(t, name, games, bots) {
             table: async () => (await fetch(`http://127.0.0.1:${port}/games/${target}`, { headers: { cookie } })).json(),
         };
     };
+    /** Somebody who only watches: no session, `first` is what they say. */
+    sit.watch = async (game, first, address = '1.1.1.1') => {
+        const frames = [];
+        const socket = new WebSocket(`ws://127.0.0.1:${port}/games/${game}?watch`, { headers: { 'x-forwarded-for': address } });
+        let state = '';
+        socket.onmessage = (e) => frames.push(JSON.parse(e.data));
+        socket.onopen = () => (state = 'open');
+        socket.onclose = (e) => (state = 'closed ' + e.code);
+        socket.onerror = () => {};
+        await until(() => state);
+        t.after(() => socket.close());
+        if (first && state === 'open') socket.send(typeof first === 'string' ? first : JSON.stringify(first));
+        return { frames, state: () => state, last: (type) => frames.filter((f) => f.type === type).at(-1)?.payload, send: (text) => socket.send(text), close: () => socket.close() };
+    };
     /** What the bots' service was told, by path. */
     sit.told = (path) => seats.asked.filter((a) => a.path === path).map((a) => a.body);
     return sit;
@@ -221,4 +235,38 @@ test('the two who are found see each other`s games first; who leaves loses, the 
     bob.send('match:leave');
     await sleep(200);
     assert.equal(sit.told('/outcome').length, 1, 'the rest with a bot changes nothing');
+});
+
+test('whoever opens a link watches the game without a session and can say nothing to it', async (t) => {
+    const sit = await tables(t, 'tables', ['tic-tac-toe', 'santase'], { enabled: false, delay: 10 });
+    const [ann, bob] = [await sit('ann', 'tic-tac-toe'), await sit('bob', 'tic-tac-toe')];
+    for (const player of [ann, bob]) player.send('table:join');
+    await until(() => ann.last('table:view') && bob.last('table:view'));
+    ann.send('watch:share');
+    await until(() => ann.last('watch:shared'));
+    const join = { type: 'watch:join', payload: { code: ann.last('watch:shared').code } };
+    const viewer = await sit.watch('tic-tac-toe', join);
+    await until(() => viewer.last('table:view'));
+    assert.deepEqual(viewer.last('table:start').players.map((p) => p.name), ['ann', 'bob']);
+    await until(() => bob.last('watch:shared').viewers === 1);
+    const onTurn = [ann, bob].find((p) => p.last('table:view').turn === 0);
+    onTurn.send('table:event', { event: { type: 'PLAY', cell: 4 } });
+    await until(() => viewer.last('table:view').context.board[4]);
+    // a second message, also a harmless one, ends the watching
+    viewer.send(JSON.stringify({ type: 'table:event', payload: { event: { type: 'PLAY', cell: 0 } } }));
+    await until(() => viewer.state() === 'closed 1008');
+    await until(() => ann.last('watch:shared').viewers === 0);
+    assert.ok(ann.last('watch:shared').viewers === 0 && !ann.last('table:view').context.board[0]);
+    // no such link, a link of another game, no code at all
+    const [unknown, other, silly] = [
+        await sit.watch('tic-tac-toe', { type: 'watch:join', payload: { code: '11111111-2222-4333-8444-555555555555' } }),
+        await sit.watch('santase', join),
+        await sit.watch('tic-tac-toe', 'table:join'),
+    ];
+    await until(() => [unknown, other, silly].every((v) => v.state().startsWith('closed')));
+    assert.deepEqual([unknown, other].map((v) => v.last('watch:over')), [{ reason: 'ended' }, { reason: 'ended' }]);
+    assert.equal(silly.state(), 'closed 1008');
+    // one address cannot take every place
+    const many = await Promise.all(Array.from({ length: 41 }, () => sit.watch('tic-tac-toe', null, '2.2.2.2')));
+    assert.equal(many.filter((v) => v.state() === 'open').length, 40);
 });

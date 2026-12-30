@@ -75,6 +75,9 @@ const handOrder = (card: CardData) => SUIT_ORDER.indexOf(card.suit) * 10 + BELOT
  * - logic announcements (dealt, called, played, trick taken…) → component commands
  * - component output → other components (hand → trick, trick → portraits)
  */
+/** The hand of the player somebody watches: so many backs. */
+const faceDown = (count: number): CardData[] => BELOT_RANKS.slice(0, count).map((rank) => ({ rank, suit: 'S', hidden: true }));
+
 export class BelotGame extends Game<BelotConfig, BelotCommands, BelotOutput> {
     private readonly factory: BelotFactory;
     /** Played through our server (null: against the bots of this page). */
@@ -157,6 +160,8 @@ export class BelotGame extends Game<BelotConfig, BelotCommands, BelotOutput> {
     }
 
     private onlineView(view: TableView, previous: TableView | null): void {
+        const watching = view.watched !== undefined;
+        if (watching && !previous) this.namePlayers([], view.names?.south ?? (view.bots.south ? 'Бот ' + view.bots.south : 'Играч'));
         const { texts } = this.config;
         const { names, notes } = onlineBase(view, texts.online);
         const p = this.parts;
@@ -167,12 +172,12 @@ export class BelotGame extends Game<BelotConfig, BelotCommands, BelotOutput> {
         this.armedCard = null;
         this.hideBanner();
         this.placeOnlineTrick(view, previous);
-        p.hand.commands.emit('sync', { cards: [...view.hand].sort((a, b) => handOrder(a) - handOrder(b)), from: p.trick.getGlobalPosition() });
+        p.hand.commands.emit('sync', { cards: watching ? faceDown(view.watched!) : [...view.hand].sort((a, b) => handOrder(a) - handOrder(b)), from: p.trick.getGlobalPosition() });
         p.hand.commands.emit('setDisabled', !view.playable.length);
         p.hand.commands.emit('setPlayable', view.playable.map(cardCode));
         for (const seat of SEATS) {
             const portrait = p.portraits[seat].commands;
-            if (seat !== 'south') portrait.emit('setBacks', Math.max(0, view.hand.length
+            if (seat !== 'south') portrait.emit('setBacks', Math.max(0, (view.watched ?? view.hand.length)
                 + Number(view.trick.some(p => p.seat === 'south')) - Number(view.trick.some(p => p.seat === seat))));
             portrait.emit('setMark', seat === view.dealer ? texts.dealer : null);
             portrait.emit('setName', names[seat]);
@@ -457,7 +462,7 @@ export class BelotGame extends Game<BelotConfig, BelotCommands, BelotOutput> {
     }
 
     private say(seat: Seat, text: string): void {
-        if (this.presenting) this.notify('notice', (seat === 'south' ? 'Ти' : this.names[seat]) + ' · ' + text);
+        if (this.presenting) this.notify('notice', (seat === 'south' && this.online?.table?.watched === undefined ? 'Ти' : this.names[seat]) + ' · ' + text);
         this.parts.portraits[seat].commands.emit('say', { text });
     }
 

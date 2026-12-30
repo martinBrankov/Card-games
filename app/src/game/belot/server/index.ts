@@ -2,6 +2,7 @@ import type { CardData } from '../../../components';
 import type { LocalServer, ServerPeer, ServerSession, WireMessage } from '../../base/GameNetwork';
 import { SEATS, type Call } from '../rules';
 import { CHOICE_MS, DROP_MS, Matchmaking, type MetPlayer, type OpenTable, type Outcome, type PlayerRecord } from '../../online/meeting';
+import { Shows } from '../../online/watching';
 import { TABLE_PACE, Table, botName, isPerson, type BelotResult, type TableHost, type TablePace, type TableView } from './Table';
 
 export { TABLE_PACE, type BelotResult, type Said, type TablePace, type TableView } from './Table';
@@ -52,6 +53,12 @@ export class BelotServer implements LocalServer, TableHost {
     /** Lost connections that are not counted yet. */
     private readonly dropping = new Map<string, ReturnType<typeof setTimeout>>();
     private readonly matchmaking: Matchmaking;
+    private readonly shows = new Shows<Table>(
+        (table) => {
+            for (const id of table.players) if (this.tables.get(id) === table) this.push(id, 'watch:shared', this.shows.stateFor(table, id));
+        },
+        ({ table, by }, peer) => peer.send({ type: 'belot:view', payload: table.watchView(by), ts: Date.now() })
+    );
     /** Told when somebody has lost or won before the end of a match. */
     onOutcome?: (outcome: Outcome) => void;
     /** Told when somebody leaves an unfinished match or loses the connection during it. */
@@ -140,6 +147,11 @@ export class BelotServer implements LocalServer, TableHost {
 
     // ---------------------------------------------------------------- connections
 
+    /** Somebody with a link watches a table (`online/watching.ts`); null: no such link here. */
+    watch(code: string, peer: ServerPeer): { close(): void } | null {
+        return this.shows.watch(code, peer);
+    }
+
     connect(peer: ServerPeer, identity?: BelotIdentity): ServerSession {
         if (!identity) throw Error('Identity required');
         const id = JSON.stringify([identity.operator, identity.player, identity.botName]);
@@ -184,6 +196,8 @@ export class BelotServer implements LocalServer, TableHost {
         if (this.waiting.has(id) && (frame.type === 'belot:bot' || frame.type === 'belot:wait')) return this.answer(id, frame.type === 'belot:bot');
         const table = this.tables.get(id);
         if (!table) return 'join';
+        if (frame.type === 'watch:share') return void this.shows.open(table, id, 0);
+        if (frame.type === 'watch:stop') return void this.shows.end(table, id);
         return table.command(id, frame.type, frame.payload as { revision: number; call: Call; card: CardData });
     }
 
@@ -300,6 +314,7 @@ export class BelotServer implements LocalServer, TableHost {
             this.back(id);
             table.sit(id);
             this.push(id, 'match:play', { on: !table.over, opponents: this.opponents(table, id) });
+            if (this.shows.of(table).length) this.push(id, 'watch:shared', this.shows.stateFor(table, id));
             const choice = this.choices.get(table);
             if (choice?.asked.has(id)) this.ask(id, choice);
             for (const other of table.playing()) if (back && other !== id) this.push(other, 'match:back', { name: this.names.get(id) ?? 'Играч' });
@@ -371,6 +386,10 @@ export class BelotServer implements LocalServer, TableHost {
         this.push(id, 'belot:view', view);
     }
 
+    shown(table: Table): void {
+        for (const show of this.shows.of(table)) if (show.peers.size) this.shows.send(show, 'belot:view', table.watchView(show.by));
+    }
+
     late(id: string): void {
         this.push(id, 'match:end', { won: false, why: 'time' });
         this.leave(id, 'time');
@@ -381,6 +400,7 @@ export class BelotServer implements LocalServer, TableHost {
         if (!brokenOff) this.tellPlaying(table, false);
         clearTimeout(this.choices.get(table)?.timer);
         this.choices.delete(table);
+        this.shows.end(table);
         for (const id of table.players) {
             if (this.tables.get(id) !== table) continue;
             this.tables.delete(id);

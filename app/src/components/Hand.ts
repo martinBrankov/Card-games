@@ -181,8 +181,10 @@ export class Hand extends Component<HandConfig, HandCommands, HandOutput> {
     // ---------------------------------------------------------------- cards in / out
 
     private add(incoming: IncomingCard): void {
-        const endsFaceUp = incoming.faceDown ? false : this.config.faceUp;
-        const faceUp = incoming.flip ? !endsFaceUp : endsFaceUp;
+        const { hidden } = incoming.card;
+        const endsFaceUp = incoming.faceDown || hidden ? false : this.config.faceUp;
+        const flip = incoming.flip && !hidden;
+        const faceUp = flip ? !endsFaceUp : endsFaceUp;
         const card = this.make(PlayingCard, { card: incoming.card, width: this.config.cardWidth, faceUp, assets: this.config.assets });
         card.on('pointerdown', this.dragStart, this);
         card.tint = this.tintOf(card);
@@ -193,7 +195,7 @@ export class Hand extends Component<HandConfig, HandCommands, HandOutput> {
         }
         const index = Math.max(0, Math.min(incoming.index ?? this.cards.length, this.cards.length));
         this.cards.splice(index, 0, card);
-        this.arrange(Boolean(incoming.from), incoming.flip ? card : undefined);
+        this.arrange(Boolean(incoming.from), flip ? card : undefined);
     }
 
     /** Center of a specific card, or the fan if a hidden slot is unavailable. */
@@ -210,8 +212,13 @@ export class Hand extends Component<HandConfig, HandCommands, HandOutput> {
         this.selected.clear();
         let fresh = 0;
         cards.forEach((data, i) => {
-            const index = old.findIndex((v) => v.code === cardCode(data));
+            let index = old.findIndex((v) => v.code === cardCode(data));
+            // a hidden card whose made-up face has changed is still the same card
+            const other = index < 0 && data.hidden;
+            if (other) index = old.findIndex((v) => v.card.hidden && !cards.some((c) => cardCode(c) === v.code));
             const existing = index >= 0 ? old.splice(index, 1)[0] : null;
+            if (existing && (other || Boolean(existing.card.hidden) !== Boolean(data.hidden))) this.tell(existing, 'setCard', data);
+            if (existing?.isFaceUp && data.hidden) this.tell(existing, 'flip'); // taken in front of everybody, now in the hand
             const view = existing ?? this.make(PlayingCard, { card: data, width: this.config.cardWidth, faceUp: false, assets: this.config.assets });
             if (!existing) {
                 this.addChild(view);
@@ -225,7 +232,7 @@ export class Hand extends Component<HandConfig, HandCommands, HandOutput> {
             view.zIndex = i;
             view.tint = this.tintOf(view);
             const slot = this.slot(i, cards.length);
-            const flip = !view.isFaceUp && (open || this.config.faceUp);
+            const flip = !view.isFaceUp && !data.hidden && (open || this.config.faceUp);
             void moveTo(view, this, slot, { rotation: slot.rotation, scale: slot.scale, duration: existing ? 235 : 300 + Math.min(fresh, 14) * 16, flip });
         });
         this.updateHitArea();
@@ -280,7 +287,7 @@ export class Hand extends Component<HandConfig, HandCommands, HandOutput> {
 
     /** A card played from a face-down hand whose cards are not known here: one of them becomes it. */
     private unknown(code: string): PlayingCard | undefined {
-        const card = this.config.faceUp ? undefined : [...this.cards].reverse().find((c) => !c.isFaceUp);
+        const card = [...this.cards].reverse().find((c) => (this.config.faceUp ? c.card.hidden : !c.isFaceUp));
         const suit = code.slice(-1) as CardData['suit'];
         if (card) this.tell(card, 'setCard', { rank: code.slice(0, -1) as CardData['rank'], suit });
         return card;
@@ -323,6 +330,7 @@ export class Hand extends Component<HandConfig, HandCommands, HandOutput> {
     }
 
     private tintOf(card: PlayingCard): number {
+        if (card.card.hidden) return NORMAL_TINT;
         if (!this.isPlayable(card)) return UNPLAYABLE_TINT;
         return this.disabled ? DISABLED_TINT : NORMAL_TINT;
     }

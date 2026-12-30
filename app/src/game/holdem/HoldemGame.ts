@@ -223,7 +223,7 @@ export class HoldemGame extends Game<HoldemConfig, HoldemCommands, HoldemOutput>
 
     private onShowdown(seats: number[]): void {
         for (const seat of seats) {
-            if (seat === 0) continue;
+            // the player's own cards are open already, but not for somebody who watches
             this.parts.holes[seat].commands.emit('setFaces', this.logic.snapshot?.context.hole[seat] ?? []);
             this.parts.holes[seat].commands.emit('reveal');
         }

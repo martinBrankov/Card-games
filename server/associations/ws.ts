@@ -18,6 +18,8 @@ export interface SocketOptions {
 
 export interface Socket {
     readonly remote: string;
+    /** Bytes that still wait to go out: more than a little means a slow connection. */
+    readonly buffered: number;
     send(text: string): void;
     close(code?: number, reason?: string): void;
     onMessage(fn: (text: string) => void): void;
@@ -59,6 +61,10 @@ class FrameSocket implements Socket {
             this.alive = false;
             this.frame(0x9, Buffer.alloc(0));
         }, options.heartbeat);
+    }
+
+    get buffered(): number {
+        return this.socket.writableLength;
     }
 
     onMessage(fn: (text: string) => void): void {
