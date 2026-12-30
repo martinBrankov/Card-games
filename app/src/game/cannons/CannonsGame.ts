@@ -1,6 +1,7 @@
 import { type Subscription } from 'rxjs';
 import type { FieldArea, FieldGuide, FieldPoint, Modal, PhysicsField, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
+import { fromSide } from '../base/sides';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
 import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { BLAST, COLUMN, DRIVE, FIELD, HEALTH, aimAt, aimDots, body, botShot, fly, groundAt, launch, pivot, reach, seeded, standing, type BotLevel, type CannonState, type Ground, type Player, type Pt, type Shell, type Shot } from './battlefield';
@@ -426,9 +427,9 @@ export class CannonsGame extends PuzzleGame<CannonsConfig, CannonsCommands, Cann
             x: c.x + cos * rear * FLAG.behind + sin * FLAG.up,
             y: c.y + sin * rear * FLAG.behind - cos * FLAG.up,
             angle: c.lean,
-            picture: this.factory.art(p === 0 ? 'flagLeft' : 'flagRight'),
+            picture: this.factory.art(fromSide(['flagLeft', 'flagRight'] as const, this.logic.side)[p]),
             mirror: p === 1,
-            color: SIDE[p],
+            color: fromSide(SIDE, this.logic.side)[p],
             edge: 0x3a2a10,
             alpha: wrecked ? 0 : 1,
             layer: 0,
@@ -509,7 +510,7 @@ export class CannonsGame extends PuzzleGame<CannonsConfig, CannonsCommands, Cann
             const top = c.y - HEALTH_BAR.above;
             const left = c.x - HEALTH_BAR.width / 2;
             guides.push({ points: [{ x: left, y: top }, { x: left + HEALTH_BAR.width, y: top }], color: 0x1a120a, width: HEALTH_BAR.thick + 2, alpha: 0.75 });
-            if (c.health > 0) guides.push({ points: [{ x: left, y: top }, { x: left + (HEALTH_BAR.width * c.health) / HEALTH, y: top }], color: SIDE[p], width: HEALTH_BAR.thick, alpha: 1 });
+            if (c.health > 0) guides.push({ points: [{ x: left, y: top }, { x: left + (HEALTH_BAR.width * c.health) / HEALTH, y: top }], color: fromSide(SIDE, this.logic.side)[p], width: HEALTH_BAR.thick, alpha: 1 });
             if (phase === 'aiming' && ctx.turn === p) guides.push({ points: [{ x: c.x - 5, y: top - 13 }, { x: c.x + 5, y: top - 13 }, { x: c.x, y: top - 6 }, { x: c.x - 5, y: top - 13 }], color: 0xfff4d6, width: 2.5, alpha: 0.95 });
         }
         if (phase === 'aiming' && !isBot(ctx)) for (const dot of aimDots(ctx.cannons[ctx.turn], ctx.aims[ctx.turn])) guides.push({ circle: { x: dot.x, y: dot.y, radius: 1.7 }, color: 0xfff4d6, width: 2, alpha: 0.85 });

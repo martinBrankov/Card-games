@@ -2,6 +2,7 @@ import { Subscription, distinctUntilChanged, map, timer } from 'rxjs';
 import { fadeShown, type Modal, type Settings } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
+import { fromSide } from '../base/sides';
 import { fitBoardColumn, fitFrame, isWide, placeInTopRow } from '../base/FrameLayout';
 import { KINDS, LudoFactory, type LudoComponents } from './LudoFactory';
 import type { LudoLogic } from './LudoLogic';
@@ -69,6 +70,14 @@ export class LudoGame extends Game<LudoConfig, LudoCommands, LudoOutput> {
         this.bindInput();
         this.bindAnnouncements();
         this.bindState();
+    }
+
+    /** Everybody sits at the bottom left with their own colour: the board turns so that its corner of that colour is there. */
+    protected override takeSide(side: number): void {
+        const pawns = fromSide(this.factory.pawns, side);
+        this.parts.board.configure({ turns: side });
+        this.parts.names.forEach((name, seat) => name.configure({ assets: { icon: pawns[seat] } }));
+        this.parts.turn.configure({ assets: { icon: pawns[0] } });
     }
 
     protected run(): void {
@@ -148,7 +157,7 @@ export class LudoGame extends Game<LudoConfig, LudoCommands, LudoOutput> {
     private onStarted({ pieces }: Emitted<'started'>): void {
         this.cancelDelays();
         this.hideBanner();
-        this.parts.board.commands.emit('setPieces', boardPieces(pieces, KINDS));
+        this.parts.board.commands.emit('setPieces', boardPieces(pieces, fromSide(KINDS, this.logic.side)));
         this.parts.board.commands.emit('setMovable', []);
         this.parts.board.commands.emit('setDestinations', []);
         this.parts.buttons.commands.emit('setEnabled', { id: 'ROLL', enabled: true });

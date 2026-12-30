@@ -1,5 +1,6 @@
 import type { Modal, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
+import { fromSide } from '../base/sides';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
 import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { DotsFactory, type DotsComponents } from './DotsFactory';
@@ -28,6 +29,8 @@ type Emitted<T extends DotsEmitted['type']> = Extract<DotsEmitted, { type: T }>;
 export class DotsGame extends PuzzleGame<DotsConfig, DotsCommands, DotsOutput> {
     private readonly factory: DotsFactory;
     private logic!: DotsLogic;
+    /** The colours as against the computer. */
+    private look!: DotsComponents['board']['settings']['assets'];
 
     constructor(settings: Settings<DotsConfig> | undefined, host: GameHost) {
         super('Dots', DEFAULT_DOTS_CONFIG, settings, host);
@@ -67,10 +70,19 @@ export class DotsGame extends PuzzleGame<DotsConfig, DotsCommands, DotsOutput> {
         return s ? (['playerTurn', 'botTurn', 'over'] as const).find((p) => s.hasTag(p)) ?? null : null;
     }
 
+    protected override takeSide(side: number): void {
+        const { players, lineImages, boxImages } = this.look;
+        const colors = fromSide(players, side) as [number, number];
+        this.p.board.configure({ assets: { players: colors, lineImages: fromSide(lineImages, side) as [string, string], boxImages: fromSide(boxImages, side) as [string, string] } });
+        this.p.you.commands.emit('setColor', colors[0]);
+        this.p.bot.commands.emit('setColor', colors[1]);
+    }
+
     protected wire(): void {
         const p = this.p;
         const t = this.config.texts;
         this.logic = this.factory.createLogic();
+        this.look = p.board.settings.assets;
         this.listen(p.board.output.on('tap'), (line) => this.logic.send({ type: 'DRAW', line }));
         this.listen(p.tools.output.on('action'), () => this.newGame(this.level));
         const on = <T extends DotsEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);

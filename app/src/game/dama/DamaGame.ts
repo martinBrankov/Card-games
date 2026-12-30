@@ -165,7 +165,17 @@ export class DamaGame extends Game<DamaConfig, DamaCommands, DamaOutput> {
         this.parts.board.commands.emit('setLastMove', lastMove && { from: lastMove.from, to: lastMove.to });
     }
 
-    private onStarted({ position }: Emitted<'started'>): void {
+    /** The player's own pieces are at the bottom: with the black ones the board is turned. */
+    private orient(me: Color): void {
+        const { board, turn } = this.parts;
+        const whiteBottom = me === 'w';
+        if (board.settings.whiteBottom === whiteBottom) return;
+        board.configure({ whiteBottom, assets: { board: this.factory.boardPicture(whiteBottom) } });
+        turn.configure({ assets: { icon: this.factory.pieceAssets[`${me}M`] } });
+    }
+
+    private onStarted({ position, playerColor }: Emitted<'started'>): void {
+        this.orient(playerColor);
         this.select(null);
         this.hideBanner();
         const board = this.parts.board.commands;

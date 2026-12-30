@@ -71,7 +71,7 @@ export class TablaFactory extends GameFactory<TablaConfig, TablaComponents, Tabl
                 width: 398,
                 height: 560,
                 geometry: BOARD_GEOMETRY,
-                assets: { board: this.asset('tablaBoard'), checkers: { w: this.asset('checkerWhite'), b: this.asset('checkerBlack') } },
+                assets: { board: this.asset('tablaBoard'), checkers: { w: this.checkers[0], b: this.checkers[1] } },
             }),
             dice: this.create(Dice, { size: 40, gap: 8, whiteResin: true }),
             playerPortrait: portrait('avatarPlayer'),
@@ -84,6 +84,11 @@ export class TablaFactory extends GameFactory<TablaConfig, TablaComponents, Tabl
             endBar: bar(220, 52, [{ id: 'NEXT_GAME', label: this.config.texts.controls.next, assets: this.gold.button('gold') }, { id: 'NEW_MATCH', label: this.config.texts.controls.rematch, assets: this.gold.button('dark') }]),
             banner: this.create(Banner, { width: 320, height: 100, font: 'serif', textColor: this.gold.cream, assets: { info: plate, success: plate, warning: plate, danger: plate } }),
         };
+    }
+
+    /** The checkers of the player and the opponent, as against the computer. */
+    get checkers(): [string, string] {
+        return [this.asset('checkerWhite'), this.asset('checkerBlack')];
     }
 
     /** The framed plate as a 9-slice background. */

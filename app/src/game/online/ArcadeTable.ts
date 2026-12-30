@@ -205,7 +205,7 @@ export class ArcadeTable<S> implements TableCore {
     private viewOf(seat: number, events: any[]): TableView {
         const own = seat === this.frame;
         const { state, context } = this.rules.view(this.state, !own);
-        return { state, context, events: own ? events : this.rules.turnEvents(events), turn: null };
+        return { state, context, events: own ? events : this.rules.turnEvents(events), turn: null, side: seat };
     }
 
     private send(seat: number, events: any[], kept: boolean): void {

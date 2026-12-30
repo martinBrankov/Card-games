@@ -8,6 +8,9 @@ export interface ConnectFourConfig extends PuzzleConfig {
         bot: string;
         draws: string;
         yourTurn: string;
+        /** {side}: one of `sides`, the player's against the computer first. */
+        yourTurnAs: string;
+        sides: [string, string];
         botTurn: string;
         botFirst: string;
         won: string;
@@ -26,7 +29,7 @@ export const DEFAULT_CONNECT_FOUR_CONFIG: ConnectFourConfig = {
         menu: { title: 'Четири в редица', newGame: 'Нова игра', rules: 'Правила', back: 'Назад' },
         levels: { easy: 'Лесно', medium: 'Средно', hard: 'Трудно' },
         rules: [
-            'Ти си със златните пулове, Георги – с червените. Докосни колона: пулът пада до най-ниското свободно място.',
+            'Срещу компютъра ти си със златните пулове; с друг играч всеки има свой цвят. Докосни колона: пулът пада до най-ниското свободно място.',
             'Печели първият с четири свои пула в ред, колона или по диагонал. Пълна дъска е равенство.',
             'Редувате се кой започва; резултатът се брои, докато не смениш нивото.',
         ].join('\n'),
@@ -34,6 +37,8 @@ export const DEFAULT_CONNECT_FOUR_CONFIG: ConnectFourConfig = {
         bot: 'ГЕОРГИ',
         draws: 'РАВНИ',
         yourTurn: 'Твой ход – докосни колона',
+        yourTurnAs: 'Твой ход – {side}',
+        sides: ['златните', 'червените'],
         botTurn: 'Георги мисли…',
         botFirst: 'Сега започва Георги',
         won: 'Четири в редица – победа!',

@@ -80,6 +80,11 @@ export interface TableView {
     events: { type: string }[];
     /** The relative seat on turn (0 = this player), null: nobody in particular. */
     turn: number | null;
+    /**
+     * Which side of the game this player has (0 = the one „the player“ has against the computer: white, red …): every
+     * player sees themselves as seat 0, so this alone says whose colour is whose. Relative seat s has side `side + s`.
+     */
+    side?: number;
     /** The time left for the player on turn, ms; without a turn: for everybody at once. */
     clock?: number;
     /** A game without turns: `clock` is what this player, who does not touch the screen, has left before losing. */

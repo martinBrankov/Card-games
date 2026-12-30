@@ -1,5 +1,6 @@
 import type { Modal, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
+import { fromSide } from '../base/sides';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
 import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { GoFactory, type GoComponents } from './GoFactory';
@@ -29,6 +30,8 @@ type Emitted<T extends GoEmitted['type']> = Extract<GoEmitted, { type: T }>;
 export class GoGame extends PuzzleGame<GoConfig, GoCommands, GoOutput> {
     private readonly factory: GoFactory;
     private logic!: GoLogic;
+    /** The pictures of the player's and the opponent's, as against the computer. */
+    private stoneImages: (string | null)[] = [];
     private note: ReturnType<typeof setTimeout> | null = null;
 
     constructor(settings: Settings<GoConfig> | undefined, host: GameHost) {
@@ -80,10 +83,17 @@ export class GoGame extends PuzzleGame<GoConfig, GoCommands, GoOutput> {
         }, 1800);
     }
 
+    protected override takeSide(side: number): void {
+        const [black, white] = fromSide(this.stoneImages, side);
+        this.p.board.configure({ assets: { blackImage: black, whiteImage: white } });
+    }
+
     protected wire(): void {
         const p = this.p;
         const t = this.config.texts;
         this.logic = this.factory.createLogic();
+        const { blackImage, whiteImage } = p.board.settings.assets;
+        this.stoneImages = [blackImage, whiteImage];
         this.listen(p.board.output.on('tap'), (point) => this.logic.send({ type: 'PLAY', point }));
         this.listen(p.tools.output.on('action'), (id) => {
             if (id === 'PASS') this.logic.send({ type: 'PASS' });
@@ -104,7 +114,8 @@ export class GoGame extends PuzzleGame<GoConfig, GoCommands, GoOutput> {
             this.notify('passed');
         });
         on('over', (e) => {
-            this.showBanner({ title: e.result === 'won' ? t.won : t.lost, subtitle: t.score.replace('{black}', String(e.black)).replace('{white}', String(e.white)), tone: e.result === 'won' ? 'success' : 'danger' });
+            const [black, white] = fromSide([e.black, e.white], this.logic.side);
+            this.showBanner({ title: e.result === 'won' ? t.won : t.lost, subtitle: t.score.replace('{black}', String(black)).replace('{white}', String(white)), tone: e.result === 'won' ? 'success' : 'danger' });
             this.notify('over', { result: e.result });
         });
         this.listen(this.logic.state$, () => {
@@ -124,8 +135,9 @@ export class GoGame extends PuzzleGame<GoConfig, GoCommands, GoOutput> {
         p.board.commands.emit('setInteractive', phase === 'playerTurn');
         // at the end: dots on the empty points each side owns
         p.board.commands.emit('setHints', ctx.owner ? ctx.owner.flatMap((o, i) => (o && !ctx.board[i] ? [i] : [])) : []);
-        p.you.commands.emit('setText', `● ${t.you} · ${t.captured} ${ctx.captured.black}`);
-        p.bot.commands.emit('setText', `○ ${t.bot} · ${t.captured} ${ctx.captured.white}`);
+        const [mine, theirs] = fromSide(['●', '○'], this.logic.side);
+        p.you.commands.emit('setText', `${mine} ${t.you} · ${t.captured} ${ctx.captured.black}`);
+        p.bot.commands.emit('setText', `${theirs} ${t.bot} · ${t.captured} ${ctx.captured.white}`);
         p.tools.commands.emit('setEnabled', { id: 'PASS', enabled: phase === 'playerTurn' });
     }
 

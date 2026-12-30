@@ -2,6 +2,7 @@ import { addToLevel } from '../base/GameStorage';
 import { type Subscription } from 'rxjs';
 import type { FieldBody, Modal, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
+import { fromSide } from '../base/sides';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
 import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { TableTennisFactory, type TableTennisComponents } from './TableTennisFactory';
@@ -108,9 +109,10 @@ export class TableTennisGame extends PuzzleGame<TableTennisConfig, TableTennisCo
             { points: [{ x: left - 14, y: NET_Y - 1.5 }, { x: right + 14, y: NET_Y - 1.5 }], color: 0xf5f5f5, width: 1.5, alpha: 0.9 },
         ]);
         const ctx = this.logic.snapshot!.context;
+        const [mine, theirs] = fromSide([{ picture: this.factory.picture('red'), color: 0xc62828, edge: 0x3a0f0f }, { picture: this.factory.picture('black'), color: 0x263238, edge: 0x0a0d0e }], this.logic.side);
         const bodies: FieldBody[] = [
-            { id: IDS.player, shape: { type: 'circle', radius: PADDLE_R }, x: ctx.player.x, y: ctx.player.y, picture: this.factory.picture('red'), color: 0xc62828, edge: 0x3a0f0f, layer: 2 },
-            { id: IDS.bot, shape: { type: 'circle', radius: PADDLE_R }, x: ctx.bot.x, y: ctx.bot.y, picture: this.factory.picture('black'), color: 0x263238, edge: 0x0a0d0e, layer: 2 },
+            { id: IDS.player, shape: { type: 'circle', radius: PADDLE_R }, x: ctx.player.x, y: ctx.player.y, ...mine, layer: 2 },
+            { id: IDS.bot, shape: { type: 'circle', radius: PADDLE_R }, x: ctx.bot.x, y: ctx.bot.y, ...theirs, layer: 2 },
             { id: IDS.shadow, shape: { type: 'circle', radius: BALL_R }, x: ctx.ball.x, y: ctx.ball.y, color: 0x000000, edge: 0x000000, alpha: 0.35, layer: 1 },
             { id: IDS.ball, shape: { type: 'circle', radius: BALL_R }, x: ctx.ball.x, y: ctx.ball.y - ctx.ball.z * LIFT, picture: this.factory.picture('ball'), color: 0xff9f2e, edge: 0xffffff, layer: 3 },
         ];

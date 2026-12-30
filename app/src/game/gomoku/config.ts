@@ -3,7 +3,7 @@ import type { PuzzleConfig, PuzzleTexts } from '../puzzle-kit/PuzzleGame';
 /** Input layer of „Пет в редица“: texts, Георги's strength, his pause, the asset pack. */
 export interface GomokuConfig extends PuzzleConfig {
     botDelay: number;
-    texts: PuzzleTexts & { you: string; bot: string; yourTurn: string; botTurn: string; won: string; lost: string; draw: string; moves: string; newGame: string };
+    texts: PuzzleTexts & { you: string; bot: string; yourTurn: string; /** {side}: one of `sides`. */ yourTurnAs: string; sides: [string, string]; botTurn: string; won: string; lost: string; draw: string; moves: string; newGame: string };
 }
 
 export const DEFAULT_GOMOKU_CONFIG: GomokuConfig = {
@@ -15,7 +15,7 @@ export const DEFAULT_GOMOKU_CONFIG: GomokuConfig = {
         menu: { title: 'Пет в редица', newGame: 'Нова игра', rules: 'Правила', back: 'Назад' },
         levels: { easy: 'Лесно', medium: 'Средно', hard: 'Трудно' },
         rules: [
-            'Ти си с черните и започваш; Георги е с белите.',
+            'Черните започват; срещу компютъра това си ти.',
             'Слагате по един камък на свободно пресичане.',
             'Печели първият, наредил 5 (или повече) свои камъка в ред, колона или по диагонал.',
             'Пълна дъска без петица е равенство.',
@@ -23,6 +23,8 @@ export const DEFAULT_GOMOKU_CONFIG: GomokuConfig = {
         you: 'ТИ',
         bot: 'ГЕОРГИ',
         yourTurn: 'Твой ход',
+        yourTurnAs: 'Твой ход – {side}',
+        sides: ['черните', 'белите'],
         botTurn: 'Георги мисли…',
         won: 'Пет в редица – победа!',
         lost: 'Георги нареди пет',

@@ -37,6 +37,7 @@ const SKIN_ROLES = ['buttonDark', 'buttonGold', 'label', 'scorePlate'];
 /** Creates the Шашки components (the chess screen with the drawn draughts pieces of the `dama` pack, AT-5) and its logic. */
 export class DamaFactory extends GameFactory<DamaConfig, DamaComponents, DamaLogic> {
     protected readonly assetRoles = ['chessBoard', 'background', 'title', 'menuButton', 'avatarPlayer', 'avatarOpponent', ...SKIN_ROLES, ...PIECES.map(pieceRole)];
+    protected override readonly optionalAssetRoles = ['chessBoardBlack'];
     private readonly gold = new GoldSkin((role) => this.asset(role));
 
     createLogic(): DamaLogic {
@@ -80,6 +81,11 @@ export class DamaFactory extends GameFactory<DamaConfig, DamaComponents, DamaLog
             }),
             banner: this.create(Banner, { width: 320, height: 100, ...this.gold.banner() }),
         };
+    }
+
+    /** The board picture (its letters and numbers) for the side at the bottom. */
+    boardPicture(whiteBottom: boolean): string {
+        return whiteBottom ? this.asset('chessBoard') : this.optionalAsset('chessBoardBlack') ?? this.asset('chessBoard');
     }
 
     /** Piece code → picture alias, for the board and the trays. */

@@ -1,5 +1,6 @@
 import type { Modal, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
+import { fromSide } from '../base/sides';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
 import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { ConnectFourFactory, type ConnectFourComponents } from './ConnectFourFactory';
@@ -27,6 +28,8 @@ type Emitted<T extends ConnectFourEmitted['type']> = Extract<ConnectFourEmitted,
 export class ConnectFourGame extends PuzzleGame<ConnectFourConfig, ConnectFourCommands, ConnectFourOutput> {
     private readonly factory: ConnectFourFactory;
     private logic!: ConnectFourLogic;
+    /** The discs of the player and the opponent, as against the computer. */
+    private discs!: ConnectFourComponents['board']['settings']['assets'];
 
     constructor(settings: Settings<ConnectFourConfig> | undefined, host: GameHost) {
         super('ConnectFour', DEFAULT_CONNECT_FOUR_CONFIG, settings, host);
@@ -66,10 +69,16 @@ export class ConnectFourGame extends PuzzleGame<ConnectFourConfig, ConnectFourCo
         return s ? (['playerTurn', 'botTurn', 'over'] as const).find((p) => s.hasTag(p)) ?? null : null;
     }
 
+    protected override takeSide(side: number): void {
+        const { discs, discImages } = this.discs;
+        this.p.board.configure({ assets: { discs: fromSide(discs, side), discImages: fromSide(discImages, side) } });
+    }
+
     protected wire(): void {
         const p = this.p;
         const t = this.config.texts;
         this.logic = this.factory.createLogic();
+        this.discs = p.board.settings.assets;
         this.listen(p.board.output.on('tap'), (column) => this.logic.send({ type: 'PLAY', column }));
         this.listen(p.tools.output.on('action'), () => this.newGame(this.level));
         const on = <T extends ConnectFourEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
@@ -80,6 +89,12 @@ export class ConnectFourGame extends PuzzleGame<ConnectFourConfig, ConnectFourCo
             this.notify('over', { result: e.result });
         });
         this.listen(this.logic.state$, () => this.showState());
+    }
+
+    /** With other people the line also says which colour is the player's: the board may still be empty. */
+    private get yourTurn(): string {
+        const { yourTurn, yourTurnAs, sides } = this.config.texts;
+        return this.onlineTable ? yourTurnAs.replace('{side}', sides[this.logic.side]) : yourTurn;
     }
 
     private showState(): void {
@@ -96,6 +111,6 @@ export class ConnectFourGame extends PuzzleGame<ConnectFourConfig, ConnectFourCo
         p.score.commands.emit('setText', `${t.you} ${ctx.score.won} : ${ctx.score.lost} ${t.bot}`);
         p.draws.commands.emit('setText', `${t.draws} ${ctx.score.draw}`);
         const empty = ctx.board.every((d) => d === 0);
-        p.status.commands.emit('setText', phase === 'playerTurn' ? t.yourTurn : phase === 'botTurn' ? (empty ? t.botFirst : t.botTurn) : '');
+        p.status.commands.emit('setText', phase === 'playerTurn' ? this.yourTurn : phase === 'botTurn' ? (empty ? t.botFirst : t.botTurn) : '');
     }
 }

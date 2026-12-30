@@ -1,6 +1,6 @@
 /**
  * A game server for `watch.py`: at every address `/games/<game>?watch` simulated people play the game in its own tempo,
- * and whoever connects watches the first of them. Any code opens the table, except one that a player's page has got:
+ * and whoever connects watches the first of them (or the one whose number is the code's last figure less 5). Any code opens the table, except one that a player's page has got:
  * without `?watch` the page plays itself, with simulated people in the other seats.
  */
 import { createServer } from 'node:http';
@@ -32,20 +32,24 @@ function seat(server: Watched, i: number, act: (type: string, payload: any, send
 const engine = (id: string): Watched => (id === 'chess' ? new ChessServer() : id === 'belot' ? new BelotServer() : new TableServer(tables[id], { private: true }));
 
 /** A new table with people who play; resolves with the link of the first one. `from` 1: the first seat is somebody else's. */
-function open(id: string, server = engine(id), from = 0): Promise<{ server: Watched; code: string }> {
+function open(id: string, server = engine(id), from = 0): Promise<{ server: Watched; codes: string[] }> {
     return new Promise((resolve) => {
         const game = tables[id];
         const machine = game?.rules && game.rules.logic().definition;
         const people = id === 'chess' ? 2 : id === 'belot' ? 4 : game.seats;
+        const codes: string[] = [];
         for (let i = from; i < people; i++) {
             let last = 0;
             let shared = false;
             seat(server, i, (type, payload, send) => {
                 if (type === 'match:found') send('match:answer', { yes: true });
                 if (type === 'table:ask') send('table:answer', { yes: true });
-                if (type === 'watch:shared' && payload.code) return resolve({ server, code: payload.code });
+                if (type === 'watch:shared' && payload.code) {
+                    codes[i] = payload.code;
+                    return codes.filter(Boolean).length === people && resolve({ server, codes });
+                }
                 if (!payload || !type.endsWith(':view')) return;
-                if (!i && !shared) {
+                if (!shared) {
                     shared = true;
                     send('watch:share');
                 }
@@ -108,8 +112,8 @@ http.on('upgrade', (req, socket) => {
             if (show) return ws.onClose(() => show.close());
         }
         if (!opened.has(id)) opened.set(id, open(id));
-        const { server, code } = await opened.get(id)!;
-        const show = server.watch(code, peer);
+        const { server, codes } = await opened.get(id)!;
+        const show = server.watch(codes[(Number(own.at(-1)) - 5) % codes.length] ?? codes[0], peer);
         ws.onClose(() => show?.close());
     });
 });

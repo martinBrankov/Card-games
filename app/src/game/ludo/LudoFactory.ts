@@ -31,6 +31,11 @@ export class LudoFactory extends GameFactory<LudoConfig, LudoComponents, LudoLog
     protected readonly assetRoles = ['ludoBoard', 'background', 'title', 'menuButton', 'buttonDark', 'buttonGold', 'label', ...AVATARS, ...PAWN_ROLES];
     private readonly gold = new GoldSkin((role) => this.asset(role));
 
+    /** The pictures of the pawns, by seat. */
+    get pawns(): string[] {
+        return PAWN_ROLES.map((role) => this.asset(role));
+    }
+
     createLogic(): LudoLogic {
         return new LudoLogic();
     }

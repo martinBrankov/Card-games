@@ -228,6 +228,8 @@ Since 2026-12-23 there is no `cardTheme` / `glass` / `belotGlass` global: a part
 
 ## Games at the common tables (`app/src/game/online`)
 
+- **`turn` renames, it does not recolour**: after it every player is `player` / 1 / `w`. A game that draws colours from those must override `takeSide` (else both have the white pieces). See both ends with `python3 tools/check/watch.py --sides <game>`.
+- **A hole (`Graphics.cut()`) that is solid only in the check screenshots** (the frame of `DropBoard`, no discs to be seen): the checks' stand-in for `earcut` knows no holes; the live game was right. `paths.mjs` now takes the real `earcut` from `node_modules`; only without it the shim is used. Look at the live page before „fixing“ the drawing.
 - **A game's rules know only „you“ and the others.** The server's machine always stands on the side of whoever is on turn; every other view is the same data turned. A new field that holds a seat, a side or a board direction must be turned in `<game>/online.ts`, or one player sees the other's side. `online.sim.ts` finds most of these.
 - **`app/src` in Node must stay free of Pixi**: `build.mjs` swaps `../../components` for the pure decks and suits. A rule that imports anything else from the components breaks the server's build, not the page.
 - **Object keys that look like numbers come first**: `Object.keys(engineRegistry)` starts with `358`. Never rely on the order of the registry.

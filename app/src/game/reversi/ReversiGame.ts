@@ -1,5 +1,6 @@
 import type { Modal, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
+import { fromSide } from '../base/sides';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
 import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { ReversiFactory, type ReversiComponents } from './ReversiFactory';
@@ -29,6 +30,8 @@ type Emitted<T extends ReversiEmitted['type']> = Extract<ReversiEmitted, { type:
 export class ReversiGame extends PuzzleGame<ReversiConfig, ReversiCommands, ReversiOutput> {
     private readonly factory: ReversiFactory;
     private logic!: ReversiLogic;
+    /** The pictures of the player's and the opponent's, as against the computer. */
+    private stoneImages: (string | null)[] = [];
 
     constructor(settings: Settings<ReversiConfig> | undefined, host: GameHost) {
         super('Reversi', DEFAULT_REVERSI_CONFIG, settings, host);
@@ -68,10 +71,17 @@ export class ReversiGame extends PuzzleGame<ReversiConfig, ReversiCommands, Reve
         return s ? (['playerTurn', 'botTurn', 'over'] as const).find((p) => s.hasTag(p)) ?? null : null;
     }
 
+    protected override takeSide(side: number): void {
+        const [black, white] = fromSide(this.stoneImages, side);
+        this.p.board.configure({ assets: { blackImage: black, whiteImage: white } });
+    }
+
     protected wire(): void {
         const p = this.p;
         const t = this.config.texts;
         this.logic = this.factory.createLogic();
+        const { blackImage, whiteImage } = p.board.settings.assets;
+        this.stoneImages = [blackImage, whiteImage];
         this.listen(p.board.output.on('tap'), (cell) => this.logic.send({ type: 'PLAY', cell }));
         this.listen(p.tools.output.on('action'), () => this.newGame(this.level));
         const on = <T extends ReversiEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
@@ -105,8 +115,9 @@ export class ReversiGame extends PuzzleGame<ReversiConfig, ReversiCommands, Reve
         p.board.commands.emit('setLast', ctx.last);
         p.board.commands.emit('setHints', phase === 'playerTurn' ? legalMoves(ctx.board, 1) : []);
         p.board.commands.emit('setInteractive', phase === 'playerTurn');
-        p.you.commands.emit('setText', `● ${t.you} ${black}`);
-        p.bot.commands.emit('setText', `○ ${t.bot} ${white}`);
+        const [mine, theirs] = fromSide(['●', '○'], this.logic.side);
+        p.you.commands.emit('setText', `${mine} ${t.you} ${black}`);
+        p.bot.commands.emit('setText', `${theirs} ${t.bot} ${white}`);
         p.status.commands.emit('setText', phase === 'playerTurn' ? t.yourTurn : phase === 'botTurn' ? t.botTurn : '');
     }
 }

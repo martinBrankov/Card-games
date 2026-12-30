@@ -1,5 +1,6 @@
 import type { Modal, PhysicsField, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
+import { fromSide } from '../base/sides';
 import { World, type StepEvents } from '../physics';
 import { PhysicsGame } from '../physics/PhysicsGame';
 import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
@@ -94,6 +95,14 @@ export class AirHockeyGame extends PhysicsGame<AirHockeyConfig, AirHockeyCommand
         return this.logic.snapshot?.hasTag('playing') ?? false;
     }
 
+    protected override takeSide(side: number): void {
+        const red = { picture: this.factory.art('malletPlayer'), color: 0xc8302a, edge: 0x6a1410 };
+        const blue = { picture: this.factory.art('malletBot'), color: 0x2350b8, edge: 0x102a60 };
+        const [mine, theirs] = fromSide([red, blue], side);
+        this.show(this.rink.mallets.player, { ...mine, pictureScale: 1.05, layer: 2 });
+        this.show(this.rink.mallets.bot, { ...theirs, pictureScale: 1.05, layer: 2 });
+    }
+
     protected wire(): void {
         const p = this.p;
         this.logic = this.factory.createLogic();
@@ -113,8 +122,7 @@ export class AirHockeyGame extends PhysicsGame<AirHockeyConfig, AirHockeyCommand
         }
         this.showMarks();
         this.show(this.rink.puck, { picture: art('puck'), pictureScale: 1.05, color: 0x1e2126, edge: 0xd2453a, layer: 2 });
-        this.show(this.rink.mallets.player, { picture: art('malletPlayer'), pictureScale: 1.05, color: 0xc8302a, edge: 0x6a1410, layer: 2 });
-        this.show(this.rink.mallets.bot, { picture: art('malletBot'), pictureScale: 1.05, color: 0x2350b8, edge: 0x102a60, layer: 2 });
+        this.takeSide(0);
 
         this.world.beforeStep = (h) => this.drive(h);
         const aim = (pt: { x: number; y: number }) => {

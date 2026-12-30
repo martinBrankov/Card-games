@@ -1,5 +1,6 @@
 import type { Modal, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
+import { fromSide } from '../base/sides';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
 import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { LaddersFactory, type LaddersComponents } from './LaddersFactory';
@@ -74,6 +75,15 @@ export class LaddersGame extends PuzzleGame<LaddersConfig, LaddersCommands, Ladd
         return s ? (['playerTurn', 'botTurn', 'choosing', 'waiting', 'moving', 'over'] as const).find((p) => s.hasTag(p)) ?? null : null;
     }
 
+    /** The player's and the opponent's colour (and pawn): at a table of the server each has their own. */
+    private get colors(): number[] {
+        return fromSide(this.config.colors, this.logic.side);
+    }
+
+    private get pawnImages(): (string | null)[] {
+        return fromSide(this.p.board.settings.assets.pawnImages, this.logic.side);
+    }
+
     protected wire(): void {
         const p = this.p;
         this.logic = this.factory.createLogic();
@@ -95,7 +105,7 @@ export class LaddersGame extends PuzzleGame<LaddersConfig, LaddersCommands, Ladd
             this.logic.send({ type: 'DONE' });
         });
         const on = <T extends LaddersEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
-        const setPawns = (squares: readonly number[]) => p.board.commands.emit('setPawns', PAWNS.map((id, i) => ({ id, square: squares[i], color: this.config.colors[i] })));
+        const setPawns = (squares: readonly number[]) => p.board.commands.emit('setPawns', PAWNS.map((id, i) => ({ id, square: squares[i], color: this.colors[i], image: this.pawnImages[i] })));
         // the page opened in the middle of a game
         this.listen(this.logic.resumed$, ({ squares }) => {
             setPawns(squares);
@@ -149,8 +159,8 @@ export class LaddersGame extends PuzzleGame<LaddersConfig, LaddersCommands, Ladd
             p.you.commands.emit('setText', `● ${t.you} ${ctx.squares[0]}`);
             p.bot.commands.emit('setText', `● ${t.bot} ${ctx.squares[1]}`);
         }
-        p.you.commands.emit('setColor', this.config.colors[0]);
-        p.bot.commands.emit('setColor', this.config.colors[1]);
+        p.you.commands.emit('setColor', this.colors[0]);
+        p.bot.commands.emit('setColor', this.colors[1]);
         p.tools.commands.emit('setEnabled', { id: 'ROLL', enabled: phase === 'playerTurn' });
         if (phase === 'choosing' && !this.rolling) {
             const square = landing(ctx);

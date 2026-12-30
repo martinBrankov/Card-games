@@ -1,5 +1,6 @@
 import type { Modal, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
+import { fromSide } from '../base/sides';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
 import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { HalmaFactory, type HalmaComponents } from './HalmaFactory';
@@ -27,6 +28,8 @@ type Emitted<T extends HalmaEmitted['type']> = Extract<HalmaEmitted, { type: T }
 export class HalmaGame extends PuzzleGame<HalmaConfig, HalmaCommands, HalmaOutput> {
     private readonly factory: HalmaFactory;
     private logic!: HalmaLogic;
+    /** The board as against the computer. */
+    private look!: HalmaComponents['board']['settings'];
     private selected: number | null = null;
     /** The move count the board shows (a new one hops the marble first). */
     private shownMoves = -1;
@@ -70,10 +73,17 @@ export class HalmaGame extends PuzzleGame<HalmaConfig, HalmaCommands, HalmaOutpu
         return s ? (['playerTurn', 'botTurn', 'over'] as const).find((p) => s.hasTag(p)) ?? null : null;
     }
 
+    protected override takeSide(side: number): void {
+        const { zones, assets: { marbles, marbleImages } } = this.look;
+        const colors = fromSide(zones.map((zone) => zone.color), side);
+        this.p.board.configure({ zones: zones.map((zone, i) => ({ ...zone, color: colors[i] })), assets: { marbles: fromSide(marbles, side), marbleImages: fromSide(marbleImages, side) } });
+    }
+
     protected wire(): void {
         const p = this.p;
         const t = this.config.texts;
         this.logic = this.factory.createLogic();
+        this.look = p.board.settings;
         this.listen(p.board.output.on('tap'), (hole) => this.tap(hole));
         this.listen(p.tools.output.on('action'), () => this.newGame(this.level));
         const on = <T extends HalmaEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);

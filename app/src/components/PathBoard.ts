@@ -23,6 +23,8 @@ export interface PathBoardConfig {
     size: number;
     /** Every field's centre as a part of `size` (0 … 1), in field order. */
     fields: { x: number; y: number }[];
+    /** Quarter turns of the board picture to the left: another of its corners comes to the bottom left (the fields and pieces stay). */
+    turns: number;
     /** A piece's picture as a part of `size`. */
     pieceSize: number;
     /** Silhouettes for square pack textures, in fractions of the source side. */
@@ -67,6 +69,7 @@ const FLY_MS = 380;
 const DEFAULTS: PathBoardConfig = {
     size: 360,
     fields: [],
+    turns: 0,
     pieceSize: 0.075,
     assets: { board: null, pieces: {}, background: 0xe9dcc0, field: 0xfffaf0, target: 0x4fd06b },
 };
@@ -274,7 +277,10 @@ export class PathBoard extends Component<PathBoardConfig, PathBoardCommands, Pat
         this.boardSprite.visible = Boolean(texture);
         if (texture) {
             this.boardSprite.texture = texture;
+            this.boardSprite.anchor.set(0.5);
+            this.boardSprite.position.set(size / 2);
             this.boardSprite.setSize(size, size);
+            this.boardSprite.rotation = (-this.config.turns * Math.PI) / 2;
         }
         const g = this.drawn.clear();
         if (!texture) {

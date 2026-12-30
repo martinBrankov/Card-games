@@ -6,6 +6,8 @@ server of the check (logic/watch-server.ts) and the page connects to it without 
     python3 tools/check/watch.py chess belot     these games
     python3 tools/check/watch.py --shard 1/4     every fourth game
 
+    python3 tools/check/watch.py --sides          the same table from the first two seats, side by side: whose colour is whose
+                                                  (.shots/sides-<game>.png)
     python3 tools/check/watch.py --share          a player's page shares its table and another page opens that link
 
 Checked: the game shows and changes, there is nothing to press in it, a touch sends nothing, the page reports no error.
@@ -16,8 +18,10 @@ import asyncio
 import json
 import subprocess
 import sys
+from io import BytesIO
 from urllib.request import urlopen
 
+from PIL import Image
 from playwright.async_api import async_playwright
 
 from browser import CHECK, open_phone, serve, shot_path, tap
@@ -78,6 +82,40 @@ async def watch(browser, base: str, server: str, game: str) -> list[str]:
     return problems
 
 
+async def sides(browser, base: str, server: str, game: str) -> list[str]:
+    """Two people of one table: each must have their own colour, at their own end of the board."""
+    problems, taken = [], []
+
+    async def look(seat: int) -> bytes:
+        context = await browser.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True)
+        page = await context.new_page()
+        page.on('pageerror', lambda e: problems.append(f'pageerror: {e}'))
+
+        def heard(frame):
+            view = json.loads(frame)
+            if view['type'] == 'table:view' and 'side' in view['payload']:
+                taken.append((seat, view['payload']['side']))
+        page.on('websocket', lambda ws: ws.on('framereceived', heard))
+        await page.goto(f'{base}play.html?game={game}&server={server}{game}#watch=11111111-2222-4333-8444-55555555555{5 + seat}', timeout=60_000)
+        await page.locator('.watch-live').wait_for(timeout=60_000)
+        await page.wait_for_function('() => !document.body.classList.contains("game-loading")', timeout=60_000)
+        await page.wait_for_timeout(WATCH_MS)
+        shot = await page.screenshot()
+        await context.close()
+        return shot
+    try:
+        shots = [Image.open(BytesIO(shot)) for shot in await asyncio.gather(look(0), look(1))]
+        both = Image.new('RGB', (sum(s.width for s in shots) + 10, shots[0].height))
+        both.paste(shots[0], (0, 0))
+        both.paste(shots[1], (shots[0].width + 10, 0))
+        both.save(shot_path(f'sides-{game}'))
+        if game not in ('chess', 'belot') and {side for seat, side in taken if seat == 0} & {side for seat, side in taken if seat == 1}:
+            problems.append(f'the same side for both: {sorted(set(taken))}')
+    except Exception as error:  # noqa: BLE001
+        problems.append(repr(error)[:300])
+    return problems
+
+
 async def share(browser, base: str, server: str, game: str) -> list[str]:
     """The way of a player: found opponents, the menu, the link; and of whoever opens the link."""
     problems = []
@@ -128,20 +166,21 @@ async def main() -> int:
     parser.add_argument('games', nargs='*')
     parser.add_argument('--shard', default='1/1')
     parser.add_argument('--share', action='store_true')
+    parser.add_argument('--sides', action='store_true')
     args = parser.parse_args()
     process = subprocess.Popen(['node', str(CHECK / 'watch-server.mjs')], stdout=subprocess.PIPE, text=True)
     try:
         port = process.stdout.readline().split()[-1]
         part, parts = (int(n) for n in args.shard.split('/'))
         games = args.games or (['belot', 'chess', 'santase'] if args.share else None) or json.load(urlopen(f'http://127.0.0.1:{port}/'))[part - 1::parts]
-        base, failed, places = serve(), 0, asyncio.Semaphore(AT_ONCE)
+        base, failed, places = serve(), 0, asyncio.Semaphore(1 if args.sides else AT_ONCE)
         async with async_playwright() as playwright:
             browser, _, _ = await open_phone(playwright)
 
             async def check(game: str) -> None:
                 nonlocal failed
                 async with places:
-                    problems = await (share if args.share else watch)(browser, base, f'ws://127.0.0.1:{port}/games/', game)
+                    problems = await (share if args.share else sides if args.sides else watch)(browser, base, f'ws://127.0.0.1:{port}/games/', game)
                 failed += bool(problems)
                 print(('✗ ' if problems else '✓ ') + game + ''.join('\n    ' + p for p in problems), flush=True)
             await asyncio.gather(*(check(game) for game in games))

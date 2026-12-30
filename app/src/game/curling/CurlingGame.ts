@@ -1,6 +1,7 @@
 import { addToLevel } from '../base/GameStorage';
 import type { FieldGuide, Modal, PhysicsField, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
+import { fromSide } from '../base/sides';
 import { type Body, type StepEvents } from '../physics';
 import { PhysicsGame } from '../physics/PhysicsGame';
 import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
@@ -32,7 +33,8 @@ const MID = (SHEET.left + SHEET.right) / 2;
 const PULL = { min: 20, max: 140 };
 const SPEED = { min: 160, max: 330 };
 const GRAB = 60;
-const COLOURS: Record<Team, { color: number; edge: number }> = { player: { color: 0xd32f2f, edge: 0x5c5c5c }, bot: { color: 0xfbc02d, edge: 0x5c5c5c } };
+/** The stones of the player and the opponent, as against the computer. */
+const STONE_LOOKS = [{ color: 0xd32f2f, edge: 0x5c5c5c, art: 'red' }, { color: 0xfbc02d, edge: 0x5c5c5c, art: 'yellow' }] as const;
 const GHOST_ID = 99999;
 
 /**
@@ -172,11 +174,11 @@ export class CurlingGame extends PhysicsGame<CurlingConfig, CurlingCommands, Cur
         this.clearWorld();
         this.sheet = buildSheet(ctx.stones);
         this.world = this.sheet.world;
-        for (const s of this.sheet.stones) this.show(s.body, { ...COLOURS[s.team], picture: this.factory.picture(s.team === 'player' ? 'red' : 'yellow'), layer: 2 });
+        for (const s of this.sheet.stones) this.show(s.body, { ...this.look(s.team), layer: 2 });
         this.moving = null;
         this.pull = null;
         this.p.field.commands.emit('removeBody', GHOST_ID);
-        if (!ctx.winner && ctx.turn === 'player') this.p.field.commands.emit('addBody', { id: GHOST_ID, shape: { type: 'circle', radius: STONE_R }, x: MID, y: SHEET.hack, ...COLOURS.player, picture: this.factory.picture('red'), layer: 3 });
+        if (!ctx.winner && ctx.turn === 'player') this.p.field.commands.emit('addBody', { id: GHOST_ID, shape: { type: 'circle', radius: STONE_R }, x: MID, y: SHEET.hack, ...this.look('player'), layer: 3 });
         this.drawGuides();
         this.showState();
         if (!ctx.winner && ctx.turn === 'bot' && ctx.plan) this.botSoon(ctx.plan);
@@ -195,7 +197,7 @@ export class CurlingGame extends PhysicsGame<CurlingConfig, CurlingCommands, Cur
     private throwStone(team: Team, t: Throw): void {
         this.p.field.commands.emit('removeBody', GHOST_ID);
         this.moving = deliver(this.sheet, team, t, () => this.sweeping && (team === 'player' || this.onlineTable !== null));
-        this.show(this.moving, { ...COLOURS[team], picture: this.factory.picture(team === 'player' ? 'red' : 'yellow'), layer: 2 });
+        this.show(this.moving, { ...this.look(team), layer: 2 });
         this.time = 0;
         this.frames = 0;
         this.sweeps = [];
@@ -230,6 +232,12 @@ export class CurlingGame extends PhysicsGame<CurlingConfig, CurlingCommands, Cur
             this.note = '';
             this.logic.send({ type: 'THROWN', stones: this.sheet.stones.map((s) => ({ x: s.body.x, y: s.body.y, team: s.team })) });
         }
+    }
+
+    /** How a team's stones look: at a table of the server each player has their own colour. */
+    private look(team: Team): { color: number; edge: number; picture: string | null } {
+        const { art, ...drawn } = fromSide(STONE_LOOKS, this.logic.side)[team === 'player' ? 0 : 1];
+        return { ...drawn, picture: this.factory.picture(art) };
     }
 
     protected wire(): void {

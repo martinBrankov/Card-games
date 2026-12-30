@@ -2,6 +2,7 @@ import { distinctUntilChanged, map, timer, type Subscription } from 'rxjs';
 import { fadeShown, type BannerMessage, type BoardSpot, type Modal, type Settings } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
+import { fromSide } from '../base/sides';
 import { fitBoardColumn, fitFrame, isWide, placeInTopRow } from '../base/FrameLayout';
 import { TablaFactory, type TablaComponents } from './TablaFactory';
 import type { TablaLogic } from './TablaLogic';
@@ -79,6 +80,11 @@ export class TablaGame extends Game<TablaConfig, TablaCommands, TablaOutput> {
         this.bindInput();
         this.bindAnnouncements();
         this.bindState();
+    }
+
+    protected override takeSide(side: number): void {
+        const [w, b] = fromSide(this.factory.checkers, side);
+        this.parts.board.configure({ assets: { checkers: { w, b } } });
     }
 
     protected run(): void {

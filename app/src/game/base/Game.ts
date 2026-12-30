@@ -123,7 +123,15 @@ export abstract class Game<C extends object, Cmd extends SignalMap = object, Out
         const { logic } = this as unknown as { logic?: unknown };
         if (!(logic instanceof GameLogic)) throw new Error(`${this.kind}: no table for this game`);
         logic.joinTable(table);
+        this.listen(logic.side$, (side) => this.takeSide(side));
     }
+
+    /**
+     * At a table of the server everybody is „the player“ of the game, but the colours are shared out: this player has
+     * the ones of `side` (0 = the player's against the computer), the player `s` places further those of `side + s`.
+     * A game with colours repaints its parts here; the players' places on the screen stay.
+     */
+    protected takeSide(_side: number): void {}
 
     /** Join a shared bus: its signals with `target: id` become commands, output goes out with `source: id`. */
     connect(bus: SignalBus, id: string = this.id): this {

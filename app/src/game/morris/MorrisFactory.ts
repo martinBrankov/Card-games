@@ -25,12 +25,13 @@ export const BOARD_MARGIN = 0.081;
 /** Board fields: 0 … 23 the points, then 9 hand places for white (under the board) and 9 for black (above it). */
 export const HAND_FIELD = { w: 24, b: 24 + PIECES } as const;
 
-/** Field centres as parts of the board picture; the hand places lie just outside it. */
-export function boardFields(): { x: number; y: number }[] {
+/** Field centres as parts of the board picture; the hand places lie just outside it, those of the player (`mine`) under it. */
+export function boardFields(mine: 'w' | 'b' = 'w'): { x: number; y: number }[] {
     const step = (1 - 2 * BOARD_MARGIN) / 6;
     const points = COORDS.map(([c, r]) => ({ x: BOARD_MARGIN + c * step, y: BOARD_MARGIN + (6 - r) * step }));
     const hand = (y: number) => Array.from({ length: PIECES }, (_, i) => ({ x: 0.1 + i * 0.1, y }));
-    return [...points, ...hand(1.07), ...hand(-0.07)];
+    const [white, black] = mine === 'w' ? [1.07, -0.07] : [-0.07, 1.07];
+    return [...points, ...hand(white), ...hand(black)];
 }
 
 /** Creates the components (the gold skin, like Шах and Шашки) and the logic. */

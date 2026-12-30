@@ -1,5 +1,6 @@
 import type { Modal, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
+import { fromSide } from '../base/sides';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
 import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { GomokuFactory, type GomokuComponents } from './GomokuFactory';
@@ -26,6 +27,8 @@ type Emitted<T extends GomokuEmitted['type']> = Extract<GomokuEmitted, { type: T
 export class GomokuGame extends PuzzleGame<GomokuConfig, GomokuCommands, GomokuOutput> {
     private readonly factory: GomokuFactory;
     private logic!: GomokuLogic;
+    /** The pictures of the player's and the opponent's, as against the computer. */
+    private stoneImages: (string | null)[] = [];
 
     constructor(settings: Settings<GomokuConfig> | undefined, host: GameHost) {
         super('Gomoku', DEFAULT_GOMOKU_CONFIG, settings, host);
@@ -65,10 +68,20 @@ export class GomokuGame extends PuzzleGame<GomokuConfig, GomokuCommands, GomokuO
         return s ? (['playerTurn', 'botTurn', 'over'] as const).find((p) => s.hasTag(p)) ?? null : null;
     }
 
+    protected override takeSide(side: number): void {
+        const [black, white] = fromSide(this.stoneImages, side);
+        this.p.board.configure({ assets: { blackImage: black, whiteImage: white } });
+        const [mine, theirs] = fromSide(['●', '○'], side);
+        const { you, bot } = this.config.texts;
+        this.p.you.commands.emit('setText', `${mine} ${you}  ${theirs} ${bot}`);
+    }
+
     protected wire(): void {
         const p = this.p;
         const t = this.config.texts;
         this.logic = this.factory.createLogic();
+        const { blackImage, whiteImage } = p.board.settings.assets;
+        this.stoneImages = [blackImage, whiteImage];
         this.listen(p.board.output.on('tap'), (cell) => this.logic.send({ type: 'PLAY', cell }));
         this.listen(p.tools.output.on('action'), () => this.newGame(this.level));
         const on = <T extends GomokuEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
@@ -79,6 +92,12 @@ export class GomokuGame extends PuzzleGame<GomokuConfig, GomokuCommands, GomokuO
             this.notify('over', { result: e.result });
         });
         this.listen(this.logic.state$, () => this.showState());
+    }
+
+    /** With other people the line also says which colour is the player's: the board may still be empty. */
+    private get yourTurn(): string {
+        const { yourTurn, yourTurnAs, sides } = this.config.texts;
+        return this.onlineTable ? yourTurnAs.replace('{side}', sides[this.logic.side]) : yourTurn;
     }
 
     private showState(): void {
@@ -94,6 +113,6 @@ export class GomokuGame extends PuzzleGame<GomokuConfig, GomokuCommands, GomokuO
         p.board.commands.emit('setLine', ctx.line);
         p.board.commands.emit('setInteractive', phase === 'playerTurn');
         p.moves.commands.emit('setText', `${t.moves} ${ctx.moves}`);
-        p.status.commands.emit('setText', phase === 'playerTurn' ? t.yourTurn : phase === 'botTurn' ? t.botTurn : '');
+        p.status.commands.emit('setText', phase === 'playerTurn' ? this.yourTurn : phase === 'botTurn' ? t.botTurn : '');
     }
 }

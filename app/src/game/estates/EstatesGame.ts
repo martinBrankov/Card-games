@@ -1,5 +1,6 @@
 import type { Modal, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
+import { fromSide } from '../base/sides';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
 import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { EstatesFactory, type EstatesComponents } from './EstatesFactory';
@@ -32,6 +33,8 @@ const die = () => 1 + Math.floor(Math.random() * 6);
 export class EstatesGame extends PuzzleGame<EstatesConfig, EstatesCommands, EstatesOutput> {
     private readonly factory: EstatesFactory;
     private logic!: EstatesLogic;
+    /** The colours as against the computer. */
+    private look!: EstatesComponents['board']['settings']['assets'];
     private rolling = false;
     /** The space shown in the info line. */
     private shown: number | null = null;
@@ -84,10 +87,16 @@ export class EstatesGame extends PuzzleGame<EstatesConfig, EstatesCommands, Esta
         return side === 'player' ? this.config.texts.youWho : this.config.texts.botWho;
     }
 
+    protected override takeSide(side: number): void {
+        const { owners, tokens, tokenImages } = this.look;
+        this.p.board.configure({ assets: { owners: fromSide(owners, side), tokens: fromSide(tokens, side), tokenImages: fromSide(tokenImages, side) } });
+    }
+
     protected wire(): void {
         const p = this.p;
         const t = this.config.texts;
         this.logic = this.factory.createLogic();
+        this.look = p.board.settings.assets;
         this.listen(p.dice.output.on('landed'), () => {
             this.rolling = false;
             this.showState();

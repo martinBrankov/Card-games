@@ -10,7 +10,9 @@ export interface XiangqiConfig extends PuzzleConfig {
         you: string;
         bot: string;
         moves: string;
-        yourTurn: string;
+        /** {side}: one of `sides`, the player's against the computer first. */
+        yourTurnAs: string;
+        sides: [string, string];
         chosen: string;
         check: string;
         botTurn: string;
@@ -32,7 +34,7 @@ export const DEFAULT_XIANGQI_CONFIG: XiangqiConfig = {
         menu: { title: 'Китайски шах', newGame: 'Нова игра', rules: 'Правила', back: 'Назад' },
         levels: { easy: 'Лесно', medium: 'Средно', hard: 'Трудно' },
         rules: [
-            'Ти си с червените и започваш. Фигурите стоят на пресечните точки. Печели който остави другия без ход (мат – или без нито един ход).',
+            'Червените започват; срещу компютъра това си ти. Фигурите стоят на пресечните точки. Печели който остави другия без ход (мат – или без нито един ход).',
             '帥 генерал: една точка право, само в двореца (квадрата с диагоналите). Двата генерала не могат да се гледат по една линия без фигура между тях.',
             '仕 съветник: една точка по диагонал в двореца. 相 слон: две точки по диагонал, не минава реката и не прескача.',
             '傌 кон: една точка право и една по диагонал навън; не може, ако точката до него е заета.',
@@ -44,7 +46,8 @@ export const DEFAULT_XIANGQI_CONFIG: XiangqiConfig = {
         you: 'ТИ',
         bot: 'ГЕОРГИ',
         moves: 'ХОД',
-        yourTurn: 'Твой ход – червените',
+        yourTurnAs: 'Твой ход – {side}',
+        sides: ['червените', 'черните'],
         chosen: 'Докосни зелена точка',
         check: 'Шах! Пази генерала',
         botTurn: 'Георги мисли…',

@@ -1,5 +1,6 @@
 import type { Modal, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
+import { fromSide } from '../base/sides';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
 import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { TicTacToeFactory, type TicTacToeComponents } from './TicTacToeFactory';
@@ -26,6 +27,8 @@ type Emitted<T extends TicTacToeEmitted['type']> = Extract<TicTacToeEmitted, { t
 export class TicTacToeGame extends PuzzleGame<TicTacToeConfig, TicTacToeCommands, TicTacToeOutput> {
     private readonly factory: TicTacToeFactory;
     private logic!: TicTacToeLogic;
+    /** The pictures of the player's and the opponent's, as against the computer. */
+    private stoneImages: (string | null)[] = [];
 
     constructor(settings: Settings<TicTacToeConfig> | undefined, host: GameHost) {
         super('TicTacToe', DEFAULT_TIC_TAC_TOE_CONFIG, settings, host);
@@ -65,10 +68,17 @@ export class TicTacToeGame extends PuzzleGame<TicTacToeConfig, TicTacToeCommands
         return s ? (['playerTurn', 'botTurn', 'over'] as const).find((p) => s.hasTag(p)) ?? null : null;
     }
 
+    protected override takeSide(side: number): void {
+        const [black, white] = fromSide(this.stoneImages, side);
+        this.p.board.configure({ assets: { blackImage: black, whiteImage: white } });
+    }
+
     protected wire(): void {
         const p = this.p;
         const t = this.config.texts;
         this.logic = this.factory.createLogic();
+        const { blackImage, whiteImage } = p.board.settings.assets;
+        this.stoneImages = [blackImage, whiteImage];
         this.listen(p.board.output.on('tap'), (cell) => this.logic.send({ type: 'PLAY', cell }));
         this.listen(p.tools.output.on('action'), () => this.newGame(this.level));
         const on = <T extends TicTacToeEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
@@ -79,6 +89,12 @@ export class TicTacToeGame extends PuzzleGame<TicTacToeConfig, TicTacToeCommands
             this.notify('over', { result: e.result });
         });
         this.listen(this.logic.state$, () => this.showState());
+    }
+
+    /** The line also says which mark is the player's. */
+    private get yourTurn(): string {
+        const { yourTurnAs, sides } = this.config.texts;
+        return yourTurnAs.replace('{side}', sides[this.logic.side]);
     }
 
     private showState(): void {
@@ -95,6 +111,6 @@ export class TicTacToeGame extends PuzzleGame<TicTacToeConfig, TicTacToeCommands
         p.score.commands.emit('setText', `${t.you} ${ctx.score.won} : ${ctx.score.lost} ${t.bot}`);
         p.draws.commands.emit('setText', `${t.draws} ${ctx.score.draw}`);
         const empty = ctx.board.every((m) => m === 0);
-        p.status.commands.emit('setText', phase === 'playerTurn' ? t.yourTurn : phase === 'botTurn' ? (empty ? t.botFirst : t.botTurn) : '');
+        p.status.commands.emit('setText', phase === 'playerTurn' ? this.yourTurn : phase === 'botTurn' ? (empty ? t.botFirst : t.botTurn) : '');
     }
 }

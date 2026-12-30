@@ -39,7 +39,8 @@ export const SOURCES = {
 
 /** Imports of the library sources that are replaced by small shims (see shims/). */
 export const SHIMMED = {
-    earcut: join(SHIMS, 'earcut.js'),
+    // the real one when it is there: the shim knows no holes (`Graphics.cut()` comes out solid)
+    earcut: tool('earcut/src/earcut.js') ?? tool('three/src/extras/lib/earcut.js') ?? join(SHIMS, 'earcut.js'),
     'tiny-lru': join(SHIMS, 'tiny-lru.js'),
     ismobilejs: join(SHIMS, 'ismobilejs.js'),
     'parse-svg-path': tool('parse-svg-path/dist/index.cjs') ?? join(SHIMS, 'empty.js'),

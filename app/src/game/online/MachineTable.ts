@@ -145,6 +145,8 @@ export class MachineTable implements TableCore {
     /** The seat on whose side the machine stands. */
     private frame = 0;
     private starter = 0;
+    /** The seat that has the player's colour of the game against the computer; the others follow in playing order. */
+    private home = 0;
     private readonly timers = new Set<Handle>();
     private turnTimer?: Handle;
     private voteTimer?: Handle;
@@ -174,7 +176,7 @@ export class MachineTable implements TableCore {
     }
 
     private begin(): void {
-        this.frame = this.starter;
+        this.frame = this.home = this.starter;
         this.watchers.clear();
         this.masks = Array.from({ length: this.rules.seats }, () => new Mask(this.rules.hide ?? { seen: () => [] }, this.host.random));
         const [snapshot, actions] = initialTransition(this.machine, { random: this.host.random, ...(typeof this.rules.input === 'function' ? this.rules.input(this.host.random, this.host.variant) : this.rules.input) } as never);
@@ -242,6 +244,10 @@ export class MachineTable implements TableCore {
     private put({ context, events, state }: { context: any; events: any[]; state?: string }): void {
         const snapshot = this.resolve(state === undefined ? this.snapshot.value : state, context);
         this.commit(snapshot, events.map((event) => ({ type: 'xstate.emit', params: { event } })), true);
+    }
+
+    private sideOf(seat: number): number {
+        return (seat - this.home + this.rules.seats) % this.rules.seats;
     }
 
     private rival(seat: number): boolean {
@@ -319,7 +325,10 @@ export class MachineTable implements TableCore {
             this.starter = (this.starter + 1) % this.rules.seats;
             if (event.type === START_AGAIN || this.rules.fresh) return this.begin();
             if (this.rules.renew) this.snapshot = this.resolve(this.snapshot.value, this.rules.renew(this.snapshot.context));
-            if (this.rules.starter !== 'keep') this.moveFrame(this.starter, false);
+            if (this.rules.starter !== 'keep') {
+                this.moveFrame(this.starter, false);
+                this.home = this.starter; // the colours go round with the first move
+            }
         }
         if (this.can(this.snapshot, event)) this.step(event);
     }
@@ -612,6 +621,7 @@ export class MachineTable implements TableCore {
         const message: TableView = {
             ...view,
             turn: actor === null ? null : (actor - seat + this.rules.seats) % this.rules.seats,
+            side: this.sideOf(seat),
             clock,
             waiting: ready || undefined,
             whole,
@@ -663,6 +673,7 @@ export class MachineTable implements TableCore {
             ...view,
             waiting: undefined,
             turn: actor === null || this.solo ? null : (actor - seat + seats) % seats,
+            side: this.sideOf(seat),
             clock: this.turnLeft() ?? undefined,
         };
     }

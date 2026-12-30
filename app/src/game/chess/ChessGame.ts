@@ -179,6 +179,7 @@ export class ChessGame extends Game<ChessConfig, ChessCommands, ChessOutput> {
         const board = this.parts.board;
         if (board.settings.whiteBottom === whiteBottom) return;
         board.configure({ whiteBottom, assets: { board: this.factory.boardPicture(whiteBottom) } });
+        this.parts.turn.configure({ assets: { icon: this.factory.pieceAssets[whiteBottom ? 'wN' : 'bN'] } });
     }
 
     private parts!: ChessComponents;

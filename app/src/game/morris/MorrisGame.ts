@@ -3,7 +3,7 @@ import { type Modal, type Settings } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
 import { boardRoomAspect, fitBoardColumn, fitFrame, isWide, placeInTopRow, type Placeable } from '../base/FrameLayout';
-import { HAND_FIELD, MorrisFactory, type MorrisComponents } from './MorrisFactory';
+import { HAND_FIELD, MorrisFactory, boardFields, type MorrisComponents } from './MorrisFactory';
 import type { MorrisLogic } from './MorrisLogic';
 import { DEFAULT_MORRIS_CONFIG, type MorrisConfig } from './config';
 import { movablePoints, removablePoints, targetsOf } from './moves';
@@ -157,8 +157,8 @@ export class MorrisGame extends Game<MorrisConfig, MorrisCommands, MorrisOutput>
 
     private bindAnnouncements(): void {
         const on = <T extends MorrisEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
-        this.listen(this.logic.resumed$, (ctx) => this.onResumed(ctx.position));
-        on('started', () => this.onStarted());
+        this.listen(this.logic.resumed$, (ctx) => this.onResumed(ctx.position, ctx.rules.playerColor));
+        on('started', (e) => this.onStarted(e.playerColor));
         on('moved', (e) => this.onMoved(e));
         on('removed', (e) => this.onRemoved(e));
         on('drawDeclined', () => this.flash({ title: this.config.texts.drawDeclined }));
@@ -166,8 +166,8 @@ export class MorrisGame extends Game<MorrisConfig, MorrisCommands, MorrisOutput>
     }
 
     /** The page opened in the middle of a game: the board as it is. */
-    private onResumed({ board, hand }: Position): void {
-        this.onStarted();
+    private onResumed({ board, hand }: Position, me: Color): void {
+        this.onStarted(me);
         this.ids.clear();
         const pieces: { id: string; kind: Color; field: number }[] = [];
         for (const color of ['w', 'b'] as const) {
@@ -185,7 +185,10 @@ export class MorrisGame extends Game<MorrisConfig, MorrisCommands, MorrisOutput>
         this.parts.board.commands.emit('setPieces', pieces);
     }
 
-    private onStarted(): void {
+    private onStarted(me: Color): void {
+        // the pieces still in the player's hand lie under the board, whatever their colour
+        this.parts.board.configure({ fields: boardFields(me) });
+        this.parts.turn.configure({ assets: { icon: this.factory.pieceAssets[me] } });
         this.cancelDelays();
         this.hideBanner();
         this.selected = null;

@@ -126,7 +126,8 @@ export class XiangqiGame extends PuzzleGame<XiangqiConfig, XiangqiCommands, Xian
         const t = this.config.texts;
         return board.flatMap((piece, at) => {
             if (!piece) return [];
-            const side = piece > 0 ? 'red' : 'black';
+            // whoever has the other side sees the board from their end, with their own black pieces
+            const side = piece > 0 === (this.logic.side === 0) ? 'red' : 'black';
             const type = Math.abs(piece);
             return [{ id: this.ids[at] ?? `x${at}`, at, side: side === 'red' ? 1 : 2, label: t.pieces[side][type] ?? '?', image: this.factory.pieceImage(side, type) } as PointPiece];
         });
@@ -136,8 +137,13 @@ export class XiangqiGame extends PuzzleGame<XiangqiConfig, XiangqiCommands, Xian
         const ctx = this.logic.snapshot?.context;
         const t = this.config.texts;
         const phase = this.phase();
-        const text = phase === 'playerTurn' ? (this.selected !== null ? t.chosen : ctx?.check ? t.check : t.yourTurn) : phase === 'botTurn' ? t.botTurn : '';
+        const text = phase === 'playerTurn' ? (this.selected !== null ? t.chosen : ctx?.check ? t.check : this.yourTurn) : phase === 'botTurn' ? t.botTurn : '';
         this.p.status.commands.emit('setText', text);
+    }
+
+    private get yourTurn(): string {
+        const { yourTurnAs, sides } = this.config.texts;
+        return yourTurnAs.replace('{side}', sides[this.logic.side]);
     }
 
     private showState(): void {

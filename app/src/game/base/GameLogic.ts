@@ -1,4 +1,4 @@
-import { ReplaySubject, Subject, type Subscription, filter, type Observable } from 'rxjs';
+import { BehaviorSubject, ReplaySubject, Subject, type Subscription, distinctUntilChanged, filter, type Observable } from 'rxjs';
 import type { GameTable } from './GameTable';
 import { createActor, initialTransition, transition, type AnyActorRef, type AnyMachineSnapshot, type AnyStateMachine, type EmittedFrom, type EventFromLogic, type InputFrom, type SnapshotFrom } from 'xstate';
 
@@ -28,6 +28,7 @@ export abstract class GameLogic<TMachine extends AnyStateMachine> {
     private playing: Subscription | null = null;
     private readonly snapshots = new ReplaySubject<SnapshotFrom<TMachine>>(1);
     private readonly emitted = new Subject<EmittedFrom<TMachine>>();
+    private readonly sides = new BehaviorSubject(0);
     private readonly resumes = new Subject<SnapshotFrom<TMachine>['context']>();
 
     /** The machine itself: the server runs it for a table of people (`game/online`). */
@@ -37,6 +38,16 @@ export abstract class GameLogic<TMachine extends AnyStateMachine> {
 
     /** The current snapshot on subscribe, then every change. */
     readonly state$: Observable<SnapshotFrom<TMachine>> = this.snapshots.asObservable();
+
+    /**
+     * The side of the player at a table of the server (`TableView.side`): 0 = as against the computer. It comes before
+     * the change it belongs to.
+     */
+    readonly side$: Observable<number> = this.sides.pipe(distinctUntilChanged());
+
+    get side(): number {
+        return this.sides.value;
+    }
 
     /**
      * The page opened anew in the middle of a game at a table: its data. A game that shows what the machine announces
@@ -73,8 +84,9 @@ export abstract class GameLogic<TMachine extends AnyStateMachine> {
         // the functions of the data (a shuffle, a random number) do not travel: the guards get the local ones
         const [first] = initialTransition(this.machine as AnyStateMachine, input as never);
         const functions = Object.fromEntries(Object.entries((first as AnyMachineSnapshot).context as object).filter(([, v]) => typeof v === 'function'));
-        this.playing = table.views$.subscribe(({ state, context, events, whole }) => {
+        this.playing = table.views$.subscribe(({ state, context, events, whole, side }) => {
             this.seen = (this.machine as AnyStateMachine).resolveState({ value: state, context: { ...functions, ...(this.keep ? (this.keep(this.seen?.context ?? null, context as never) as object) : context) } } as never) as AnyMachineSnapshot;
+            if (side !== undefined) this.sides.next(side);
             if (whole) this.resumes.next(this.seen.context as SnapshotFrom<TMachine>['context']);
             for (const event of events) this.emitted.next(event as EmittedFrom<TMachine>);
             this.snapshots.next(this.seen as SnapshotFrom<TMachine>);
@@ -119,5 +131,6 @@ export abstract class GameLogic<TMachine extends AnyStateMachine> {
         this.snapshots.complete();
         this.emitted.complete();
         this.resumes.complete();
+        this.sides.complete();
     }
 }

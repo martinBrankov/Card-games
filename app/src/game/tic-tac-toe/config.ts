@@ -7,7 +7,9 @@ export interface TicTacToeConfig extends PuzzleConfig {
         you: string;
         bot: string;
         draws: string;
-        yourTurn: string;
+        /** {side}: one of `sides`, the player's against the computer first. */
+        yourTurnAs: string;
+        sides: [string, string];
         botTurn: string;
         botFirst: string;
         won: string;
@@ -26,14 +28,15 @@ export const DEFAULT_TIC_TAC_TOE_CONFIG: TicTacToeConfig = {
         menu: { title: 'Морски шах', newGame: 'Нова игра', rules: 'Правила', back: 'Назад' },
         levels: { easy: 'Лесно', medium: 'Средно', hard: 'Трудно' },
         rules: [
-            'Ти си с хикс (X), Мира – с кръгче (O). Слагате по един знак на свободно квадратче.',
+            'Срещу компютъра ти си с хикс (X), с друг играч всеки има свой знак. Слагате по един знак на свободно квадратче.',
             'Печели първият с три свои знака в ред, колона или по диагонал. Пълна дъска без тройка е равенство.',
             'Редувате се кой започва. На „Трудно“ Мира не греши – там равенството е добър резултат.',
         ].join('\n'),
         you: 'ТИ',
         bot: 'МИРА',
         draws: 'РАВНИ',
-        yourTurn: 'Твой ход – сложи X',
+        yourTurnAs: 'Твой ход – сложи {side}',
+        sides: ['X', 'O'],
         botTurn: 'Мира мисли…',
         botFirst: 'Сега започва Мира',
         won: 'Три в редица – победа!',
