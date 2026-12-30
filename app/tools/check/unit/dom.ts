@@ -48,9 +48,17 @@ export class FakeElement extends EventTarget {
     height = 150;
     value = '';
     private context: unknown = null;
-    readonly classList = { add() {}, remove() {}, toggle: () => false, contains: () => false };
+    readonly classList = {
+        add: (...names: string[]) => void (this.className = [...new Set([...this.classes(), ...names])].join(' ')),
+        remove: (...names: string[]) => void (this.className = this.classes().filter((name) => !names.includes(name)).join(' ')),
+        toggle: (name: string, on = !this.classes().includes(name)) => (this.classList[on ? 'add' : 'remove'](name), on),
+        contains: (name: string) => this.classes().includes(name),
+    };
     constructor(readonly tagName = 'DIV') {
         super();
+    }
+    private classes(): string[] {
+        return this.className.split(/\s+/).filter(Boolean);
     }
     getContext(kind: string): unknown {
         return kind === '2d' ? (this.context ??= context2d(this)) : null;
@@ -89,11 +97,17 @@ export class FakeElement extends EventTarget {
     hasAttribute(name: string): boolean {
         return name in this.attributes;
     }
-    querySelector(): FakeElement | null {
-        return null;
+    querySelector(selector = ''): FakeElement | null {
+        return this.querySelectorAll(selector)[0] ?? null;
     }
-    querySelectorAll(): FakeElement[] {
-        return [];
+    /** Knows only `tag` and `.class`; nothing is found for the rest. */
+    querySelectorAll(selector = ''): FakeElement[] {
+        const matches = (node: FakeElement) => (selector.startsWith('.') ? node.classes().includes(selector.slice(1)) : node.tagName === selector.toUpperCase());
+        return this.children.filter((child) => child instanceof FakeElement).flatMap((child) => [...(matches(child) ? [child] : []), ...child.querySelectorAll(selector)]);
+    }
+    showModal(): void {}
+    close(): void {
+        this.dispatchEvent(new Event('close'));
     }
     getBoundingClientRect(): object {
         return { x: 0, y: 0, left: 0, top: 0, right: this.width, bottom: this.height, width: this.width, height: this.height };

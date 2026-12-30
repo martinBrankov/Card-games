@@ -15,7 +15,7 @@ import { sleep, until } from './app';
 
 /** „Твой ход 24 сек.“, or null while no clock is on the page. */
 function shown(): string | null {
-    const node = page.document.body.children.filter((c: FakeElement) => c.className === 'turn-clock').at(-1);
+    const node = page.document.body.children.filter((c: FakeElement) => c.classList.contains('turn-clock')).at(-1);
     return node ? node.children[0].children.map((c: FakeElement) => c.textContent).join(' ') : null;
 }
 
