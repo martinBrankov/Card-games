@@ -12,8 +12,19 @@ const GAMES = Object.keys(engines);
 /** The common tables (app/src/game/online): their messages are not signed one by one, and a moving game sends many. */
 const tables = TABLE_GAMES.includes(GAMES[0]);
 const LIMIT = !tables ? { messages: 40, pending: 16 } : processOf(GAMES[0]) === 'arcade' ? { messages: 700, pending: 80 } : { messages: 150, pending: 30 };
-/** At the tables a session is asked about at most this often, ms; the other games ask with every message. */
-const TRUST_MS = tables ? 2000 : 0;
+/** A session is asked about this often, ms: so long may a stopped game or operator go on for whoever plays already. */
+const CHECK_MS = Number(process.env.SESSION_CHECK_MS || 30000);
+/** With money at stake: this often and before every message. */
+const WALLET_CHECK_MS = 3000;
+/** A check without an answer (slow, down) is no refusal: the player stays this long after the last good one, ms. */
+const GRACE_MS = 120000;
+/** Writes that the checks get no answer, at most every 10 s: with many players each would say it. */
+let complained = 0;
+function complain(error) {
+    if (Date.now() - complained < 10000) return;
+    complained = Date.now();
+    console.error('session check without an answer, the players stay:', error.status || error.message);
+}
 /** The bots of a pool's tables: asked again this often, ms. */
 const BOTS_MS = 10000;
 if (tables) {
@@ -194,7 +205,8 @@ function attach(ws, identity, token, { game, pools, rated }) {
     let closed = false,
         queue = Promise.resolve(),
         pending = 0,
-        trusted = Date.now();
+        trusted = Date.now(),
+        checking = null;
     let windowStart = Date.now(),
         messages = 0;
     const wallet =
@@ -225,17 +237,28 @@ function attach(ws, identity, token, { game, pools, rated }) {
         else session.close();
         ws.close(1008, 'Session closed');
     }
+    /** Asks whether the session still holds, one question at a time. Rejects when it is refused, or in doubt for too long. */
+    function check() {
+        return (checking ??= auth('inspect', token, game)
+            .then(
+                () => (trusted = Date.now()),
+                (error) => {
+                    const now = Date.now();
+                    // with money at stake every doubt ends the session
+                    if (wallet || error.status < 500 || now - trusted > GRACE_MS || now >= identity.expires) throw error;
+                    complain(error);
+                },
+            )
+            .finally(() => (checking = null)));
+    }
     function enqueue(text) {
         if (closed) return;
         if (++pending > LIMIT.pending) return stop();
         queue = queue
             .then(async () => {
                 if (closed) return;
-                if (!text || Date.now() - trusted >= TRUST_MS) {
-                    await auth('inspect', token, game);
-                    trusted = Date.now();
-                }
-                if (closed || !text) return;
+                if (wallet) await check();
+                if (closed) return;
                 const { type, payload, id } = JSON.parse(text);
                 requireThat(typeof type === 'string' && type.length <= 40);
                 requireThat(id === undefined || (typeof id === 'string' && id.length <= 40));
@@ -260,7 +283,7 @@ function attach(ws, identity, token, { game, pools, rated }) {
             .catch(stop)
             .finally(() => pending--);
     }
-    const timer = setInterval(() => enqueue(null), 3000);
+    const timer = setInterval(() => check().catch(stop), wallet ? WALLET_CHECK_MS : CHECK_MS);
     ws.onMessage((text) => {
         if (Date.now() - windowStart >= 10000) {
             messages = 0;

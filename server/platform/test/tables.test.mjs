@@ -6,7 +6,9 @@ import { bundle, fake, freePort, key, service, sleep, until } from './service.mj
 /** Starts the process of these games. `bots`: what the operators allow. */
 async function tables(t, name, games, bots) {
     const people = new Map();
+    let trouble = null;
     const auth = await fake(t, (path, { token, game }) => {
+        if (trouble) return trouble();
         const [player, only, options] = people.get(token) ?? [];
         if (!player || only !== game) return { status: 403 };
         return { token, operator: 'gamuko', player, pool: 'p', name: player, ...options };
@@ -22,7 +24,7 @@ async function tables(t, name, games, bots) {
     const port = await freePort();
     await service(t, bundle(t, name, games), port, {
         GAME_PORT: port, AUTH_PORT: auth.port, POLICY_PORT: policy.port, BOT_PORT: seats.port,
-        SERVICE_KEY: key('s'), BOT_KEY: key('b'), PERSONA_SEARCH_MS: '0-1', CLIENT_URL: 'http://127.0.0.1:5173/', PUBLIC_URL: '',
+        SERVICE_KEY: key('s'), BOT_KEY: key('b'), PERSONA_SEARCH_MS: '0-1', SESSION_CHECK_MS: 500, CLIENT_URL: 'http://127.0.0.1:5173/', PUBLIC_URL: '',
     });
     /** Redeems a ticket and opens the socket of a player; `frames`: what came. */
     const sit = async (player, game, target = game, { accepts = true, ...options } = {}) => {
@@ -69,6 +71,8 @@ async function tables(t, name, games, bots) {
         if (first && state === 'open') socket.send(typeof first === 'string' ? first : JSON.stringify(first));
         return { frames, state: () => state, last: (type) => frames.filter((f) => f.type === type).at(-1)?.payload, send: (text) => socket.send(text), close: () => socket.close() };
     };
+    /** From now on the service of the sessions answers with `answer()`; null: as it should. */
+    sit.trouble = (answer) => (trouble = answer);
     /** What the bots' service was told, by path. */
     sit.told = (path) => seats.asked.filter((a) => a.path === path).map((a) => a.body);
     return sit;
@@ -285,4 +289,21 @@ test('whoever opens a link watches the game without a session and can say nothin
     // one address cannot take every place
     const many = await Promise.all(Array.from({ length: 41 }, () => sit.watch('tic-tac-toe', null, '2.2.2.2')));
     assert.equal(many.filter((v) => v.state() === 'open').length, 40);
+});
+
+test('a slow or broken check of the session drops nobody, a refusal does', async (t) => {
+    const sit = await tables(t, 'tables', ['tic-tac-toe'], { enabled: false, delay: 10 });
+    const [ann, bob] = [await sit('ann', 'tic-tac-toe'), await sit('bob', 'tic-tac-toe')];
+    // no answer at all: a check gives up after 2 s
+    sit.trouble(() => new Promise(() => {}));
+    await sleep(3500);
+    assert.deepEqual([ann.state(), bob.state()], ['open', 'open'], 'no answer in time');
+    sit.trouble(() => ({ status: 503 }));
+    await sleep(1200);
+    for (const player of [ann, bob]) player.send('table:join');
+    await until(() => ann.last('table:view') && bob.last('table:view'));
+    assert.ok(ann.last('table:view') && bob.last('table:view'), 'they play on meanwhile');
+    sit.trouble(() => ({ status: 403 }));
+    await until(() => ann.state() === 'closed' && bob.state() === 'closed');
+    assert.deepEqual([ann.state(), bob.state()], ['closed', 'closed'], 'a session that was refused ends');
 });

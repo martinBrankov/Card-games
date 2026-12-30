@@ -564,7 +564,7 @@ if __name__ == '__main__':
         httpd = ThreadingHTTPServer(('127.0.0.1', base+4), handler)
         threading.Thread(target=httpd.serve_forever, daemon=True).start()
     with tempfile.TemporaryDirectory() as temp:
-        env = dict(os.environ, POLICY_DB=str(Path(temp) / 'test.db'), SITE_SQLITE=str(Path(temp) / 'site.sqlite'), ADMIN_KEY=admin,
+        env = dict(os.environ, SESSION_CHECK_MS='3000', POLICY_DB=str(Path(temp) / 'test.db'), SITE_SQLITE=str(Path(temp) / 'site.sqlite'), ADMIN_KEY=admin,
                    POLICY_PORT=str(base), AUTH_PORT=str(base+1), OPERATOR_KEYS=json.dumps(keys),
                    SERVICE_KEY=secrets.token_hex(32), CLIENT_URL=host, GAMES='associations,flight,chess,belot')
         schema='test_'+secrets.token_hex(8)
