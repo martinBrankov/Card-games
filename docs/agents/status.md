@@ -101,7 +101,7 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 - Multiplayer confirmation and table questions use the shared gear dialog. Browser coverage in lobby/test_social.py checks the four-player roster, stable actions and closing on start.
 - 2026-12-30 · No empty table before an online game (Martin, screenshot): `play.ts` called `revealGame()` for every `?server=` page before the game was loaded. The loader now stays until the first scene is ready; `TablePanel` dialogs lie over it, „Гледаш на живо“ is hidden until then. `watch.py` (also `--share`) fails when a page is seen without its loader before the game runs.
-
+- 2026-12-30 · **One start window** (Martin): `chooseMode` (`app/src/onlinePlay.ts`) shows „Намери играч“, „Създай маса“ and „Игра с бот(ове)“ together, for every online game; the step „Мултиплеър“ with „Назад“ is gone. A guest sees „Влез, за да играеш с приятели“ in place of „Създай маса“ (a table needs an account). Test: `lobby/test_social.py`.
 - Lobby house ads follow the game column. The mobile close glyph sits inside the banner with a 44px touch target. Google sizes are unchanged. Width checks in `lobby/test_ads.py house`.
 
 - Category header symbols — `app/src/core/belotEmerald/categoryMark.ts` uses the existing gold gradient. Lobby defaults in `lobby/data/lobby.json`, older Gamuko placements upgraded by `currentCategories` in `shared/siteRules.ts` (categoryRevision 1). Keep palette and pause behavior independent of categorisation.

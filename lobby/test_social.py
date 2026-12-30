@@ -137,7 +137,8 @@ def check_no_answer(open_site):
     assert not site.page.evaluate('() => globalThis.started'), 'no game out of nowhere'
     site.answers['sync'] = state()
     site.button('Опитай пак').click()
-    expect(site.button('Мултиплеър')).to_be_visible()
+    for choice in ('Намери играч', 'Създай маса', 'Игра с бот'):  # all in one window, no step in between
+        expect(site.button(choice)).to_be_visible()
 
     site = open_site()
     site.answers['sync'] = state(available=False)
@@ -150,9 +151,8 @@ def check_visitor(open_site):
     site = open_site()
     site.answers.update(check={'available': True}, play=429)
     site.page.evaluate("() => { social.beforePlay('chess', 'Шах', 2, true, () => { globalThis.signIn = true; }); }")
-    site.button('Мултиплеър').click()
     expect(site.button('Създай маса')).to_have_count(0)
-    site.button('Автоматично търсене').click()
+    site.button('Намери играч').click()
     expect(site.page.get_by_text('Твърде много опити')).to_be_visible()
     check, play = site.asked
     assert (check['action'], play['action'], play['game']) == ('check', 'play', 'chess'), site.asked
@@ -182,7 +182,6 @@ def check_link(open_site):
     code = '12345678-1234-4321-8123-123456789abc'
     site.answers.update(sync=state(), create={'room': 'room-1', 'code': code}, room={'members': [], 'here': 1, 'manual': True, 'bots': 0})
     site.page.evaluate("() => { void social.chooseMode('curling', 'Кърлинг'); }")
-    site.button('Мултиплеър').click()
     site.button('Създай маса').click()
     field = site.page.get_by_label('Линк за покана')
     expect(field).to_have_value(site.url + 'play.html?game=curling#join=' + code)

@@ -25,18 +25,14 @@ export async function chooseMode(game: string, name: string, seats = 2, variant?
     const { dialog, content, button } = setupPopup(name);
     dialog.oncancel = e => e.preventDefault();
     return new Promise(resolve => {
-        const modes = () => content.replaceChildren(
-            button('Мултиплеър',()=>content.replaceChildren(
-                button('Автоматично търсене',()=>enter(game,variant,undefined,!!signIn),true),
-                signIn ? button('Влез, за да играеш с приятели',signIn) : button('Създай маса',async ()=>{
-                    const { sharePanel } = await import('./core/roomShare');
-                    await privateTable(game,name,seats,variant,sharePanel);
-                }),
-                button('Назад',modes),
-            ),true),
+        content.append(
+            button('Намери играч',()=>enter(game,variant,undefined,!!signIn),true),
+            signIn ? button('Влез, за да играеш с приятели',signIn) : button('Създай маса',async ()=>{
+                const { sharePanel } = await import('./core/roomShare');
+                await privateTable(game,name,seats,variant,sharePanel);
+            }),
             button(seats > 2 ? 'Игра с ботове' : 'Игра с бот',()=>{ dialog.close(); resolve(); }),
         );
-        modes();
     });
 }
 
