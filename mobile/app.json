@@ -1,0 +1,5 @@
+{
+    "id": "com.gamuko.pilot",
+    "name": "Gamuko",
+    "games": ["belot", "chess", "dragon-rider"]
+}

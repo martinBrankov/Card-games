@@ -1,0 +1,127 @@
+/**
+ * The built app on an Android device or emulator (one connected with adb), without internet: it installs, opens the
+ * lobby, starts every game of app.json, „Back“ goes from a game to the lobby and from the lobby out of the app.
+ *
+ *   node mobile/test/device.mjs <app.apk>      pictures: mobile/.build/shots/device-*.png – look at them
+ *
+ * The page is asked through the WebView's DevTools (a debug build opens them); taps and keys go through adb.
+ */
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const MOBILE = join(dirname(fileURLToPath(import.meta.url)), '..');
+const { id, games } = JSON.parse(readFileSync(join(MOBILE, 'app.json'), 'utf8'));
+const SHOTS = join(MOBILE, '.build/shots');
+const PORT = 9333;
+const problems = [];
+
+const adb = (...args) => execFileSync('adb', args, { maxBuffer: 64e6 });
+const shell = (...args) => adb('shell', ...args).toString().trim();
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const shot = (name) => writeFileSync(join(SHOTS, `device-${name}.png`), adb('exec-out', 'screencap', '-p'));
+
+/** Waits until `ask` gives something truthy; an error of `ask` (the page is changing) counts as not yet. */
+async function until(what, ask, ms = 60000) {
+    const end = Date.now() + ms;
+    let last = '';
+    while (Date.now() < end) {
+        try {
+            const value = await ask();
+            if (value) return value;
+        } catch (error) {
+            last = ` (${error.message})`;
+        }
+        await sleep(500);
+    }
+    throw new Error(`waited ${ms / 1000} s for ${what}${last}`);
+}
+
+let socket = null;
+let calls = 0;
+const waiting = new Map();
+
+async function connect() {
+    const pid = await until('the app', () => shell('pidof', id));
+    await until('the WebView', async () => {
+        adb('forward', `tcp:${PORT}`, `localabstract:webview_devtools_remote_${pid}`);
+        const pages = await (await fetch(`http://127.0.0.1:${PORT}/json/list`)).json();
+        const page = pages.find((p) => p.type === 'page');
+        if (!page) return false;
+        socket = new WebSocket(page.webSocketDebuggerUrl);
+        await new Promise((resolve, reject) => Object.assign(socket, { onopen: resolve, onerror: () => reject(new Error('DevTools refused')) }));
+        return true;
+    });
+    socket.onmessage = ({ data }) => {
+        const message = JSON.parse(data);
+        if (message.id) {
+            waiting.get(message.id)?.(message);
+            waiting.delete(message.id);
+        } else if (message.method === 'Runtime.exceptionThrown') {
+            const { exceptionDetails: e } = message.params;
+            problems.push(`exception: ${e.exception?.description ?? e.text}`);
+        } else if (message.method === 'Log.entryAdded' && message.params.entry.level === 'error') {
+            problems.push(`${message.params.entry.text} ${message.params.entry.url ?? ''}`);
+        }
+    };
+    await send('Runtime.enable');
+    await send('Log.enable');
+}
+
+function send(method, params = {}) {
+    return new Promise((resolve, reject) => {
+        const call = ++calls;
+        const timer = setTimeout(() => reject(new Error(`${method}: no answer`)), 10000);
+        waiting.set(call, (message) => {
+            clearTimeout(timer);
+            if (message.error) reject(new Error(message.error.message));
+            else resolve(message.result);
+        });
+        socket.send(JSON.stringify({ id: call, method, params }));
+    });
+}
+
+const ask = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true })).result.value;
+const inLobby = () => ask("location.pathname === '/lobby/' && document.documentElement.classList.contains('ready')");
+
+async function main() {
+    mkdirSync(SHOTS, { recursive: true });
+    shell('svc', 'wifi', 'disable');
+    shell('svc', 'data', 'disable');
+    adb('install', '-r', process.argv[2]);
+    shell('am', 'start', '-n', `${id}/.MainActivity`);
+    await connect();
+    await until('the lobby', inLobby);
+    await sleep(4000);
+    shot('lobby');
+    const shown = await ask("[...new Set([...document.querySelectorAll('.tile')].map(t => t.dataset.game))].sort().join()");
+    if (shown !== [...games].sort().join()) problems.push(`the lobby shows ${shown}`);
+    for (const game of games) {
+        const start = Date.now();
+        await ask(`document.querySelector('.tile[data-game="${game}"]').click()`);
+        await until(game, () => ask(`location.pathname === '/play.html' && location.search.includes('game=${game}') && document.readyState === 'complete' && !document.body.classList.contains('game-loading')`), 120000);
+        console.log(`${game}: started in ${((Date.now() - start) / 1000).toFixed(1)} s`);
+        await sleep(4000);
+        shot(game);
+        const error = await ask("document.querySelector('.play-error')?.textContent ?? ''");
+        if (error) problems.push(`${game}: ${error}`);
+        shell('input', 'keyevent', 'KEYCODE_BACK');
+        await until(`„Back“ from ${game} to the lobby`, inLobby);
+    }
+    shell('input', 'keyevent', 'KEYCODE_BACK');
+    await until('„Back“ out of the lobby', () => !/topResumedActivity.*com\.gamuko/.test(shell('dumpsys', 'activity', 'activities')), 15000);
+}
+
+try {
+    await main();
+} catch (error) {
+    problems.push(error.message);
+    try {
+        shot('failed');
+        console.log(shell('logcat', '-d', '-t', '200', '*:W'));
+    } catch { /* the device is gone */ }
+}
+for (const problem of problems) console.log(`✗ ${problem}`);
+if (!problems.length) console.log(`✓ the app on Android, without internet: the lobby, ${games.join(', ')}, „Back“`);
+process.exit(problems.length ? 1 : 0);
