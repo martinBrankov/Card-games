@@ -10,6 +10,7 @@
  * = the background of the kind's section), `header-<scene id>` (a scene of the header: `-panorama` + `-front`) or `lobby`
  * (`lobby-logo` = the title, `lobby-spark` / `lobby-divider` = the header's glint and ornament). Other files there (PROMPT.md…) are not published.
  */
+import { createHash } from 'node:crypto';
 import { copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -56,6 +57,26 @@ export function collectBanners(from, to, version, copy = true) {
     return manifest;
 }
 
+/** Pictures of the games themselves: not a section's, the header's or the lobby's own. */
+const GAME_BANNER = /^(?!section-|header-|lobby-).+-(wide|tall|square|panorama|tower)$/;
+
+/**
+ * Game id → { kind → blurred preview (WebP as base64) } from lobby/data/blur.json (`lobby/scripts/blur.py`), for
+ * `__BLURS__`; `stale` = the banners without a preview of the picture as it is now (they show none).
+ */
+export function collectBlurs(from = join(LOBBY, 'banners'), previews = JSON.parse(readFileSync(join(LOBBY, 'data/blur.json'), 'utf8'))) {
+    const blurs = {};
+    const stale = [];
+    for (const name of readdirSync(from).sort()) {
+        const match = BANNER_FILE.exec(name);
+        if (!match || !GAME_BANNER.test(`${match[1]}-${match[2].toLowerCase()}`)) continue;
+        const [hash, data] = previews[name] ?? [];
+        if (hash !== createHash('sha256').update(readFileSync(join(from, name))).digest('hex').slice(0, 12)) stale.push(name);
+        else (blurs[match[1]] ??= {})[match[2].toLowerCase()] = data;
+    }
+    return { blurs, stale };
+}
+
 /** The account store when LOBBY_AUTH is not set: Supabase once shared/supabase.json names a project, else this browser. */
 function defaultAuth() {
     const project = JSON.parse(readFileSync(join(LOBBY, '../shared/supabase.json'), 'utf8'));
@@ -88,7 +109,7 @@ export async function build(out = OUT, { copyBanners = true } = {}) {
         format: 'esm',
         outdir: join(out, 'out'),
         alias: { '@app': join(APP, 'src') },
-        define: { __BANNERS__: JSON.stringify(banners), __LOBBY_VERSION__: JSON.stringify(version) },
+        define: { __BANNERS__: JSON.stringify(banners), __BLURS__: JSON.stringify(collectBlurs().blurs), __LOBBY_VERSION__: JSON.stringify(version) },
         minify: !!process.env.GITHUB_SHA,
         sourcemap: process.env.GITHUB_SHA ? false : 'inline',
         target: 'es2022',

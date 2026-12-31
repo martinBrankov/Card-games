@@ -6,11 +6,16 @@ Small copies of the lobby's pictures for the banners on a phone: lobby/banners/s
 Every `<id>-<wide|tall|square|panorama|tower|logo|front>.webp` of lobby/banners gets a copy at half its width
 and height (a quarter of the pixels: four times faster to decode, a quarter of the memory). The
 section backgrounds (`section-…`) fill the whole screen and keep only their full size. The lobby picks
-the small copy when it is sharp enough for the tile (`smallFits` in src/model/banners.ts).
+the small copy when it is sharp enough for the tile (`pictureUrl` in src/model/banners.ts).
+Then the blurred previews (blur.py → lobby/data/blur.json).
 """
+import sys
 from pathlib import Path
 
 from PIL import Image
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # not there with `python3 -I`
+import blur  # noqa: E402
 
 BANNERS = Path(__file__).resolve().parent.parent / 'banners'
 SMALL = BANNERS / 'small'
@@ -40,6 +45,7 @@ def main() -> None:
     for p in gone:
         p.unlink()
     print(f'small copies: {made} written, {len(gone)} removed, {len(originals)} in all')
+    blur.main()
 
 
 if __name__ == '__main__':

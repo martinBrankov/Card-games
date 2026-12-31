@@ -62,6 +62,14 @@ export function pictureUrl(set: BannerSet | undefined, kind: PictureKind, width:
 /** Game id → its pictures (`__BANNERS__`, written by `lobby/build.mjs` from the files in `lobby/banners/`). */
 export type BannerManifest = Record<string, BannerSet>;
 
+/** Game id → kind → the picture at 16 px (WebP, base64), shown blurred until the real one is there. */
+export type BlurManifest = Record<string, Partial<Record<PictureKind, string>>>;
+
+/** CSS background with the blurred preview of a banner; empty when there is none. */
+export function blurBackground(blur: string | undefined, focus?: string | null): string {
+    return blur ? `url("data:image/webp;base64,${blur}") ${focus || 'center'} / cover no-repeat` : '';
+}
+
 /** The picture for a tile of this width / height (px), or null when the game has none yet. */
 export function pickBanner(set: BannerSet | undefined, aspect: number): { kind: BannerKind; url: string } | null {
     let best: { kind: BannerKind; url: string; cost: number } | null = null;

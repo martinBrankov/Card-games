@@ -13,7 +13,7 @@
  */
 import { attachTilt } from '../fx/tilt';
 import type { Reveal } from '../fx/reveal';
-import { pickBanner, pictureUrl } from '../model/banners';
+import { blurBackground, pickBanner, pictureUrl } from '../model/banners';
 import { nameLines } from '../model/nameLines';
 import { gameUrl, type LobbyGame } from '../model/lobby';
 import { pack, type Packed, type Tile } from '../model/packer';
@@ -110,13 +110,15 @@ export class BentoGrid {
         view.shown = url;
         view.art.replaceChildren();
         view.art.className = url ? 'tile-art' : 'tile-art placeholder';
+        view.art.style.background = blurBackground(url && banner ? __BLURS__[view.game.id]?.[banner.kind] : undefined, view.game.focus);
+        view.element.classList.remove('loaded');
         if (url) {
             const img = h('img', { src: url, alt: '', loading: 'lazy', decoding: 'async', draggable: 'false' });
             if (view.game.focus) {
                 img.style.objectPosition = view.game.focus;
                 img.style.transformOrigin = view.game.focus;
             }
-            img.addEventListener('load', () => view.element.classList.add('loaded'), { once: true });
+            img.addEventListener('load', () => view.shown === url && view.element.classList.add('loaded'), { once: true });
             view.art.append(img);
         }
         else view.art.append(h('span', { class: 'tile-mark', 'aria-hidden': 'true' }, view.game.mark));

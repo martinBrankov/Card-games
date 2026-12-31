@@ -80,6 +80,11 @@ console.log('✓ lobby typecheck');
 
 // 3. build (with the browser's own profiles unless LOBBY_AUTH says otherwise: the browser tests of lobby/test_*.py use them)
 process.env.LOBBY_AUTH ||= 'local';
-const { build } = await import(pathToFileURL(join(LOBBY, 'build.mjs')).href);
+const { build, collectBlurs } = await import(pathToFileURL(join(LOBBY, 'build.mjs')).href);
+const { stale } = collectBlurs();
+if (stale.length) {
+    console.error(`✗ no blurred preview (or an old one) of: ${stale.join(', ')}\n  run: python3 lobby/scripts/small.py`);
+    process.exit(1);
+}
 const { out, banners } = await build(join(LOBBY, '.site'));
 console.log(`✓ lobby built → ${out} (pictures of ${Object.keys(banners).length} games / kinds / the lobby)`);

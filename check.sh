@@ -27,6 +27,7 @@ node lobby/check.mjs
 "$PY" lobby/test_profile.py
 "$PY" lobby/test_ads.py
 "$PY" lobby/test_info.py
+"$PY" lobby/test_blur.py
 "$PY" lobby/test_remember.py
 "$PY" lobby/test_social.py
 "$PY" backoffice/test.py

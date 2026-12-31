@@ -6,7 +6,7 @@
  * on it pauses it. The whole banner opens the game (with the flourish of `leave.ts`).
  * Every change is told to `onChange` (the header shows the scene of the game's kind).
  */
-import { pickBanner, pictureUrl } from '../model/banners';
+import { blurBackground, pickBanner, pictureUrl } from '../model/banners';
 import { nameParts } from './BentoGrid';
 import { gameUrl, type LobbyGame } from '../model/lobby';
 import { reducedMotion } from '../fx/motion';
@@ -173,13 +173,17 @@ export class Spotlight {
         const art = url
             ? h('img', { class: 'spot-img', src: url, alt: '', decoding: 'async', draggable: 'false', loading: i < 2 ? 'eager' : 'lazy' })
             : h('div', { class: 'spot-img spot-placeholder' }, h('span', { class: 'tile-mark' }, game.mark));
+        if (url) art.addEventListener('load', () => art.classList.add('loaded'), { once: true });
         if (url && game.focus) art.style.objectPosition = game.focus;
         const illustrated = game.badge === '3D';
         const kicker = game.badge && !game.kind.startsWith(game.badge) ? `${game.badge} · ${game.kind}` : game.kind;
+        const frame = h('div', { class: 'spot-art' }, art);
+        // the blurred preview, until the picture fades in over it
+        if (url && banner) frame.style.background = blurBackground(__BLURS__[game.id]?.[banner.kind], game.focus);
         const slide = h(
             'a',
             { class: illustrated ? 'spot-slide spot-cover' : 'spot-slide', href: gameUrl(game.id, this.version), 'data-leave': '', 'data-game': game.id, 'aria-label': `${game.name} – ${game.tagline}` },
-            h('div', { class: 'spot-art' }, art),
+            frame,
             h('div', { class: 'spot-shade' }),
             h(
                 'div',

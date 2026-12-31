@@ -4,7 +4,7 @@
  */
 import { GAMES } from '@app/core/game/catalog';
 import configJson from '../data/lobby.json';
-import { pickBanner, pictureUrl } from '../src/model/banners';
+import { blurBackground, pickBanner, pictureUrl } from '../src/model/banners';
 import { HEADER_TRANSITIONS, headerScenes, sceneForKind } from '../src/model/header';
 import { currentCategories } from '../../shared/siteRules';
 import { buildLobby, gameUrl, spotlightGames, withNewGames, type CatalogGame, type LobbyConfig } from '../src/model/lobby';
@@ -337,6 +337,14 @@ export const TESTS: [string, () => void][] = [
             );
             equal([pickBanner(five, 16 / 10)?.kind, pickBanner(five, 21 / 8)?.kind], ['wide', 'panorama'], 'spotlight: phone, desktop');
             equal(pickBanner(undefined, 1), null, 'no set');
+        },
+    ],
+    [
+        'banners: the blurred preview',
+        () => {
+            equal(blurBackground('AA=='), 'url("data:image/webp;base64,AA==") center / cover no-repeat', 'middle');
+            equal(blurBackground('AA==', '50% 20%').includes('50% 20% / cover'), true, 'cropped like the picture');
+            equal(blurBackground(undefined), '', 'none');
         },
     ],
     [
