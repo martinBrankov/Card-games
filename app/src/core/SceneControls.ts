@@ -107,7 +107,7 @@ export async function mountSceneControls(nav: HTMLElement, view: Container, cont
         const canvas = stage.canvas.getBoundingClientRect();
         if (!canvas.width || !canvas.height) return;
         layer.y = -view.y;
-        const menu = nav.querySelector<HTMLElement>('#game-menu')!.getBoundingClientRect();
+        const menu = nav.querySelector<HTMLElement>(document.body.classList.contains('watching') ? '#back' : '#game-menu')!.getBoundingClientRect();
         // The menu and the sound / fullscreen pair no longer occupy equal widths.
         const mute = nav.querySelector('#mute')?.getBoundingClientRect();
         const inset = Math.max(menu.right - canvas.left, mute?.width ? canvas.right - mute.left : 0);

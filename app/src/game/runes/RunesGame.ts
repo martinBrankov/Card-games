@@ -66,6 +66,7 @@ export class RunesGame extends Game<RunesConfig, RunesCommands, RunesOutput> {
 
     protected build(): void {
         this.parts = this.factory.createComponents();
+        if (this.spectating) this.parts.hand.renderable = false;
         this.logic = this.factory.createLogic();
         this.host.scene.add(...this.sceneOrder());
         this.bindInput();
@@ -142,21 +143,21 @@ export class RunesGame extends Game<RunesConfig, RunesCommands, RunesOutput> {
     /** The page opened in the middle of a game: the table as it is. */
     private onResumed({ hands, discard, drawPile }: Snapshot['context']): void {
         const p = this.parts;
-        p.hand.commands.emit('setCards', hands[HUMAN].map(view));
+        if (!this.spectating) p.hand.commands.emit('setCards', hands[HUMAN].map(view));
         p.discard.commands.emit('setCards', discard.map(view));
         p.drawPile.commands.emit('setCount', drawPile.length);
     }
 
     private onDealt({ hands, top, drawCount }: Extract<RunesEmitted, { type: 'dealt' }>): void {
         const p = this.parts;
-        p.hand.commands.emit('setCards', hands[HUMAN].map(view));
+        if (!this.spectating) p.hand.commands.emit('setCards', hands[HUMAN].map(view));
         p.discard.commands.emit('setCards', [view(top)]);
         p.drawPile.commands.emit('setCount', drawCount);
         this.notify('dealt');
     }
 
     private onPlayed({ seat, card }: Extract<RunesEmitted, { type: 'played' }>): void {
-        if (seat === HUMAN) this.parts.hand.commands.emit('play', card.id);
+        if (seat === HUMAN && !this.spectating) this.parts.hand.commands.emit('play', card.id);
         else {
             const part = this.seatPart(seat);
             const from = part.toGlobal({ x: part.layoutWidth / 2, y: 40 });
@@ -166,7 +167,7 @@ export class RunesGame extends Game<RunesConfig, RunesCommands, RunesOutput> {
     }
 
     private onDrew({ seat, card }: Extract<RunesEmitted, { type: 'drew' }>): void {
-        if (seat === HUMAN) this.parts.hand.commands.emit('add', { card: view(card), from: this.parts.drawPile.toGlobal({ x: 0, y: 0 }), flip: true });
+        if (seat === HUMAN && !this.spectating) this.parts.hand.commands.emit('add', { card: view(card), from: this.parts.drawPile.toGlobal({ x: 0, y: 0 }), flip: true });
         this.notify('drew', { seat });
     }
 
@@ -315,7 +316,8 @@ export class RunesGame extends Game<RunesConfig, RunesCommands, RunesOutput> {
         place(p.discard, 275, 350);
         place(p.banner, FRAME.width / 2, 350);
         place(p.hand, (FRAME.width - p.hand.layoutWidth) / 2, 462);
-        place(p.playerSeat, 10, 603);
+        if (this.spectating) center(p.playerSeat, FRAME.width / 2, 510);
+        else place(p.playerSeat, 10, 603);
         center(p.actions, FRAME.width / 2 + 56, 640);
     }
 
@@ -332,7 +334,8 @@ export class RunesGame extends Game<RunesConfig, RunesCommands, RunesOutput> {
         place(p.discard, mid + 90, 330);
         place(p.banner, mid, 330);
         place(p.hand, mid - p.hand.layoutWidth / 2, 440);
-        place(p.playerSeat, 30, 460);
+        if (this.spectating) center(p.playerSeat, mid, 460);
+        else place(p.playerSeat, 30, 460);
         center(p.actions, mid, 596);
     }
 }

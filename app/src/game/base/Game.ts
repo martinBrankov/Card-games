@@ -95,8 +95,8 @@ export abstract class Game<C extends object, Cmd extends SignalMap = object, Out
         const table = await this.host.joinTable?.();
         if (this.destroyed) return;
         if (table) this.namePlayers(table.names, table.watching);
-        this.build();
         this.onlineTable = table ?? null;
+        this.build();
         if (table) this.sitAt(table);
         const visibleSize$ = this.host.scene.size$.pipe(filter((size) => size.width > 0 && size.height > 0));
         this.listen(visibleSize$, (size) => this.layout(size));
@@ -117,6 +117,10 @@ export abstract class Game<C extends object, Cmd extends SignalMap = object, Out
 
     /** The game is played with other people at a table of the server. */
     protected onlineTable: GameTable | null = null;
+
+    protected get spectating(): boolean {
+        return this.onlineTable?.watching !== undefined;
+    }
 
     /** Play at a table of the server: the logic's machine runs there. A game with other rules than a `GameLogic` overrides this. */
     protected sitAt(table: GameTable): void {

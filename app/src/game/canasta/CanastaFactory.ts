@@ -11,6 +11,7 @@ export interface CanastaComponents {
     menu: ActionBar;
     header: TextPlate;
     georgi: Portrait;
+    hostSeat?: Portrait;
     georgiMelds: MeldRow;
     stock: CardPile;
     pile: CardPile;
@@ -34,7 +35,7 @@ export class CanastaFactory extends GameFactory<CanastaConfig, CanastaComponents
         return new CanastaLogic();
     }
 
-    createComponents(): CanastaComponents {
+    createComponents(spectating = false): CanastaComponents {
         const gold = this.gold;
         const t = this.config.texts;
         const plate = (width: number, height: number, fontScale: number, color: number) => this.create(TextPlate, { width, height, fontScale, color, texts: { text: '' }, assets: { background: null, icon: null } });
@@ -44,6 +45,7 @@ export class CanastaFactory extends GameFactory<CanastaConfig, CanastaComponents
             menu: this.create(ActionBar, { maxWidth: 44, buttonHeight: 44, actions: [{ id: 'MENU', label: '', assets: gold.pictureButton('menuButton') }] }),
             header: plate(300, 24, 0.56, gold.cream),
             georgi: this.create(Portrait, { size: 44, image: gold.avatar('left'), texts: { name: this.config.names.georgi }, labelWidth: 96, labelHeight: 22, bubbleSide: 'bottom', textColor: gold.cream, assets: { label: gold.namePlate(), glow: gold.glow } }),
+            hostSeat: spectating ? this.create(Portrait, { size: 44, image: gold.avatar('player'), texts: { name: this.config.names.you }, labelWidth: 120, labelHeight: 22, textColor: gold.cream, assets: { label: gold.namePlate(), glow: gold.glow } }) : undefined,
             georgiMelds: melds(282),
             stock: this.create(CardPile, { faceUp: false, cardWidth: 72, texts: { label: t.stock }, showCount: true, assets: this.cardAssets }),
             pile: this.create(CardPile, { faceUp: true, cardWidth: 72, texts: { label: t.pile }, showCount: true, assets: this.cardAssets }),

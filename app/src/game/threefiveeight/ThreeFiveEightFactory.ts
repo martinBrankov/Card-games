@@ -79,6 +79,7 @@ export class ThreeFiveEightFactory extends GameFactory<ThreeFiveEightConfig, Thr
     private createPortraits(): Record<Seat, Portrait> {
         const portrait = (seat: Seat) =>
             this.create(Portrait, {
+                cardBack: this.asset('cardBack'), backWidth: 26, fanBacks: true,
                 size: PORTRAITS[seat].size,
                 image: this.gold.avatar(PORTRAITS[seat].avatar),
                 texts: { name: this.config.names[seat] },

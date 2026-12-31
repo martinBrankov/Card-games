@@ -11,6 +11,8 @@ export interface PortraitConfig {
     image: string | null;
     cardBack: string | null;
     backWidth: number;
+    /** Compact fan above the avatar on spectator tables. */
+    fanBacks?: boolean;
     texts: { name: string };
     showLabel: boolean;
     labelWidth: number;
@@ -104,8 +106,14 @@ export class Portrait extends Component<PortraitConfig, PortraitCommands, Portra
             for (let i = 0; i < count; i++) {
                 const card = this.make(PlayingCard, { width: w, faceUp: false, interactive: false, assets: { back: this.config.cardBack } });
                 const offset = i - (count - 1) / 2;
-                card.position.set(offset * step, -this.config.size * 0.37 + Math.abs(offset) * 0.65);
-                card.rotation = offset * 0.018;
+                if (this.config.fanBacks) {
+                    const t = offset / Math.max(2, (count - 1) / 2);
+                    card.position.set(t * w * .6, -this.config.size / 2 - w * .13 + t * t * 3);
+                    card.rotation = t * .32;
+                } else {
+                    card.position.set(offset * step, -this.config.size * 0.37 + Math.abs(offset) * 0.65);
+                    card.rotation = offset * 0.018;
+                }
                 backs.addChild(card);
             }
         });

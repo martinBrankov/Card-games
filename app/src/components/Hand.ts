@@ -136,6 +136,12 @@ export class Hand extends Component<HandConfig, HandCommands, HandOutput> {
         this.render();
     }
 
+    /** Use another seat's spacing before the first deal. Public reveals still use this hand's data. */
+    matchFan(other: Hand): void {
+        const { maxWidth, cardWidth, spread, fan, arc } = other.config;
+        this.configure({ maxWidth, cardWidth, spread, fan, arc });
+    }
+
     get count(): number {
         return this.cards.length;
     }

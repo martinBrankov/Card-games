@@ -73,6 +73,7 @@ export class RummyGame extends Game<RummyConfig, RummyCommands, RummyOutput> {
 
     protected build(): void {
         this.parts = this.factory.createComponents();
+        if (this.spectating) this.parts.hand.matchFan(this.parts.georgiHand);
         this.logic = this.factory.createLogic();
         this.host.scene.add(...this.sceneOrder());
         this.bindInput();
@@ -299,7 +300,7 @@ export class RummyGame extends Game<RummyConfig, RummyCommands, RummyOutput> {
         place(p.banner, cx, L.stock.y);
         center(p.hint, cx, L.hint);
         place(p.you, L.you.x, L.you.y);
-        p.hand.commands.emit('setMaxWidth', handWidth(size, scale));
+        if (!this.spectating) p.hand.commands.emit('setMaxWidth', handWidth(size, scale));
         center(p.hand, cx, L.hand);
         center(p.actions, cx, L.actions);
     }

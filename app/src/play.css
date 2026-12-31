@@ -389,6 +389,14 @@ dialog.social.game-setup {
 .private-table h2 { margin-bottom: 6px; }
 /* Somebody who watches: nothing in the game answers a touch. */
 .watching #stage { pointer-events: none; }
+.watching {
+    --live-row: 32px;
+    --live-header: clamp(54px, 8.5dvh, 72px);
+}
+.watching #play-controls { top: var(--live-row); height: calc(var(--live-header) + env(safe-area-inset-top, 0px)); }
+.watching .turn-clock { top: calc(env(safe-area-inset-top, 0px) + var(--live-row) + var(--live-header)); }
+.watching .turn-clock > div { margin-top: 0; }
+body.watching .table-notes { top: calc(env(safe-area-inset-top, 0px) + var(--live-row) + var(--live-header) + 25px); }
 div.watch-live { pointer-events: none; }
 .watch-live {
     position: fixed;

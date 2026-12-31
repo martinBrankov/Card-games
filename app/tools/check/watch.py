@@ -82,6 +82,35 @@ async def watch(browser, base: str, server: str, game: str) -> list[str]:
             problems.append(f'the viewer sent {sent}')
         if not await page.locator('.watch-live').count():
             problems.append('it does not say that it is live')
+        emerald = game == 'belot' and await page.locator('#play.emerald-active').count()
+        badge = await page.locator('.watch-live').bounding_box()
+        header = await page.locator('#game header' if emerald else '#play-controls').bounding_box()
+        if badge['y'] + badge['height'] > header['y']:
+            problems.append('the live badge overlaps the game header')
+        if emerald:
+            if await page.locator('#hand button').count() or not await page.locator('.p0 .name').is_visible():
+                problems.append('the viewer still has a player hand or lacks the host name')
+            if not await page.locator('.p0 .fan').is_visible():
+                problems.append('no host fan')
+        else:
+            issue = await page.evaluate("""id => {
+                const logo = __PIXI_APP__.stage.getChildByLabel('game-logo', true);
+                if (!logo || !(logo.scale.x > 0)) return 'missing spectator title';
+                const p = game.parts ?? game.p;
+                if (['bridge','358','black-peter','runes','canasta','macao','hearts','spades'].includes(id)
+                    && p.hand.renderable) return 'large hand at host seat';
+                if (id === 'dominoes' && p.hand.visible || id === 'word-board' && p.rack.visible)
+                    return 'private rack still visible';
+                const pair = {
+                    santase: ['playerHand', 'botHand'], rummy: ['hand', 'georgiHand'],
+                    svara: ['playerHand', 'opponentHands'], poker: ['playerHand', 'opponentHands']
+                }[id];
+                const hands = pair ? [p[pair[0]], p[pair[1]].georgi ?? p[pair[1]]] :
+                    ['holdem','omaha'].includes(id) ? p.holes : null;
+                if (hands && hands[0].layoutWidth !== hands[1].layoutWidth) return 'unequal fans';
+            }""", game)
+            if issue:
+                problems.append(issue)
         if seen := await page.evaluate(CONTROLS):
             problems.append(f'controls: {seen}')
     except Exception as error:  # noqa: BLE001 – one game must not stop the others

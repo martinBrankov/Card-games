@@ -133,6 +133,10 @@ export class BridgeGame extends Game<BridgeConfig, BridgeCommands, BridgeOutput>
 
     protected build(): void {
         this.parts = this.factory.createComponents();
+        if (this.spectating) {
+            this.parts.portraits.south.configure({ showLabel: true });
+            this.parts.hand.renderable = false;
+        }
         if (this.tableMotion) this.parts.banner.commands.emit('setWidth', 344);
         this.logic = this.factory.createLogic();
         this.host.scene.add(...this.sceneOrder());
@@ -304,7 +308,7 @@ export class BridgeGame extends Game<BridgeConfig, BridgeCommands, BridgeOutput>
 
     /** After the opening lead the dummy's hand is turned face up (or, when it is not the partner's, shown in the same place). */
     private onDummyShown({ seat, cards }: Emitted<'dummyShown'>): void {
-        if (seat === 'south') return; // your own hand is already open at the bottom; the partner's hidden cards stay as they are
+        if (seat === 'south' && !this.spectating) return; // your own hand is already open at the bottom; the partner's hidden cards stay as they are
         this.topSeat = seat;
         this.parts.portraits[seat].commands.emit('setBacks', 0);
         this.counts[seat] = 0;
@@ -313,7 +317,7 @@ export class BridgeGame extends Game<BridgeConfig, BridgeCommands, BridgeOutput>
 
     private onCardPlayed({ seat, card }: Emitted<'cardPlayed'>): void {
         this.armed = null;
-        if (seat === 'south') this.parts.hand.commands.emit('play', cardCode(card));
+        if (seat === 'south' && !this.spectating) this.parts.hand.commands.emit('play', cardCode(card));
         else if (seat === this.topSeat && isShown(this.parts.top)) this.parts.top.commands.emit('play', cardCode(card));
         else this.parts.trick.commands.emit('place', { slot: seat, card, from: this.portraitPoint(seat), flip: true });
         if (seat !== 'south') this.parts.portraits[seat].commands.emit('setBacks', Math.max(0, --this.counts[seat]));
@@ -474,7 +478,10 @@ export class BridgeGame extends Game<BridgeConfig, BridgeCommands, BridgeOutput>
         for (const part of [p.levels, p.strains]) this.visible(part, bidding);
         this.visible(p.calls, bidding || over);
         // the partner's cards (backs) are on the table from the deal on; the trick area also carries the dealing and the last trick's collect
-        this.visible(p.top, playing && ctx.dummyShown && !!ctx.contract && dummyOf(ctx.contract) !== 'south');
+        // Spectators see the public dummy in the same row for every seat.
+        const dummy = ctx.dummyShown && ctx.contract ? dummyOf(ctx.contract) : null;
+        this.visible(p.top, playing && dummy !== null && (this.spectating || dummy !== 'south'));
+        if (this.spectating) p.portraits.south.commands.emit('setBacks', dummy === 'south' ? 0 : ctx.hands.south.length);
         this.visible(p.trick, !bidding);
         this.visible(p.tricks, playing);
         this.visible(p.result, over && !this.tableMotion);
@@ -671,7 +678,8 @@ export class BridgeGame extends Game<BridgeConfig, BridgeCommands, BridgeOutput>
         const passed = summary && !this.logic.snapshot?.context.contract;
         for (const seat of SEATS) {
             const spot = COL.portraits[seat];
-            if (summary && seat === 'south') put(p.portraits[seat], passed ? col(26, 510) : col(200, 654));
+            if (this.spectating && seat === 'south' && !summary) put(p.portraits[seat], col(200, this.phase === 'playing' ? 562 : 644));
+            else if (summary && seat === 'south') put(p.portraits[seat], passed ? col(26, 510) : col(200, 654));
             else put(p.portraits[seat], col(spot.x, summary ? COL.portraits.north.y : spot.y));
         }
         const fanWidth = handWidth(size, fit.scale);

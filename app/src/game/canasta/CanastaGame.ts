@@ -71,7 +71,8 @@ export class CanastaGame extends Game<CanastaConfig, CanastaCommands, CanastaOut
     // ---------------------------------------------------------------- lifecycle
 
     protected build(): void {
-        this.parts = this.factory.createComponents();
+        this.parts = this.factory.createComponents(this.spectating);
+        if (this.spectating) this.parts.hand.renderable = false;
         this.logic = this.factory.createLogic();
         this.host.scene.add(...this.sceneOrder());
         this.bindInput();
@@ -102,7 +103,7 @@ export class CanastaGame extends Game<CanastaConfig, CanastaCommands, CanastaOut
 
     private sceneOrder() {
         const p = this.parts;
-        return [p.backdrop, p.menu, p.header, p.georgi, p.georgiMelds, p.stock, p.pile, p.myMelds, p.hint, p.hand, p.actions, p.banner];
+        return [p.backdrop, p.menu, p.header, p.georgi, p.georgiMelds, p.stock, p.pile, p.myMelds, p.hint, p.hand, ...(p.hostSeat ? [p.hostSeat] : []), p.actions, p.banner];
     }
 
     private get ctx(): CanastaContext | null {
@@ -243,6 +244,10 @@ export class CanastaGame extends Game<CanastaConfig, CanastaCommands, CanastaOut
 
         const header = t.header.replace('{hand}', String(ctx.handNumber)).replace('{you}', String(ctx.totals.you)).replace('{georgi}', String(ctx.totals.georgi)).replace('{target}', String(ctx.rules.target));
         this.once('header', header, () => p.header.commands.emit('setText', header));
+        if (p.hostSeat) {
+            p.hostSeat.commands.emit('setName', t.seatLabel.replace('{name}', this.config.names.you).replace('{cards}', String(table.hands.you.length)));
+            p.hostSeat.commands.emit('setActive', phase === 'playing' && table.turn === 'you');
+        }
         const label = t.seatLabel.replace('{name}', this.config.names.georgi).replace('{cards}', String(table.hands.georgi.length));
         this.once('georgiLabel', label, () => p.georgi.commands.emit('setName', label));
         this.once('georgiTurn', String(phase === 'playing' && table.turn === 'georgi'), () => p.georgi.commands.emit('setActive', phase === 'playing' && table.turn === 'georgi'));
@@ -346,6 +351,7 @@ export class CanastaGame extends Game<CanastaConfig, CanastaCommands, CanastaOut
         center(p.hint, cx, L.hint);
         p.hand.commands.emit('setMaxWidth', handWidth(size, scale));
         center(p.hand, cx, L.hand);
+        if (p.hostSeat) place(p.hostSeat, cx, L.hand + 52);
         center(p.actions, cx, L.actions);
     }
 }
