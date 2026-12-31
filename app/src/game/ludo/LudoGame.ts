@@ -9,7 +9,7 @@ import { KINDS, LudoFactory, type LudoComponents } from './LudoFactory';
 import type { LudoLogic } from './LudoLogic';
 import { DEFAULT_LUDO_CONFIG, type LudoConfig } from './config';
 import { boardPieces, fieldOf, pieceId } from './geometry';
-import { movesNow, walkMs } from './moves';
+import { GLIDE_MS, ROLL_MS, movesNow, walkMs } from './moves';
 import { YARD, stepsOf } from './rules';
 import type { LudoEmitted, LudoPhase } from './types';
 
@@ -32,6 +32,9 @@ const PHASES: LudoPhase[] = ['playerRoll', 'playerMove', 'botTurn', 'over'];
 /** The screen is laid out on this frame (like the other board games), scaled to fit. */
 const FRAME = { width: 400, height: 808 };
 const FLASH_MS = 1300;
+/** The die where it is thrown (the middle of the board) and beside the portrait of whoever plays it. */
+const THROWN_SCALE = 1.4;
+const OWNED_SCALE = 0.66;
 
 /**
  * „Не се сърди, човече“: you (red, bottom-left) against Георги, Иван and Елена.
@@ -52,6 +55,11 @@ export class LudoGame extends Game<LudoConfig, LudoCommands, LudoOutput> {
     private rulesNext = false;
     /** Counts the turns shown: an older one that still waits for the table is not shown any more. */
     private turnShown = 0;
+    /** Counts the throws, for the same reason. */
+    private throws = 0;
+    /** Whose portrait the die lies at; null: the middle of the board. */
+    private dieOwner: number | null = null;
+    private placeDie: () => void = () => undefined;
     /** How long the last move is seen (ms). */
     private walking = 0;
     /** The pawn picture of each seat as this player sees them. */
@@ -155,7 +163,10 @@ export class LudoGame extends Game<LudoConfig, LudoCommands, LudoOutput> {
     /** The page opened in the middle of a game: the board as it is. */
     private onResumed({ pieces, dice }: Snapshot['context']): void {
         this.onStarted({ type: 'started', pieces, humanSeat: this.human });
-        if (dice !== null) this.parts.dice.commands.emit('show', { values: [dice] });
+        if (dice === null) return;
+        this.dieOwner = this.logic.snapshot!.context.turn;
+        this.placeDie();
+        this.parts.dice.commands.emit('show', { values: [dice] });
     }
 
     private onStarted({ pieces }: Emitted<'started'>): void {
@@ -168,11 +179,27 @@ export class LudoGame extends Game<LudoConfig, LudoCommands, LudoOutput> {
         this.parts.dice.commands.emit('hide');
     }
 
+    /** The die is thrown in the middle of the board; if there is a move to make, it goes to the player first. */
     private onRolled({ player, value, moves }: Emitted<'rolled'>): void {
+        this.dieOwner = null;
+        this.placeDie();
+        const thrown = ++this.throws;
+        if (moves) this.afterDelay(ROLL_MS, () => thrown === this.throws && this.giveDie(player));
+        if (player === this.human && moves) this.parts.buttons.commands.emit('showOnly', []);
         this.parts.buttons.commands.emit('setEnabled', { id: 'ROLL', enabled: false });
         this.parts.dice.commands.emit('show', { values: [value], roll: true });
         if (player === this.human && !moves && value === 6) this.flash({ title: this.config.texts.again });
         this.notify('rolled', { value });
+    }
+
+    private giveDie(player: number): void {
+        const { dice } = this.parts;
+        const { x, y } = dice;
+        const size = dice.scale.x;
+        this.dieOwner = player;
+        this.placeDie();
+        const now = dice.scale.x;
+        dice.commands.emit('glideFrom', { x: (x - dice.x) / now, y: (y - dice.y) / now, scale: size / now, ms: GLIDE_MS });
     }
 
     private onMoved({ move }: Emitted<'moved'>): void {
@@ -208,12 +235,12 @@ export class LudoGame extends Game<LudoConfig, LudoCommands, LudoOutput> {
 
     /**
      * The next player's turn is shown when the die or the pawn of the one before has stopped, so that everybody sees who
-     * did what. What you do yourself is answered at once.
+     * did what. Your own next throw comes at once.
      */
     private turnChanged(): void {
         const id = ++this.turnShown;
-        const { shown, turn } = this.logic.snapshot!.context;
-        if (!shown || (shown.player === this.human && turn === this.human)) return this.showTurn();
+        const { shown, turn, dice } = this.logic.snapshot!.context;
+        if (!shown || (shown.player === this.human && turn === this.human && dice === null)) return this.showTurn();
         this.afterDelay(shown.ms, () => {
             if (id === this.turnShown) this.showTurn();
         });
@@ -309,13 +336,25 @@ export class LudoGame extends Game<LudoConfig, LudoCommands, LudoOutput> {
             place(p.portraits[seat], left ? 40 : 360, y);
             place(p.names[seat], left ? 76 : 212, y - 17);
         });
-        place(p.dice, 42, bottom + 100);
-        place(p.turn, 86, bottom + 79);
+        this.placeDie = () => {
+            const seat = this.dieOwner;
+            // at the inner corner of the portrait, away from the board
+            if (seat === null) place(p.dice, 200, middle);
+            else place(p.dice, seat < 2 ? 67 : 333, seats[seat] + (seat === 0 || seat === 3 ? 25 : -25));
+            this.sizeDie();
+        };
+        this.placeDie();
+        center(p.turn, bottom + 79);
         center(p.buttons, bottom + 134);
         place(p.banner, 200, middle);
     }
 
-    /** Desktop: the board in the middle, two players on each side, dice, turn and buttons on the right. */
+    private sizeDie(): void {
+        const { scale } = this.parts.dice;
+        scale.set(scale.x * (this.dieOwner === null ? THROWN_SCALE : OWNED_SCALE));
+    }
+
+    /** Desktop: the board in the middle, two players on each side, turn and buttons on the right. */
     private layoutWide(size: SceneSize): void {
         const p = this.parts;
         const { layoutWidth: bw, layoutHeight: bh } = p.board;
@@ -337,7 +376,13 @@ export class LudoGame extends Game<LudoConfig, LudoCommands, LudoOutput> {
             place(p.names[seat], x + 36, y);
         });
         const pc = right + 110;
-        place(p.dice, pc, H / 2 - 56);
+        this.placeDie = () => {
+            const at = this.dieOwner === null ? null : seats[this.dieOwner];
+            if (at) place(p.dice, at[0] + 27, at[1] + 17 + (this.dieOwner === 0 || this.dieOwner === 3 ? 25 : -25));
+            else place(p.dice, bx + bw / 2, by + bh / 2);
+            this.sizeDie();
+        };
+        this.placeDie();
         center(p.turn, pc, H / 2 - 10);
         center(p.buttons, pc, H / 2 + 38);
     }

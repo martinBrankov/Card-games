@@ -1,5 +1,5 @@
 import { Container, Graphics, Matrix, Sprite } from 'pixi.js';
-import type { Settings } from '../elements';
+import { ease, tween, type Settings, type TweenHandle } from '../elements';
 import { diePose, faceValues } from './diceMotion';
 import { Component, type ComponentContext } from './base/Component';
 
@@ -23,6 +23,8 @@ export interface DiceCommands {
     hide: void;
     /** A new die size (e.g. on a felt that grew); a roll in flight goes on at the new size. */
     setSize: number;
+    /** Slide to the place it has just been put at from where it was: that place in its own coordinates, and the size there. */
+    glideFrom: { x: number; y: number; scale: number; ms: number };
 }
 
 export interface DiceOutput {
@@ -52,6 +54,7 @@ export class Dice extends Component<DiceConfig, DiceCommands, DiceOutput> {
     private frame: number | null = null;
     private started = 0;
     private progress = 1;
+    private glides: TweenHandle[] = [];
 
     constructor(settings?: Settings<DiceConfig>, context?: ComponentContext) {
         super('Dice', DEFAULTS, settings, context);
@@ -66,7 +69,13 @@ export class Dice extends Component<DiceConfig, DiceCommands, DiceOutput> {
         this.onCommand('setSize', (size) => {
             if (size !== this.config.size) this.configure({ size });
         });
-        this.addSubscription(() => this.stopRoll());
+        this.onCommand('glideFrom', ({ x, y, scale, ms }) => {
+            this.stopGlide();
+            this.row.position.set(x, y);
+            this.row.scale.set(scale);
+            this.glides = [tween(this.row, { x: 0, y: 0 }, ms, ease.inOutQuad), tween(this.row.scale, { x: 1, y: 1 }, ms, ease.inOutQuad)];
+        });
+        this.addSubscription(() => (this.stopRoll(), this.stopGlide()));
         this.render();
     }
 
@@ -75,8 +84,17 @@ export class Dice extends Component<DiceConfig, DiceCommands, DiceOutput> {
         this.frame = null;
     }
 
+    private stopGlide(): void {
+        for (const glide of this.glides) glide.stop();
+        this.glides = [];
+        if (this.row.destroyed) return;
+        this.row.position.set(0);
+        this.row.scale.set(1);
+    }
+
     private showValues(values: number[], roll: boolean): void {
         this.stopRoll();
+        this.stopGlide();
         this.values = [...values];
         this.started = performance.now();
         this.progress = !roll || globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 1 : 0;

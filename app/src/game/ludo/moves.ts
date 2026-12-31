@@ -15,12 +15,16 @@ export interface LudoInput {
     empty?: boolean[];
 }
 
-export const DEFAULT_LUDO_RULES: LudoRules = { humanSeat: 0, botDelay: 800, tries: 3 };
+export const DEFAULT_LUDO_RULES: LudoRules = { humanSeat: 0, botDelay: 700, tries: 3 };
 
-/** A pawn's walk from field to field, its flight home when it is knocked off, and the tumble of the die (ms). */
+/**
+ * A pawn's walk from field to field and its flight home when it is knocked off; the throw in the middle of the board
+ * with a moment to read it, and the die's way to whoever threw it (ms).
+ */
 export const STEP_MS = 230;
 export const FLY_MS = 420;
-export const ROLL_MS = 650;
+export const ROLL_MS = 950;
+export const GLIDE_MS = 450;
 
 /** How long a move is seen on the board. */
 export function walkMs(m: LudoMove): number {
@@ -64,8 +68,9 @@ function nextTurn(ctx: LudoContext): LudoContext {
  * can help (up to `tries` rolls), another roll after a 6, otherwise the turn passes.
  */
 export function roll(before: LudoContext, value: number): Step {
-    const ctx: LudoContext = { ...before, shown: { player: before.turn, ms: ROLL_MS } };
-    const moves = legalMoves(ctx.pieces, ctx.turn, value);
+    const moves = legalMoves(before.pieces, before.turn, value);
+    // with a move to make the die goes to the player first
+    const ctx: LudoContext = { ...before, shown: { player: before.turn, ms: moves.length ? ROLL_MS + GLIDE_MS : ROLL_MS } };
     const events: LudoEmitted[] = [{ type: 'rolled', player: ctx.turn, value, moves: moves.length }];
     if (moves.length) return { context: { ...ctx, dice: value }, events };
     const tries = ctx.tries + 1;
