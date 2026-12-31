@@ -99,6 +99,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- 2026-12-31 · **Card backs**. Centred GAMUKO below GO in the shared deck and all five theme assets.
+
 - 2026-12-31 · **Gamuko card backs**. Simplified gold GO controller mark in the shared Belot/Pixi deck and five asset packs. Original in gpt-originals f89036a3.
 
 - 2026-12-31 · **Blur-up for every banner of the lobby** (Martin). `lobby/scripts/blur.py` (run by `small.py`) writes a 16 px WebP of each game banner to `lobby/data/blur.json` with the picture's hash; the build inlines them as `__BLURS__` (only in the lobby's script), tiles and the spotlight show them as background until the picture fades in. A new banner without a preview fails `node lobby/check.mjs`. Test: `lobby/test_blur.py`.
