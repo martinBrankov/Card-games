@@ -223,7 +223,7 @@ Reply to each code with the image only.
 | `lobby/header-physics-front` | `header-physics-front.png` | предметите | същото | прозрачен |
 | `lobby/header-build-back` | `header-build-back.png` | Строене (секцията на строителните игри: мост, кран, камион) | 2048 × 1024 | цял |
 | `lobby/header-build-front` | `header-build-front.png` | предметите (греди, болтове, количка) | същото | прозрачен |
-| `lobby/section-solitaire-panorama` | `section-solitaire-panorama.png` | фонът на секцията „Пасианси“ и сцената ѝ в шапката (❌ чака GPT; засега е копие на `section-cards-panorama`): a quiet evening card table for one player, a solitaire layout of gold-framed cards in cascading columns on deep blue felt, one warm lamp, no people, no text, calm dark centre | 2048 × 1024 | цял |
+| `lobby/section-solitaire-panorama` | `section-solitaire-panorama.png` | фонът на секцията „Пасианси“ и сцената ѝ в шапката (✅ готова картина от GPT): a quiet evening card table for one player, a solitaire layout of gold-framed cards in cascading columns on deep blue felt, one warm lamp, no people, no text, calm dark centre | 2048 × 1024 | цял |
 | `lobby/section-build-panorama` | `section-build-panorama.png` | фонът на секцията „Строене“ | 2048 × 1024 | цял |
 | `lobby/spark` | `spark.png` | златна искра | 1024 × 1024 | прозрачен |
 | `lobby/divider` | `divider.png` | златен орнамент под шапката | 1536 × 1024, „3:2 широко“ | прозрачен |

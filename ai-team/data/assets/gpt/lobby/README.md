@@ -139,6 +139,7 @@ PNG асети за интеграция в проекта.
 | `lobby/section-build-panorama` | 2048 × 1024 | section-build-panorama |
 | `lobby/section-kids-panorama` | 2048 × 1024 | section-kids-panorama |
 | `lobby/section-physics-panorama` | 2048 × 1024 | section-physics-panorama |
+| `lobby/section-solitaire-panorama` | 1774 × 887 | Пасианси / фон на секцията и шапката |
 | `lobby/shapes-logo` | 960 × 640 | ФОРМИ / logo |
 | `lobby/shapes-panorama` | 2048 × 1024 | ФОРМИ / panorama |
 | `lobby/shapes-square` | 1024 × 1024 | ФОРМИ / square |
