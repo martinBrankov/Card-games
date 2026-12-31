@@ -4,6 +4,7 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.WindowManager;
+import android.webkit.CookieManager;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
@@ -20,8 +21,11 @@ import java.io.IOException;
 /** The one screen of the app: the lobby and the games, full screen, from the files inside the app. */
 public class MainActivity extends BridgeActivity {
 
-    private static final String HOME = "https://localhost/lobby/";
-    private static final String SITE = "https://gamuko.com";
+    private static final String HOME = "https://gamuko.com/lobby/";
+    /** The address of the files in the app: the site's own, so our server and the sign-in take it for the site. */
+    private static final String SITE = "gamuko.com";
+    /** Our server: a table against people is entered through a page of it, which leaves the session's cookie. */
+    private static final String SERVER = "api.gamuko.com";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -36,6 +40,13 @@ public class MainActivity extends BridgeActivity {
                 back();
             }
         });
+    }
+
+    /** The sign-in is a cookie: written down before the system may stop the app. */
+    @Override
+    public void onPause() {
+        super.onPause();
+        CookieManager.getInstance().flush();
     }
 
     /** The system shows its bars again after a dialog, the keyboard or another app. */
@@ -88,9 +99,10 @@ public class MainActivity extends BridgeActivity {
         @Override
         public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
             Uri url = request.getUrl();
+            if ("https".equals(url.getScheme()) && SERVER.equals(url.getHost())) return false;
             if (!ours(url) || packed(url)) return super.shouldOverrideUrlLoading(view, request);
             try {
-                bridge.getActivity().startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(SITE + url.getPath())));
+                bridge.getActivity().startActivity(new Intent(Intent.ACTION_VIEW, url));
             } catch (android.content.ActivityNotFoundException noBrowser) {
                 // Nothing to open it with: the player stays where they are.
             }
@@ -98,7 +110,7 @@ public class MainActivity extends BridgeActivity {
         }
 
         private static boolean ours(Uri url) {
-            return "https".equals(url.getScheme()) && "localhost".equals(url.getHost());
+            return "https".equals(url.getScheme()) && SITE.equals(url.getHost());
         }
 
         private static String file(Uri url) {

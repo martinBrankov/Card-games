@@ -28,17 +28,43 @@ export function readsLiveSettings(host = globalThis.location?.hostname ?? ''): b
     return LIVE_HOST.test(host);
 }
 
-/** The live value of `name`, or null (not on the published site, no answer within `timeoutMs`, or not an object). */
+declare const __NATIVE_APP__: boolean | undefined;
+/** The mobile app (mobile/app.mjs) also starts without internet: it keeps the last settings it was given. */
+const KEEPS = typeof __NATIVE_APP__ === 'boolean' && __NATIVE_APP__;
+const KEPT = 'gamuko.site.';
+
+/** The app's last live value of `name`: a game that was hidden stays hidden without internet. */
+function lastSetting(name: SiteSetting): unknown {
+    if (!KEEPS) return null;
+    try {
+        return JSON.parse(localStorage.getItem(KEPT + name) ?? 'null');
+    } catch {
+        return null;
+    }
+}
+
+function keepSetting(name: SiteSetting, value: unknown): void {
+    if (!KEEPS) return;
+    try {
+        localStorage.setItem(KEPT + name, JSON.stringify(value));
+    } catch {
+        // Storage is full or off: without internet the built settings are used.
+    }
+}
+
+/** The live value of `name` (in the app without an answer: the last one), or null (not on the published site, no answer within `timeoutMs`, or not an object). */
 export async function liveSetting(name: SiteSetting, timeoutMs = 2500): Promise<unknown> {
     if (!readsLiveSettings()) return null;
     try {
         const response = await fetch(SITE_API + 'site/' + name + '.json', {
             cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(timeoutMs),
         });
-        if (!response.ok) return null;
+        if (!response.ok) return lastSetting(name);
         const value = await response.json();
-        return value && typeof value === 'object' && !Array.isArray(value) ? value : null;
+        if (!value || typeof value !== 'object' || Array.isArray(value)) return lastSetting(name);
+        keepSetting(name, value);
+        return value;
     } catch {
-        return null;
+        return lastSetting(name);
     }
 }

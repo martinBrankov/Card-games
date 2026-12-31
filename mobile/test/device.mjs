@@ -1,18 +1,26 @@
 /**
  * The built app on an Android device or emulator (one connected with adb), without internet: it installs, opens the
- * lobby, starts every game of app.json, „Back“ goes from a game to the lobby and from the lobby out of the app.
+ * lobby, starts every game of app.json, „Back“ goes from a game to the lobby and from the lobby out of the app. A game
+ * for many players says that it needs internet; with the internet on it takes a place at a table of our real server as a
+ * guest, and leaves it at once.
  *
  *   node mobile/test/device.mjs <app.apk>      pictures: mobile/.build/shots/device-*.png – look at them
  *
  * The page is asked through the WebView's DevTools (a debug build opens them); taps and keys go through adb.
  */
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const MOBILE = join(dirname(fileURLToPath(import.meta.url)), '..');
 const { id, games } = JSON.parse(readFileSync(join(MOBILE, 'app.json'), 'utf8'));
+/** The games against people (`online` in game.json). */
+const online = new Set(readdirSync(join(MOBILE, '../app/src/game')).flatMap((folder) => {
+    const file = join(MOBILE, '../app/src/game', folder, 'game.json');
+    const game = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {};
+    return game.online ? [game.id] : [];
+}));
 const SHOTS = join(MOBILE, '.build/shots');
 const PORT = 9333;
 const problems = [];
@@ -82,7 +90,7 @@ async function connect() {
         } else if (message.method === 'Runtime.exceptionThrown') {
             const { exceptionDetails: e } = message.params;
             problems.push(`exception: ${e.exception?.description ?? e.text}`);
-        } else if (message.method === 'Log.entryAdded' && message.params.entry.level === 'error') {
+        } else if (message.method === 'Log.entryAdded' && message.params.entry.level === 'error' && !/ERR_(INTERNET_DISCONNECTED|NAME_NOT_RESOLVED|NETWORK_CHANGED|ADDRESS_UNREACHABLE|CONNECTION_\w+|NETWORK_ACCESS_DENIED)/.test(message.params.entry.text)) {
             problems.push(`${message.params.entry.text} ${message.params.entry.url ?? ''}`);
         }
     };
@@ -106,6 +114,28 @@ function send(method, params = {}) {
 const ask = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true })).result.value;
 const inLobby = () => ask("location.pathname === '/lobby/' && document.documentElement.classList.contains('ready')");
 
+/** The button of the window over the game whose text begins so. */
+const button = (text) => `[...document.querySelectorAll('dialog button')].find(b => b.textContent.startsWith('${text}'))`;
+const open = (game) => ask(`document.querySelector('.tile[data-game="${game}"]').click()`);
+
+function internet(on) {
+    for (const kind of ['wifi', 'data']) shell('svc', kind, on ? 'enable' : 'disable');
+}
+
+/** At a table of our server and out again. */
+async function playOnline(game) {
+    await open(game);
+    await until('the choice without internet', () => ask(`${button('Намери играч')}?.disabled`));
+    internet(true);
+    await until('„Намери играч“ switched on by the internet', () => ask(`${button('Намери играч')}?.disabled === false`));
+    await ask(`${button('Намери играч')}.click()`);
+    await until('the page of the table, still in the app', () => ask("location.origin === 'https://gamuko.com' && location.search.includes('server=')"));
+    await until('the server\'s list of waiting players', () => ask("/Търсим (съперник|играчи)|Намерени играчи/.test(document.body.innerText)"));
+    await shot(`${game}-table`);
+    shell('input', 'keyevent', 'KEYCODE_BACK');
+    await until('„Back“ from the table to the lobby', inLobby);
+}
+
 async function main() {
     mkdirSync(SHOTS, { recursive: true });
     // A smaller screen (360 × 740 CSS pixels): the emulator draws without a graphics card.
@@ -114,8 +144,7 @@ async function main() {
         shell('wm', 'density', '320');
     }
     shell('settings', 'put', 'secure', 'immersive_mode_confirmations', 'confirmed');
-    shell('svc', 'wifi', 'disable');
-    shell('svc', 'data', 'disable');
+    internet(false);
     adb('install', '-r', process.argv[2]);
     shell('am', 'start', '-n', `${id}/.MainActivity`);
     await connect();
@@ -127,7 +156,12 @@ async function main() {
     if (shown !== [...games].sort().join()) problems.push(`the lobby shows ${shown}`);
     for (const game of games) {
         const start = Date.now();
-        await ask(`document.querySelector('.tile[data-game="${game}"]').click()`);
+        await open(game);
+        if (online.has(game)) {
+            await until(`${game}: „needs internet“`, () => ask(`document.querySelector('dialog')?.innerText.includes('нужен достъп до интернет') && ${button('Намери играч')}.disabled`));
+            await shot(`${game}-offline`);
+            await ask(`${button('Игра с бот')}.click()`);
+        }
         await until(game, () => ask(`location.pathname === '/play.html' && location.search.includes('game=${game}') && document.readyState === 'complete' && !document.body.classList.contains('game-loading')`), 120000);
         console.log(`${game}: started in ${((Date.now() - start) / 1000).toFixed(1)} s`);
         await sleep(4000);
@@ -136,6 +170,11 @@ async function main() {
         if (error) problems.push(`${game}: ${error}`);
         shell('input', 'keyevent', 'KEYCODE_BACK');
         await until(`„Back“ from ${game} to the lobby`, inLobby);
+    }
+    const table = games.find((game) => online.has(game));
+    if (table) {
+        await playOnline(table);
+        console.log(`${table}: at a table of the server`);
     }
     shell('input', 'keyevent', 'KEYCODE_BACK');
     await until('„Back“ out of the lobby', () => !/topResumedActivity.*com\.gamuko/.test(shell('dumpsys', 'activity', 'activities')), 15000);

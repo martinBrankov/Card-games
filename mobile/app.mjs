@@ -5,8 +5,8 @@
  *   node mobile/app.mjs web       → mobile/.build/app/www      the pages of the app (needs `npm ci` in app/)
  *   node mobile/app.mjs android   → the same + mobile/.build/app/android, the Android project (needs `npm ci` in mobile/)
  *
- * The app is served from https://localhost, so for the pages it is not the published site (shared/siteApi.ts): the
- * lobby and the flags are the built ones, there are no ads and no tables against people yet.
+ * The files inside are served at the site's own address (https://gamuko.com), so with internet the app is the published
+ * site for our server: sign-in, tables against people, the live lobby and flags. Without it the built ones are used.
  */
 import { execFileSync } from 'node:child_process';
 import { cpSync, copyFileSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -28,10 +28,9 @@ const version = (process.env.GITHUB_SHA ?? `local-${Date.now()}`).slice(0, 12);
 
 const all = readGames();
 const games = settings.games.map((id) => all.find((game) => game.id === id) ?? fail(`app.json: there is no game „${id}“`));
-/** No web ads in an app (AdSense is for websites) and no tables on our server: it does not know this origin. */
+/** The flags without internet; the live ones come from our server. */
 const flags = {
-    flags: Object.fromEntries(['ads', 'multiplayer'].map((id) => [id, { all: false, groups: {}, categories: {}, games: {} }])),
-    groups: {},
+    ...JSON.parse(readFileSync(join(MOBILE, '../shared/flags.json'), 'utf8')),
     categoryOf: lobbyCategories(APP, all.map((game) => game.id)),
 };
 
@@ -39,7 +38,7 @@ function fail(message) {
     throw new Error(message);
 }
 
-/** play.html with these games only: the registry and the flags are replaced while bundling, never on disk. */
+/** play.html with these games only: the registry is replaced while bundling, never on disk. */
 async function buildGames() {
     writeGameRegistry();
     const { build } = await import(pathToFileURL(join(APP, 'node_modules/vite/dist/node/index.js')).href);
@@ -48,11 +47,10 @@ async function buildGames() {
         '/core/game/entries.generated.ts': `export const GAME_ENTRIES = {${entries.join(', ')}};`,
         '/core/game/games.generated.ts': `export const GAME_LIST = ${gamesJson(games)};`,
         '/src/game/games.generated.ts': games.map((g) => `export * from './${g.dir}';`).join('\n'),
-        '/shared/flags.json': JSON.stringify(flags),
     };
     await build({
         root: APP, configFile: false, publicDir: false, base: './', logLevel: 'warn',
-        define: { __APP_VERSION__: JSON.stringify(version), __APP_BUILT_AT__: JSON.stringify(new Date().toISOString()) },
+        define: { __APP_VERSION__: JSON.stringify(version), __APP_BUILT_AT__: JSON.stringify(new Date().toISOString()), __NATIVE_APP__: 'true' },
         plugins: [loaderIcons(games), {
             name: 'app-games',
             enforce: 'pre',
@@ -89,7 +87,7 @@ function copyPacks() {
 async function buildWeb() {
     await buildGames();
     copyPacks();
-    await buildLobby(join(WWW, 'lobby'), { app: { games: games.map((game) => game.id), flags } });
+    await buildLobby(join(WWW, 'lobby'), { app: { games: games.map((game) => game.id) } });
     writeFileSync(join(WWW, 'version.json'), JSON.stringify({ version }));
     writeFileSync(join(WWW, 'games.json'), gamesJson(games));
     writeFileSync(join(WWW, 'flags.json'), JSON.stringify(flags));
@@ -104,7 +102,7 @@ function prepareAndroid() {
     rmSync(android, { recursive: true, force: true });
     writeFileSync(join(OUT, 'capacitor.config.json'), JSON.stringify({
         appId: settings.id, appName: settings.name, webDir: 'www', backgroundColor: '#070709',
-        android: { minWebViewVersion: WEBVIEW }, server: { errorPath: 'old.html' },
+        android: { minWebViewVersion: WEBVIEW }, server: { errorPath: 'old.html', hostname: 'gamuko.com' },
     }, null, 4));
     copyFileSync(join(MOBILE, 'package.json'), join(OUT, 'package.json'));
     execFileSync(process.execPath, [join(MOBILE, 'node_modules/@capacitor/cli/bin/capacitor'), 'add', 'android'], { cwd: OUT, stdio: 'inherit' });
@@ -113,6 +111,12 @@ function prepareAndroid() {
     for (const folder of readdirSync(join(main, 'res'))) rmSync(join(main, 'res', folder, 'splash.png'), { force: true });
     for (const file of ['drawable/ic_launcher_background.xml', 'drawable-v24/ic_launcher_foreground.xml']) rmSync(join(main, 'res', file), { force: true });
     cpSync(join(MOBILE, 'android/res'), join(main, 'res'), { recursive: true });
+    const manifest = join(main, 'AndroidManifest.xml');
+    const internet = '<uses-permission android:name="android.permission.INTERNET" />';
+    const permissions = readFileSync(manifest, 'utf8');
+    if (!permissions.includes(internet)) fail('AndroidManifest.xml of Capacitor has no INTERNET permission any more');
+    // For `navigator.onLine`: without it the WebView always says that there is internet.
+    writeFileSync(manifest, permissions.replace(internet, internet + '\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />'));
     const activity = readFileSync(join(MOBILE, 'android/MainActivity.java'), 'utf8').replace('__PACKAGE__', settings.id);
     writeFileSync(join(main, 'java', ...settings.id.split('.'), 'MainActivity.java'), activity);
     const gradle = join(android, 'app/build.gradle');

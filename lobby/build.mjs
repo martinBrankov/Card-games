@@ -100,19 +100,18 @@ function bannersOf(ids) {
     };
 }
 
-/** The mobile app's lobby: `games` (ids) is the whole catalog and `flags` the built flags. */
-const appData = ({ games, flags }, readGames) => ({
+/** The mobile app's lobby: `games` (ids) is the whole catalog. */
+const appData = ({ games }, readGames) => ({
     name: 'app-data',
     setup(bundle) {
         const list = readGames().filter((game) => games.includes(game.id));
         bundle.onLoad({ filter: /[\\/]core[\\/]game[\\/]games\.generated\.ts$/ }, () => ({ contents: `export const GAME_LIST = ${JSON.stringify(list)};`, loader: 'ts' }));
-        bundle.onLoad({ filter: /[\\/]shared[\\/]flags\.json$/ }, () => ({ contents: JSON.stringify(flags), loader: 'json' }));
     },
 });
 
 /**
  * Builds the lobby and its backoffice into `out`; `copyBanners: false` leaves the pictures in lobby/banners/.
- * `app: { games, flags }` = the lobby inside the mobile app (mobile/app.mjs): only these games and their pictures, no
+ * `app: { games }` = the lobby inside the mobile app (mobile/app.mjs): only these games and their pictures, no
  * backoffice, no ads and no texts for search engines.
  */
 export async function build(out = OUT, { copyBanners = true, app = null } = {}) {
@@ -137,7 +136,7 @@ export async function build(out = OUT, { copyBanners = true, app = null } = {}) 
         outdir: join(out, 'out'),
         alias: { '@app': join(APP, 'src') },
         plugins: app ? [appData(app, readGames)] : [],
-        define: { __BANNERS__: JSON.stringify(banners), __BLURS__: JSON.stringify(blurs), __LOBBY_VERSION__: JSON.stringify(version) },
+        define: { __BANNERS__: JSON.stringify(banners), __BLURS__: JSON.stringify(blurs), __LOBBY_VERSION__: JSON.stringify(version), ...(app ? { __NATIVE_APP__: 'true' } : {}) },
         minify: !!process.env.GITHUB_SHA,
         sourcemap: process.env.GITHUB_SHA ? false : 'inline',
         target: 'es2022',

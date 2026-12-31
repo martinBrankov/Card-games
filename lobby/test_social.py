@@ -147,6 +147,27 @@ def check_no_answer(open_site):
     print('  ✓ no answer about the online game: the player is asked; switched off: the game starts')
 
 
+def check_offline(open_site):
+    site = open_site()
+    site.answers['sync'] = None
+    site.page.evaluate("() => { social.beforePlay('chess', 'Шах', 2, true).then(() => { globalThis.started = true; }); }")
+    needs = site.page.get_by_text('нужен достъп до интернет')
+    expect(needs).to_be_visible()
+    for choice in ('Намери играч', 'Създай маса'):
+        expect(site.button(choice)).to_be_disabled()
+    expect(site.button('Игра с бот')).to_be_enabled()
+    site.answers['sync'] = state()
+    site.page.clock.run_for(4100)
+    expect(site.button('Намери играч')).to_be_enabled()  # by itself
+    expect(needs).to_have_count(0)
+    site.page.evaluate("() => { Object.defineProperty(navigator, 'onLine', { get: () => false, configurable: true }); dispatchEvent(new Event('offline')); }")
+    expect(site.page.get_by_text('За мултиплейър е нужен достъп до интернет.', exact=True)).to_be_visible()
+    expect(site.button('Създай маса')).to_be_disabled()
+    site.button('Игра с бот').click()
+    site.page.wait_for_function('() => globalThis.started')
+    print('  ✓ without internet: the choices against people are off and say why, the bots play; they come back with it')
+
+
 def check_visitor(open_site):
     site = open_site()
     site.answers.update(check={'available': True}, play=429)
@@ -358,7 +379,7 @@ def main():
         script = bundle.read_text(encoding='utf-8')
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=chrome_path())
-        for check in (check_guest, check_host, check_link, check_watch, check_no_answer, check_visitor, check_friend, check_exit, check_match):
+        for check in (check_guest, check_host, check_link, check_watch, check_no_answer, check_offline, check_visitor, check_friend, check_exit, check_match):
             check(lambda: Site(browser, script))
         browser.close()
     print('✓ friends and private tables in the browser')
