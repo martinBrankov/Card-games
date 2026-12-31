@@ -28,7 +28,7 @@ jobs:
         with:
           node-version: 24
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
@@ -72,12 +72,16 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       - name: The app on Android
+        env:
+          EMULATOR: 1
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
           target: google_apis
           arch: x86_64
-          profile: pixel_6
+          cores: 4
+          ram-size: 4096M
+          heap-size: 512M
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           script: bash -o pipefail -c "node mobile/test/device.mjs mobile/.build/gamuko.apk 2>&1 | tee mobile/.build/shots/device.log"
@@ -117,6 +121,6 @@ jobs:
       - run: |
           gh release view android-pilot >/dev/null 2>&1 || gh release create android-pilot --prerelease --target "$GITHUB_SHA" \
             --title 'Gamuko за Android – пробна версия' --notes 'Пробно приложение: лобито, Белот, Шах и Повелителят на драконите, играят се и без интернет.'
-          files=$(ls shots/device-*.png 2>/dev/null || true)
+          files=$(ls shots/device-*.png shots/device.log 2>/dev/null || true)
           if [ "${{ needs.build.result }}" = success ]; then files="apk/gamuko.apk $files"; fi
           [ -z "$files" ] || gh release upload android-pilot $files --clobber

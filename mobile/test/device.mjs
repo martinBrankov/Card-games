@@ -17,7 +17,19 @@ const SHOTS = join(MOBILE, '.build/shots');
 const PORT = 9333;
 const problems = [];
 
-const adb = (...args) => execFileSync('adb', args, { maxBuffer: 64e6 });
+/** One adb command; a device that went offline for a moment (a busy emulator) is waited for, twice. */
+function adb(...args) {
+    for (let left = 2; ; left--) {
+        try {
+            return execFileSync('adb', args, { maxBuffer: 64e6, timeout: 120000, stdio: ['ignore', 'pipe', 'pipe'] });
+        } catch (error) {
+            const text = String(error.stderr ?? '').trim();
+            if (!left || !/offline|closed|not found|no devices/.test(text)) throw new Error(`adb ${args.join(' ')}: ${text || error.message}`);
+            console.log(`adb ${args[0]} ${args[1] ?? ''}: ${text} – once more`);
+            execFileSync('adb', ['wait-for-device'], { timeout: 90000 });
+        }
+    }
+}
 const shell = (...args) => adb('shell', ...args).toString().trim();
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const shot = (name) => writeFileSync(join(SHOTS, `device-${name}.png`), adb('exec-out', 'screencap', '-p'));
@@ -87,12 +99,18 @@ const inLobby = () => ask("location.pathname === '/lobby/' && document.documentE
 
 async function main() {
     mkdirSync(SHOTS, { recursive: true });
+    // A smaller screen (360 × 740 CSS pixels): the emulator draws without a graphics card.
+    if (process.env.EMULATOR) {
+        shell('wm', 'size', '720x1480');
+        shell('wm', 'density', '320');
+    }
     shell('svc', 'wifi', 'disable');
     shell('svc', 'data', 'disable');
     adb('install', '-r', process.argv[2]);
     shell('am', 'start', '-n', `${id}/.MainActivity`);
     await connect();
     await until('the lobby', inLobby);
+    console.log('the lobby is ready');
     await sleep(4000);
     shot('lobby');
     const shown = await ask("[...new Set([...document.querySelectorAll('.tile')].map(t => t.dataset.game))].sort().join()");
