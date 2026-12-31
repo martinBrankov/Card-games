@@ -24,13 +24,13 @@ export class WatchPanel {
 
     destroy(): void {
         this.badge.remove();
-        this.clock.show(null);
+        this.clock.clear();
         this.panel.destroy();
     }
 
     private over(full: boolean): void {
         this.badge.remove();
-        this.clock.show(null);
+        this.clock.clear();
         this.panel.note(null, 'line');
         const lobby = { text: 'Към лобито', primary: true, work: () => document.getElementById('back')?.click() };
         if (full) this.panel.ask('Няма свободно място', 'Много хора гледат тази маса. Опитай пак след малко.', [{ text: 'Опитай пак', work: () => location.reload() }, lobby]);

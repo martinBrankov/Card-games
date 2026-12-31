@@ -148,6 +148,11 @@ function personaSeat(engine, game, persona) {
                 clearTimeout(searching);
                 return later(Math.min(wait(1200, 5000), v.ms * 0.7), () => session.receive({ type: 'match:answer', payload: { yes: true }, ts: Date.now() }));
             }
+            // Somebody's time ran out: like a person it sometimes gives them more, and sometimes not.
+            if (type === 'match:late') {
+                if (!v.own) later(Math.min(wait(2000, 9000), v.ms * 0.7), () => session.receive({ type: 'match:more', payload: { yes: Math.random() < 0.5 }, ts: Date.now() }));
+                return;
+            }
             if (type !== game + ':view') return;
             clearTimeout(searching);
             const current = (revision = v.revision);

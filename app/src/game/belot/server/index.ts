@@ -2,6 +2,7 @@ import type { CardData } from '../../../components';
 import type { LocalServer, ServerPeer, ServerSession, WireMessage } from '../../base/GameNetwork';
 import { SEATS, type Call } from '../rules';
 import { CHOICE_MS, DROP_MS, Matchmaking, type MetPlayer, type OpenTable, type Outcome, type PlayerRecord } from '../../online/meeting';
+import { MoreTime } from '../../online/moreTime';
 import { Shows } from '../../online/watching';
 import { TABLE_PACE, Table, botName, isPerson, type BelotResult, type TableHost, type TablePace, type TableView } from './Table';
 
@@ -53,6 +54,7 @@ export class BelotServer implements LocalServer, TableHost {
     /** Lost connections that are not counted yet. */
     private readonly dropping = new Map<string, ReturnType<typeof setTimeout>>();
     private readonly matchmaking: Matchmaking;
+    private readonly more: MoreTime<Table>;
     private readonly shows = new Shows<Table>(
         (table) => {
             for (const id of table.players) if (this.tables.get(id) === table) this.push(id, 'watch:shared', this.shows.stateFor(table, id));
@@ -69,6 +71,7 @@ export class BelotServer implements LocalServer, TableHost {
     waitingSince = 0;
 
     constructor(private readonly options: { private?: boolean; privateBots?: number; random?: () => number; pace?: Partial<TablePace>; meetPace?: number } = {}) {
+        this.more = new MoreTime((id, type, payload) => this.push(id, type, payload), this.wait);
         this.matchmaking = new Matchmaking(
             {
                 card: (id): MetPlayer => ({ name: this.names.get(id) ?? 'Играч', record: this.records.get(id) }),
@@ -196,6 +199,7 @@ export class BelotServer implements LocalServer, TableHost {
         if (this.waiting.has(id) && (frame.type === 'belot:bot' || frame.type === 'belot:wait')) return this.answer(id, frame.type === 'belot:bot');
         const table = this.tables.get(id);
         if (!table) return 'join';
+        if (frame.type === 'match:more') return void this.more.answer(table, id, yes);
         if (frame.type === 'watch:share') return void this.shows.open(table, id, 0);
         if (frame.type === 'watch:stop') return void this.shows.end(table, id);
         return table.command(id, frame.type, frame.payload as { revision: number; call: Call; card: CardData });
@@ -269,7 +273,12 @@ export class BelotServer implements LocalServer, TableHost {
             table.settled = true;
             table.pause();
         }
+        const late = this.more.late(table);
+        if (won || late === id) this.more.cancel(table);
         table.leave(id);
+        if (late === id && !won && table.playing().some(isPerson)) table.resume();
+        // asked about somebody else's time and gone: the others decide
+        if (!won && late !== undefined && late !== id) this.more.answer(table, id, true);
         const choice = this.choices.get(table);
         if (choice) return this.decided(table, choice, id);
         const people = rivals.filter(isPerson);
@@ -317,6 +326,7 @@ export class BelotServer implements LocalServer, TableHost {
             if (this.shows.of(table).length) this.push(id, 'watch:shared', this.shows.stateFor(table, id));
             const choice = this.choices.get(table);
             if (choice?.asked.has(id)) this.ask(id, choice);
+            this.more.remind(table, id);
             for (const other of table.playing()) if (back && other !== id) this.push(other, 'match:back', { name: this.names.get(id) ?? 'Играч' });
             return;
         }
@@ -356,6 +366,7 @@ export class BelotServer implements LocalServer, TableHost {
 
     private updateWaiting(): void {
         // The bots of a private table have their seats already.
+        if (!this.options.private && !this.options.privateBots) this.matchmaking.tellWaiting(this.waitingIds.filter((id) => !botName(id)), SEATS.length);
         const count = Math.min(SEATS.length, this.waiting.size + (this.options.privateBots ?? 0));
         for (const id of this.waiting) this.push(id, 'belot:waiting', { count });
     }
@@ -391,6 +402,18 @@ export class BelotServer implements LocalServer, TableHost {
     }
 
     late(id: string): void {
+        const table = this.tables.get(id)!;
+        const others = table.playing().filter((other) => other !== id);
+        const done = (yes: boolean) => {
+            table.resume();
+            if (!yes) this.lost(id);
+        };
+        if (this.more.ask(table, { id, name: this.names.get(id) ?? 'Играч' }, others, done)) table.pause();
+        else this.lost(id);
+    }
+
+    /** The time of the move is over for good. */
+    private lost(id: string): void {
         this.push(id, 'match:end', { won: false, why: 'time' });
         this.leave(id, 'time');
         this.forget(id);
@@ -400,6 +423,7 @@ export class BelotServer implements LocalServer, TableHost {
         if (!brokenOff) this.tellPlaying(table, false);
         clearTimeout(this.choices.get(table)?.timer);
         this.choices.delete(table);
+        this.more.cancel(table);
         this.shows.end(table);
         for (const id of table.players) {
             if (this.tables.get(id) !== table) continue;
@@ -415,6 +439,7 @@ export class BelotServer implements LocalServer, TableHost {
         for (const { timer } of this.choices.values()) clearTimeout(timer);
         for (const timer of this.dropping.values()) clearTimeout(timer);
         this.matchmaking.dispose();
+        this.more.dispose();
         for (const list of [this.tables, this.peers, this.waiting, this.offered, this.agreed]) list.clear();
     }
 }

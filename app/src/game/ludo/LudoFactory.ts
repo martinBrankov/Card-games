@@ -47,7 +47,7 @@ export class LudoFactory extends GameFactory<LudoConfig, LudoComponents, LudoLog
             backdrop: this.create(Backdrop, { assets: { background: { fill: 0x0a2e12, radius: 0 }, cover: this.asset('background'), board: null } }),
             title: this.create(Picture, { image: this.asset('title'), width: 230 }),
             menu: this.create(ActionBar, { maxWidth: 44, buttonHeight: 44, actions: [{ id: 'MENU', label: '', assets: gold.pictureButton('menuButton') }] }),
-            portraits: AVATARS.map((role, seat) => this.create(Portrait, { size: 58, image: this.asset(role), showLabel: false, bubbleSide: seat === 0 || seat === 1 ? 'right' : 'left', assets: { glow: gold.glow } })),
+            portraits: AVATARS.map((role, seat) => this.create(Portrait, { texts: { name: this.config.names[seat] }, size: 58, image: this.asset(role), showLabel: false, bubbleSide: seat === 0 || seat === 1 ? 'right' : 'left', assets: { glow: gold.glow } })),
             names: this.config.names.map((name, seat) => this.create(TextPlate, { width: 112, height: 34, texts: { text: name }, color: gold.cream, fontScale: 0.5, assets: { background: gold.namePlate(), icon: this.asset(PAWN_ROLES[seat]) } })),
             board: this.create(PathBoard, {
                 size: 392,

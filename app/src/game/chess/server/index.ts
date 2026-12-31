@@ -3,6 +3,7 @@ import { agreeDraw, applyMove, createContext, end, timeout, timeLeft } from '../
 import { findMove, other, type Color, type EndReason } from '../rules';
 import type { ChessContext } from '../types';
 import { CHOICE_MS, DROP_MS, Matchmaking, TURN_MS, type MetPlayer, type OpenTable, type PlayerRecord } from '../../online/meeting';
+import { MoreTime } from '../../online/moreTime';
 import { Shows } from '../../online/watching';
 
 interface Match {
@@ -107,6 +108,7 @@ export class ChessServer implements LocalServer {
     waitingSince = 0;
     private readonly pace: number;
     private readonly matchmaking: Matchmaking;
+    private readonly more: MoreTime<Match>;
     private readonly shows = new Shows<Match>(
         (match) => {
             for (const id of Object.values(match.seats)) if (this.matches.get(id) === match) this.tellShared(match, id);
@@ -116,6 +118,7 @@ export class ChessServer implements LocalServer {
 
     constructor(private readonly options: ChessOptions = {}) {
         this.pace = options.pace ?? 1;
+        this.more = new MoreTime((id, type, payload) => this.tell(id, type, payload), this.pace);
         this.matchmaking = new Matchmaking(
             {
                 card: (id): MetPlayer => ({ name: this.names.get(id) ?? 'Играч', record: this.records.get(id) }),
@@ -268,6 +271,7 @@ export class ChessServer implements LocalServer {
     }
 
     private search(): void {
+        if (!this.options.private && !this.options.privateBots) this.matchmaking.tellWaiting(this.waiting, 2);
         for (const id of this.waiting) this.tell(id, 'chess:waiting');
     }
 
@@ -326,6 +330,7 @@ export class ChessServer implements LocalServer {
             this.push(match);
             this.tellPlaying(match);
             if (this.shows.of(match).length) this.tellShared(match, id);
+            this.more.remind(match, id);
             if (match.choice) this.ask(match);
             else if (back) this.tell(this.opponent(match, id), 'match:back', { name: this.names.get(id) ?? 'Съперникът' });
             return;
@@ -335,7 +340,7 @@ export class ChessServer implements LocalServer {
             if (!this.waiting.length) this.waitingSince = Date.now();
             this.waiting.push(id);
         }
-        this.tell(id, 'chess:waiting');
+        this.search();
         this.pairUp();
     }
 
@@ -350,6 +355,7 @@ export class ChessServer implements LocalServer {
         const color = match.seats.w === id ? 'w' : 'b';
         const opponent = this.opponent(match, id);
         this.matches.delete(id);
+        this.more.cancel(match);
         if (match.context.result || match.choice) {
             match.choice = undefined;
             return this.stop(match, color);
@@ -380,7 +386,7 @@ export class ChessServer implements LocalServer {
         match.seats[left] = seat;
         this.matches.set(seat, match);
         match.offer = undefined;
-        match.context = { ...match.context, turnStartedAt: Date.now(), clocks: { w: match.context.rules.time, b: match.context.rules.time } };
+        match.context = { ...match.context, ...this.fullClocks(match.context) };
         match.revision++;
         this.push(match);
         this.tellPlaying(match);
@@ -443,6 +449,7 @@ export class ChessServer implements LocalServer {
         const match = this.matches.get(id);
         if (!match) return 'join';
         if (match.choice) return 'over';
+        if (message.type === 'match:more') return void this.more.answer(match, id, yes);
         if (message.type === 'watch:share') return void this.shows.open(match, id, 0);
         if (message.type === 'watch:stop') return void this.shows.end(match, id);
         const now = Date.now();
@@ -452,8 +459,9 @@ export class ChessServer implements LocalServer {
         if (input?.revision !== match.revision) return 'stale';
         if (message.type === 'chess:rematch') return this.rematch(match, color, id, peer);
         if (ctx.result) return 'over';
-        if (timeLeft(ctx, now) <= 0) match.context = timeout(ctx, now).context;
-        else if (message.type === 'chess:resign') match.context = end(ctx, other(color), 'resign', now).context;
+        if (this.more.late(match) !== undefined) return 'over';
+        if (timeLeft(ctx, now) <= 0) return void this.late(match);
+        if (message.type === 'chess:resign') match.context = end(ctx, other(color), 'resign', now).context;
         else if (message.type === 'chess:draw') {
             if (match.offer === other(color)) match.context = agreeDraw(ctx, now).context;
             else match.offer = color;
@@ -526,21 +534,33 @@ export class ChessServer implements LocalServer {
         if (result && !match.reported) this.report(match, result.winner, result.reason);
         if (result) this.tellPlaying(match);
         if (match.context.result) for (const seat of Object.values(match.seats)) this.forget(seat);
-        if (!match.context.result && !match.choice)
-            match.deadline = setTimeout(
-                () => {
-                    match.context = timeout(match.context, Date.now()).context;
-                    match.revision++;
-                    this.push(match);
-                },
-                timeLeft(match.context, now)
-            );
+        if (!match.context.result && !match.choice && this.more.late(match) === undefined)
+            match.deadline = setTimeout(() => this.late(match), timeLeft(match.context, now));
+    }
+
+    /** The time of the move is over: a loss, unless the opponent (not a plain bot) gives the same time once more. */
+    private late(match: Match): void {
+        const { turn } = match.context.position;
+        const [late, opponent] = [match.seats[turn], match.seats[other(turn)]];
+        const done = (yes: boolean) => {
+            match.context = yes ? { ...match.context, ...this.fullClocks(match.context) } : timeout(match.context, Date.now()).context;
+            match.revision++;
+            this.push(match);
+        };
+        clearTimeout(match.deadline);
+        const asked = botName(opponent) ? [] : [opponent];
+        if (!this.more.ask(match, { id: late, name: this.names.get(late) ?? 'Съперникът' }, asked, done)) done(false);
+    }
+
+    private fullClocks({ rules }: ChessContext): Pick<ChessContext, 'clocks' | 'turnStartedAt'> {
+        return { turnStartedAt: Date.now(), clocks: { w: rules.time, b: rules.time } };
     }
 
     dispose(): void {
         for (const match of this.matches.values()) clearTimeout(match.deadline);
         for (const timer of this.dropping.values()) clearTimeout(timer);
         this.matchmaking.dispose();
+        this.more.dispose();
         this.peers.clear();
         this.matches.clear();
         this.waiting = [];

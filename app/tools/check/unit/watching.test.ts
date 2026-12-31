@@ -188,7 +188,7 @@ test('a change that waits for an animation holds those after it, not longer than
 test('the time for a move is said with the name of whoever plays', () => {
     const players = [{ name: 'Ана', bot: false }, { name: 'Борис', bot: false }];
     const label = (turn: number | null) => tableTurn({ state: '', context: {}, events: [], turn, clock: 9_000 }, 0, players, true);
-    assert.deepEqual([label(0), label(1)], [{ own: false, label: 'Ход на Ана', until: 0 }, { own: false, label: 'Ход на Борис', until: 0 }]);
+    assert.deepEqual([label(0), label(1)], [{ seat: 0, name: 'Ана', own: false, label: 'Ход на Ана', until: 0 }, { seat: 1, name: 'Борис', own: false, label: 'Ход на Борис', until: 0 }]);
     const context = { position: { turn: 'w' }, rules: { playerColor: 'w' }, clocks: { w: 9_000 }, turnStartedAt: 0 };
     const chess = readTurn('chess:view', { context, now: 0, watching: 'Ана', opponentName: 'Борис' })!;
     assert.deepEqual([chess.own, chess.label], [false, 'Ход на Ана']);

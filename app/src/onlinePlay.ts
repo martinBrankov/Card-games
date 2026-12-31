@@ -1,6 +1,6 @@
 import { playsOnline } from '../../shared/siteApi';
 import { checkInvitation, setupPopup, joinSharedTable, SocialError, enter, onlineAvailable, privateTable } from '../../shared/social';
-import type { Player } from './playerAccess';
+import { lobbyUrl, type Player } from './playerAccess';
 import { GAMES } from './core/game/catalog';
 
 export const ONLINE_GAMES: readonly string[] = GAMES.filter(g => g.online).map(g => g.id);
@@ -32,6 +32,7 @@ export async function chooseMode(game: string, name: string, seats = 2, variant?
                 await privateTable(game,name,seats,variant,sharePanel);
             }),
             button(seats > 2 ? 'Игра с ботове' : 'Игра с бот',()=>{ dialog.close(); resolve(); }),
+            button('Към лобито',()=>location.assign(lobbyUrl())),
         );
     });
 }

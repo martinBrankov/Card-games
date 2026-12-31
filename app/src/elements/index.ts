@@ -22,6 +22,7 @@ export { ScrollView, type ScrollViewConfig, type ScrollViewCommands, type Scroll
 export { PlayingCard, cardCode, SUITS, RANKS, type CardData, type Suit, type Rank, type PlayingCardConfig, type PlayingCardCommands, type PlayingCardOutput, type PlayingCardAssets } from './PlayingCard';
 export { PictureCard, type PictureCardData, type PictureCardAssets, type PictureCardConfig, type PictureCardCommands, type PictureCardOutput } from './PictureCard';
 export { Chip, chipsFor, DENOMINATIONS, type ChipConfig, type Denomination } from './Chip';
+export { turnColour, turnHue } from './base/turnColour';
 export { TurnTimer, type TurnTimerConfig, type TurnTimerCommands, type TurnTimerOutput } from './TurnTimer';
 export { DurabilityMeter, type DurabilityMeterConfig, type DurabilityMeterCommands } from './DurabilityMeter';
 export { BuildPad, type BuildPadStatus, type BuildPadConfig, type BuildPadCommands, type BuildPadOutput } from './BuildPad';

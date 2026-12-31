@@ -30,9 +30,19 @@ type Action = [string, () => void, string?];
 const tab = (title: string, values: (string | number)[]) =>
     '<div class="tab"><span>' + title + '</span><span>' + values[0] + '</span><span>' + values[1] + '</span></div>';
 /** The time of a turn as a ring round the portrait or a bar over the bids: it runs from what is left of it now. */
-const running = ({ left, total }: { left: number; total: number }) => 'style="animation-duration:' + total + 'ms;animation-delay:' + (left - total) + 'ms"';
+type Clock = NonNullable<BelotTable['clock']>;
+/** When a clock of the table is over: the same one may be drawn again later. */
+const ends = new WeakMap<Clock, number>();
+const endOf = (clock: Clock) => {
+    if (!ends.has(clock)) ends.set(clock, Date.now() + clock.left);
+    return ends.get(clock)!;
+};
+const running = (clock: Clock) => 'style="animation-duration:' + clock.total + 'ms;animation-delay:' + (endOf(clock) - Date.now() - clock.total) + 'ms"';
+const secondsLeft = (end: number) => String(Math.max(0, Math.ceil((end - Date.now()) / 1000)));
+/** The seconds left, kept up by the table (`[data-end]`). */
+const seconds = (clock: Clock) => '<b class="seconds" data-end="' + endOf(clock) + '">' + secondsLeft(endOf(clock)) + '</b>';
 const ring = (clock: BelotTable['clock']) => clock ?
-    '<svg class="clock" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" pathLength="100" ' + running(clock) + '/></svg>' : '';
+    '<svg class="clock" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" pathLength="100" ' + running(clock) + '/></svg>' + seconds(clock) : '';
 
 export function mountEmerald(instance: AnyGame, stage: Stage, share?: ()=>void) {
     const game = instance as BelotGame;
@@ -157,7 +167,7 @@ export function mountEmerald(instance: AnyGame, stage: Stage, share?: ()=>void) 
             rounds = [];
             game.commands.emit('act', 'NEW_MATCH');
         }, 'renew']);
-        actions.push(['Взятки', tricks, 'history']);
+        if (!state.online) actions.push(['Взятки', tricks, 'history']);
         show(end ? (watched(state) ? 'Край на мача' : state.points.us > state.points.them ? 'Победа' : 'Загуба') : 'Край на раздаването',
             teams() + rows + tab('Общо', pair(state.points)) +
             (state.online && !end && !watched(state) ? '<p>Затвори, за да потвърдиш готовност. Раздаваме, когато всички са готови, най-късно след ' + Math.round((state.clock?.total ?? 20000) / 1000) + ' секунди.</p>' : ''),
@@ -178,7 +188,7 @@ export function mountEmerald(instance: AnyGame, stage: Stage, share?: ()=>void) 
         if (!state) return;
         if (done()) return results();
         show('Резултат', teams() + rounds.map((r,i) => tab('Игра ' + (i+1), r)).join('') +
-            tab('Общо', pair(state.points)) + '<p>Игра до 151 точки.' + (state.notes.south && !watched(state) ? ' Твоят рейтинг: ' + escape(state.notes.south) + '.' : '') + '</p>', [['Взятки', tricks, 'history']]);
+            tab('Общо', pair(state.points)) + '<p>Игра до 151 точки.' + (state.notes.south && !watched(state) ? ' Твоят рейтинг: ' + escape(state.notes.south) + '.' : '') + '</p>', state.online ? [] : [['Взятки', tricks, 'history']]);
     };
     $('#contract').onclick = () => {
         if (!state?.contract) return rules();
@@ -224,7 +234,7 @@ export function mountEmerald(instance: AnyGame, stage: Stage, share?: ()=>void) 
         $('main').classList.toggle('counter', !!extra.length);
         const title = t.bids.length ? 'Твоята обява' : t.turn ? name(t.turn) + ' обявява' : 'Раздаване…';
         const time = t.bids.length && t.clock ? '<i class="time" ' + running(t.clock) + '></i>' : '';
-        $('#bids').innerHTML = '<strong>' + title + '</strong>' + time + '<div>' +
+        $('#bids').innerHTML = '<strong>' + title + (time ? ' · ' + seconds(t.clock!) : '') + '</strong>' + time + '<div>' +
             suits.map(s => bid(s as Call, 'suit', symbol(s))).join('') + '</div><div>' +
             bid('PASS') + bid('NT') + bid('AT', 'primary') + '</div>' +
             (extra.length ? '<div class="extra">' + extra.map(c => bid(c)).join('') + '</div>' : '');
@@ -257,7 +267,7 @@ export function mountEmerald(instance: AnyGame, stage: Stage, share?: ()=>void) 
             node.classList.toggle('empty', !t);
             node.classList.toggle('active', active);
             const portrait = node.querySelector('.portrait')!;
-            portrait.querySelector('.clock')?.remove();
+            portrait.querySelectorAll('.clock, .seconds').forEach((el) => el.remove());
             if (t && active && t.clock) portrait.insertAdjacentHTML('beforeend', ring(t.clock));
             const dealer = portrait.querySelector('.dealer');
             if (t?.dealer !== seat) dealer?.remove();
@@ -359,7 +369,9 @@ export function mountEmerald(instance: AnyGame, stage: Stage, share?: ()=>void) 
         });
         $('#status').textContent = done() ? 'Край на раздаването' : collecting ? (collecting === 'south' && !watched(t) ? 'Взимаш ти' : t.names[collecting] + ' взима') :
             t.turn === 'south' && !watched(t) ? 'Твой ред' : t.turn ? t.names[t.turn] + ' е на ход' : 'Раздаване…';
-        $('#hint').hidden = watched(t) && !done();
+        // against people nobody looks at the tricks taken or gets advice
+        $('#history').hidden = t.online;
+        $('#hint').hidden = t.online && !done();
         $('#hint').innerHTML = icon(done() ? 'renew' : 'hint');
         $('#hint').setAttribute('aria-label', done() ? 'Резултати' : 'Подсказка');
         if (done() && !wasDone) {
@@ -392,9 +404,13 @@ export function mountEmerald(instance: AnyGame, stage: Stage, share?: ()=>void) 
         menu();
     }, {signal: signal.signal});
     play.append(host);
+    const ticking = window.setInterval(() => {
+        for (const el of root.querySelectorAll<HTMLElement>('[data-end]')) el.textContent = secondsLeft(Number(el.dataset.end));
+    }, 200);
     // The game sends the table and short notices; its output ends with the game, and so does this table.
     game.output.on('table').subscribe({ next: draw, complete() {
         clearTimeout(noticeTimer);
+        clearInterval(ticking);
         observer.disconnect();
         signal.abort();
         host.remove();

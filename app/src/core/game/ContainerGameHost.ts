@@ -14,6 +14,7 @@ import { WatchPanel } from '../net/WatchPanel';
 import type { PictureQueue } from './PictureQueue';
 import type { SceneGate } from './SceneGate';
 import type { Injector } from '../di/Injector';
+import { TurnClock } from '../net/TurnClock';
 import { THEME } from '../di/tokens';
 import { ASSET_PACKS_URL, RENAMED_PACKS, loadPackManifest, packTheme, type AssetPackManifest } from './assetPacks';
 
@@ -142,6 +143,7 @@ export class ContainerGameHost implements GameHost {
 
     network(options: GameNetworkOptions): GameNetwork {
         const network = this.watch && options.url ? new WatchNetwork(options.url, this.watch) : new GameNetworkClient(options);
+        if (options.url) TurnClock.scene = this.view;
         if (network instanceof WatchNetwork) this.watchPanel = new WatchPanel(network);
         this.networks.add(network);
         return network;

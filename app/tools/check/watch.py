@@ -141,6 +141,13 @@ async def share(browser, base: str, server: str, game: str) -> list[str]:
         if await page.evaluate('() => globalThis.__empty'):
             problems.append('an empty table was seen before the game')
         if game == 'belot':
+            # the table has its own clock: the bar over the bids or the ring round a portrait, never the plate as well
+            await page.locator('#bids .time, .portrait .clock').first.wait_for(state='attached', timeout=60_000)
+            if await page.locator('.turn-seats').count():
+                problems.append('two clocks at the Emerald table')
+            if await page.locator('#hint:visible, #history:visible').count():
+                problems.append('advice or the tricks taken against people')
+            await page.screenshot(path=str(shot_path('clock-belot')))
             await page.locator('#menu').click()
             await page.get_by_text('Сподели за гледане').click()
         else:
@@ -149,7 +156,6 @@ async def share(browser, base: str, server: str, game: str) -> list[str]:
             await page.wait_for_timeout(1200)
             if not await tap(page, 'text:Сподели за гледане'):
                 return problems + ['„Сподели за гледане“ is missing in the menu']
-        await page.get_by_role('button', name='Започни споделяне').click(timeout=10_000)
         link = await page.get_by_label('Линк за гледане').input_value(timeout=10_000)
         await page.screenshot(path=str(shot_path(f'share-{game}')))
         address, code = link.split('#')

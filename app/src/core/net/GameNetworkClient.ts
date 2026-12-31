@@ -1,4 +1,4 @@
-import { BehaviorSubject, type Observable } from 'rxjs';
+import { BehaviorSubject, filter, type Observable } from 'rxjs';
 import type { GameNetwork, GameNetworkOptions, NetState, WireMessage } from '../../game';
 import { MatchPanel } from './MatchPanel';
 import { TableShare } from './TableShare';
@@ -58,7 +58,9 @@ export class GameNetworkClient implements GameNetwork {
     }
 
     messages<T = unknown>(type: string): Observable<T> {
-        return this.client.messages<T>(type);
+        const messages = this.client.messages<T>(type);
+        // the list of waiting players asks this question itself (`MatchPanel`)
+        return type.endsWith(':botOffer') ? messages.pipe(filter(() => !this.match?.searching)) : messages;
     }
 
     drop(): void {

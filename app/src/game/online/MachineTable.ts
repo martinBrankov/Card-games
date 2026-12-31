@@ -562,6 +562,16 @@ export class MachineTable implements TableCore {
         for (const s of late) if (!this.disposed && this.host.isHuman(s)) this.host.forfeit(s);
     }
 
+    resume(): void {
+        if (this.disposed || !this.paused) return;
+        this.paused = false;
+        this.turnKey = ''; // a new clock
+        if (!this.solo) this.schedule();
+        this.watchTurn();
+        for (const s of this.people()) this.sendView(s, [], this.solo?.ready.has(s));
+        this.showWatchers([], this.frame);
+    }
+
     pause(): void {
         this.paused = true;
         this.clearTimers();

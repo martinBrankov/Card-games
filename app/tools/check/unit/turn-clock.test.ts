@@ -2,6 +2,8 @@
 import { page, type FakeElement } from './dom';
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
+import { Container } from 'pixi.js';
+import { Avatar, turnHue } from '../../../src/elements';
 import { BehaviorSubject, Subject, filter, map } from 'rxjs';
 import { OnlineTable } from '../../../src/core/net/OnlineTable';
 import { TurnClock, readTurn } from '../../../src/core/net/TurnClock';
@@ -13,10 +15,11 @@ import { online as ticTacToe } from '../../../src/game/tic-tac-toe/online';
 import { TableServer } from '../../../src/game/online/TableServer';
 import { sleep, until } from './app';
 
-/** „Твой ход 24 сек.“, or null while no clock is on the page. */
+/** „Аз 24“: whose ring runs beside the title and the seconds in it (no scene here, so nobody has a portrait); null: nobody's. */
 function shown(): string | null {
-    const node = page.document.body.children.filter((c: FakeElement) => c.classList.contains('turn-clock')).at(-1);
-    return node ? node.children[0].children.map((c: FakeElement) => c.textContent).join(' ') : null;
+    const node = page.document.body.children.filter((c: FakeElement) => c.classList.contains('turn-seats')).at(-1);
+    const disc = node?.children.find((c: FakeElement) => c.classList.contains('active'));
+    return disc ? [(disc as unknown as { title: string }).title, ...disc.children.map((c: FakeElement) => c.textContent)].filter(Boolean).join(' ') : null;
 }
 
 function table(t: TestContext) {
@@ -26,7 +29,7 @@ function table(t: TestContext) {
         state$: new BehaviorSubject('open'), received$, connect: async () => undefined, send() {}, destroy() {},
         messages: (type: string) => received$.pipe(filter((m) => m.type === type), map((m) => m.payload)),
     } as unknown as GameNetwork;
-    const online = new OnlineTable(network, { again() {}, leave() {} }, 3);
+    const online = new OnlineTable(network, { again() {}, leave() {}, lobby() {} }, 3);
     t.after(() => online.destroy());
     let n = 0;
     const say = (type: string, payload: object = {}) => received$.next({ type, payload, ts: 0 });
@@ -35,20 +38,28 @@ function table(t: TestContext) {
     return { online, say, view };
 }
 
+/** A stage with parts for `TurnClock.scene`. */
+function scene(t: TestContext) {
+    const root = new Container();
+    TurnClock.scene = root;
+    t.after(() => { TurnClock.scene = null; root.destroy({ children: true }); });
+    return { create: (type: typeof Avatar, settings: object) => root.addChild(new type(settings as never)) };
+}
+
 test('the clock is there for the whole move: own, another person\'s, not a plain bot\'s', (t) => {
     const { view, say } = table(t);
     view({ turn: 0, clock: 30_000 });
-    assert.equal(shown(), 'Твой ход 30 сек.');
+    assert.equal(shown(), 'Аз 30');
     view({ turn: 1, clock: 12_000 });
-    assert.equal(shown(), 'Ход на Мария 12 сек.');
+    assert.equal(shown(), 'Мария 12');
     view({ turn: 2, clock: 30_000 });
     assert.equal(shown(), null);
     view({ turn: null, clock: 90_000 });
-    assert.equal(shown(), 'Остават 90 сек.');
+    assert.equal(shown(), 'Аз 90');
     view({ turn: null, clock: 80_000, waiting: true });
     assert.equal(shown(), null);
     view({ turn: null, clock: 9_000, idle: true });
-    assert.equal(shown(), 'Докосни екрана 9 сек.');
+    assert.equal(shown(), 'Аз 9 Докосни екрана');
     view({ turn: 0, clock: 30_000 });
     say('match:left', {});
     assert.equal(shown(), null, 'nobody\'s time runs while the player decides about a bot');
@@ -62,21 +73,48 @@ test('a change that waits for an animation keeps the time from its arrival; afte
     view({ turn: 1, clock: 20_000, until: 'SHOWN' });
     view({ turn: 0, clock: 10_050 });
     await sleep(120);
-    assert.match(shown()!, /^Ход на Мария/);
+    assert.match(shown()!, /^Мария/);
     online.send({ type: 'SHOWN' });
-    assert.equal(shown(), 'Твой ход 10 сек.');
+    assert.equal(shown(), 'Аз 10');
     say('table:clock', { left: 4_000 });
-    assert.equal(shown(), 'Твой ход 4 сек.');
+    assert.equal(shown(), 'Аз 4');
 });
 
 test('the seconds go down by themselves', async (t) => {
     page.document.body.children = [];
     const clock = new TurnClock();
-    t.after(() => clock.show(null));
-    clock.show({ own: true, label: 'Твой ход', until: Date.now() + 1_150 });
-    assert.equal(shown(), 'Твой ход 2 сек.');
-    await until(() => shown() === 'Твой ход 1 сек.');
-    await until(() => shown() === 'Твой ход 0 сек.');
+    t.after(() => clock.clear());
+    clock.show({ seat: 0, name: 'Аз', own: true, label: 'Твой ход', until: Date.now() + 1_150 });
+    assert.equal(shown(), 'Аз 2');
+    await until(() => shown() === 'Аз 1');
+    await until(() => shown() === 'Аз 0');
+});
+
+test('the seconds are on the portrait of whoever plays; without one beside the title; green, then red', (t) => {
+    page.document.body.children = [];
+    const { create } = scene(t);
+    const said: [string, number | null][] = [];
+    const portrait = (name: string, image: string | null = null) => {
+        const avatar = create(Avatar, { texts: { name }, image });
+        avatar.commands.on('setClock').subscribe((clock) => said.push([name, clock && Math.ceil(clock.left / 1000)]));
+        return avatar;
+    };
+    portrait('Ти');
+    const guests = [portrait('Гост'), portrait('Гост')];
+    const clock = new TurnClock();
+    t.after(() => clock.clear());
+    clock.seats([{ name: 'Аз', bot: false }, { name: 'Гост', bot: false }, { name: 'Гост', bot: false }]);
+    clock.show({ seat: 0, name: 'Аз', own: true, label: '', until: Date.now() + 20_000 });
+    assert.deepEqual(said, [['Ти', 20]]);
+    assert.equal(shown(), null);
+    const heard: string[] = [];
+    guests.forEach((guest, i) => guest.commands.on('setClock').subscribe((c) => c && heard.push('guest ' + (i + 1))));
+    clock.show({ seat: 2, name: 'Гост', own: false, label: '', until: Date.now() + 9_000 });
+    assert.deepEqual([said[1], heard], [['Ти', null], ['guest 2']]);
+    guests[0].visible = guests[1].visible = false;
+    clock.show({ seat: 2, name: 'Гост', own: false, label: '', until: Date.now() + 9_000 });
+    assert.equal(shown(), 'Гост 9');
+    assert.deepEqual([turnHue(30_000, 30_000), turnHue(10_000, 30_000), turnHue(0, 30_000)], [130, 0, 0]);
 });
 
 /** Two people at a server; what each got. */

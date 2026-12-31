@@ -164,6 +164,7 @@ def check_visitor(open_site):
 
 def check_friend(open_site):
     site = open_site()
+    site.page.evaluate("social.bindOpponents({ canvas: document.createElement('canvas'), root: { children: [] } })")
     say = lambda payload: site.page.evaluate("p => social.roster({ type: 'chess:view', payload: p })", payload)
     say({'opponentName': 'Гошо_77', 'opponentContact': 'id-7'})
     site.page.evaluate("() => social.inviteOpponent('Гошо_77 (1200)')")
@@ -182,12 +183,13 @@ def check_link(open_site):
     code = '12345678-1234-4321-8123-123456789abc'
     site.answers.update(sync=state(), create={'room': 'room-1', 'code': code}, room={'members': [], 'here': 1, 'manual': True, 'bots': 0})
     site.page.evaluate("() => { void social.chooseMode('curling', 'Кърлинг'); }")
+    expect(site.button('Към лобито')).to_be_visible()
     site.button('Създай маса').click()
     field = site.page.get_by_label('Линк за покана')
     expect(field).to_have_value(site.url + 'play.html?game=curling#join=' + code)
     expect(site.page.locator('.room-share img')).to_be_visible()
     expect(site.button('Старт')).to_be_disabled()
-    site.button('Приятели').click()
+    site.button('Добави приятел').click()
     expect(site.page.locator('dialog').last.get_by_label('Линк за покана')).to_have_value(field.first.input_value())
     site.button('Назад').last.click()
     site.answers['room'].update(here=2, seats=2, bots=1)
@@ -234,11 +236,12 @@ def check_watch(open_site):
         history.replaceState(null, '', '?game=chess');
         share.open();
     }""")
-    site.button('Започни споделяне').click()
+    site.page.wait_for_function('sent.length')  # sharing starts at once, without a question
     assert site.page.evaluate('sent') == ['watch:share']
     site.page.evaluate("code => hear('watch:shared', { viewers: 0, code })", link)
     field = site.page.get_by_label('Линк за гледане')
     expect(field).to_have_value(site.url + 'play.html?game=chess#watch=' + link)
+    expect(site.page.get_by_text('Зрителите гледат масата на живо.')).to_be_visible()
     site.button('Към играта').click()
     badge = site.page.locator('.watch-live')
     site.page.evaluate("code => hear('watch:shared', { viewers: 2, code })", link)
@@ -251,6 +254,23 @@ def check_watch(open_site):
     print('  ✓ a player shares the table: the link, how many watch, the end')
 
 
+def check_exit(open_site):
+    site = open_site()
+    site.page.evaluate("""() => {
+        const back = document.body.appendChild(document.createElement('button'));
+        back.id = 'back';
+        back.onclick = () => (window.toLobby = true);
+        const heard = [], none = { subscribe: () => ({ unsubscribe() {} }) };
+        const network = { state$: none, received$: { subscribe: (f) => (heard.push(f), { unsubscribe() {} }) }, messages: () => none, connect: async () => {}, send() {}, destroy() {} };
+        social.joinTable({ network: () => network }, 'ws://x', 2);
+        heard.forEach((f) => f({ type: 'table:closed', payload: { reason: 'time' } }));
+    }""")
+    expect(site.page.get_by_text('Времето за хода ти изтече.')).to_be_visible()
+    site.button('Изход').click()
+    assert site.page.evaluate('window.toLobby') is True
+    print('  ✓ „Изход“ after the end leads to the lobby')
+
+
 def check_match(open_site):
     site = open_site()
     p = site.page
@@ -261,6 +281,33 @@ def check_match(open_site):
         mp.receive({type:'match:found',payload:{players:[who('Мартин62',1293,553,734),who('Силвия98',1182,116,168),who('pernik74',1203,200,196)],me:who('Играч',1183,0,1),ms:60000}});
     }""")
     dialog = p.locator('dialog.game-setup')
+    # Before that they come one by one: the same dialog, free places, no „Приемам“ yet; bots are a button on it.
+    expect(dialog.locator('.match-player')).to_have_count(4)
+    p.evaluate("""() => {
+        mp.receive({type:'table:start',payload:{}});
+        const one=name=>({name,record:{rating:1200,wins:1,losses:2,drops:0,leaves:0}});
+        window.wait=(...names)=>mp.receive({type:'match:waiting',payload:{players:names.map(one),me:one('Играч'),of:4}});
+        wait();
+    }""")
+    expect(dialog.locator('.match-player')).to_have_count(4)
+    expect(dialog.locator('.match-player.free')).to_have_count(3)
+    expect(site.button('Приемам')).to_be_disabled()
+    p.evaluate("wait('Мартин62','Силвия98')")
+    expect(dialog).to_have_count(1)
+    expect(dialog.locator('.match-player.free')).to_have_count(1)
+    expect(dialog.locator('.mode-note')).to_have_text('На масата: 3 от 4')
+    p.set_viewport_size(dict(width=390, height=844))
+    p.wait_for_timeout(900)
+    p.screenshot(path=str(HERE / '.shots/match-waiting.png'))
+    p.evaluate("mp.receive({type:'table:botOffer',payload:{here:3,seats:4}})")
+    site.button('Игра с ботове').click()
+    assert p.evaluate('sent.pop()') == ['table:bots', {'yes': True}]
+    p.evaluate("""() => {
+        const one=(name,rating,wins,losses)=>({name,record:{rating,wins,losses,drops:0,leaves:0}});
+        mp.receive({type:'match:found',payload:{players:[one('Мартин62',1293,553,734),one('Силвия98',1182,116,168),one('pernik74',1203,200,196)],me:one('Играч',1183,0,1),ms:60000}});
+    }""")
+    expect(dialog).to_have_count(1)
+    expect(dialog.locator('.match-player.free')).to_have_count(0)
     expect(dialog.locator('.match-player')).to_have_count(4)
     p.keyboard.press('Escape')
     expect(dialog).to_be_visible()
@@ -278,6 +325,10 @@ def check_match(open_site):
     accept.click()
     expect(accept).to_be_disabled()
     assert p.evaluate('sent') == [['match:answer', {'yes': True}]]
+    p.evaluate("document.body.insertAdjacentHTML('beforeend', '<button id=back onclick=\"window.toLobby=true\"></button>')")
+    site.button('Към лобито').click()
+    p.wait_for_function('window.toLobby')
+    assert p.evaluate('sent.pop()')[0] == 'match:leave'
     p.evaluate("mp.receive({type:'table:start',payload:{}})")
     expect(dialog).to_have_count(0)
     print('  ✓ multiplayer confirmation, statistics and countdown across screen sizes')
@@ -290,7 +341,7 @@ def main():
         script = bundle.read_text(encoding='utf-8')
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=chrome_path())
-        for check in (check_guest, check_host, check_link, check_watch, check_no_answer, check_visitor, check_friend, check_match):
+        for check in (check_guest, check_host, check_link, check_watch, check_no_answer, check_visitor, check_friend, check_exit, check_match):
             check(lambda: Site(browser, script))
         browser.close()
     print('✓ friends and private tables in the browser')

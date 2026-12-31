@@ -75,7 +75,7 @@ export interface BelotResult {
 
 /** How long things take at an online table (ms). */
 export interface TablePace {
-    /** A player's time for a call or a card; whoever lets it run out loses and leaves the table. */
+    /** A player's time for a call or a card; whoever lets it run out loses and leaves the table, unless the others give them more. */
     turn: number;
     /** The server's move for a player who is away. */
     away: number;
@@ -97,7 +97,7 @@ export interface TableHost {
     send(id: string, view: TableView): void;
     /** The players have got their views: now those who watch. */
     shown(table: Table): void;
-    /** The player's time ran out: the server takes them from the table (`leave`). */
+    /** The player's time ran out: the others give them more (`resume`), or the server takes them from the table (`leave`). */
     late(id: string): void;
     /** The match is over and the table is free. `result`: null if nobody won; `brokenOff`: it ended without its last view. */
     over(table: Table, result: BelotResult | null, brokenOff: boolean): void;
@@ -198,12 +198,13 @@ export class Table {
         else this.showAll();
     }
 
-    /** The clocks stop: the players left are asked whether the match goes on. */
+    /** The clocks stop: the players are asked whether the match goes on, or whether a late one gets more time. */
     pause(): void {
         this.paused = true;
         clearTimeout(this.timer);
     }
 
+    /** On with the match; whoever is on turn has the whole time of a move again. */
     resume(): void {
         this.paused = false;
         this.publish();

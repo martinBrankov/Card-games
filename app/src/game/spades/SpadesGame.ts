@@ -180,7 +180,7 @@ export class SpadesGame extends Game<SpadesConfig, SpadesCommands, SpadesOutput>
         this.parts.hand.commands.emit('setSelectMode', 'single');
         this.parts.hand.commands.emit('setCards', hands.south);
         for (const { seat, card } of trick) this.parts.trick.commands.emit('place', { slot: seat, card });
-        this.bidValue = estimateBid(hands.south);
+        this.bidValue = this.onlineTable ? 3 : estimateBid(hands.south); // no advice against people
     }
 
     private clearTable(): void {
@@ -201,7 +201,7 @@ export class SpadesGame extends Game<SpadesConfig, SpadesCommands, SpadesOutput>
             const to = portraits[seat].getGlobalPosition();
             hands[seat].forEach((_, i) => trick.commands.emit('dealTo', { to, delay: i * 22 }));
         }
-        this.bidValue = estimateBid(hands.south);
+        this.bidValue = this.onlineTable ? 3 : estimateBid(hands.south); // no advice against people
         this.notify('dealt');
     }
 
@@ -307,7 +307,7 @@ export class SpadesGame extends Game<SpadesConfig, SpadesCommands, SpadesOutput>
         const myBid = snapshot.matches({ bidding: 'playerBid' });
         const biddingTurn = phase === 'bidding' ? ctx.turn : null;
         let hint = '';
-        if (myBid) hint = t.hints.bid.replace('{n}', String(estimateBid(ctx.hands.south)));
+        if (myBid) hint = this.onlineTable ? t.hints.bidOnline : t.hints.bid.replace('{n}', String(estimateBid(ctx.hands.south)));
         else if (biddingTurn) hint = t.hints.botBid.replace('{name}', this.config.names[biddingTurn]);
         else if (myTurn) hint = !ctx.trick.length ? t.hints.lead : t.hints.follow;
         else if (turn) hint = t.hints.botTurn.replace('{name}', this.config.names[turn]);

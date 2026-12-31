@@ -98,7 +98,7 @@ body {
     display: grid;
     gap: 8px;
     margin-bottom: 8px;
-    max-height: max(86px, 96dvh - var(--crown) - 300px);
+    max-height: max(86px, 96dvh - var(--crown) - 357px);
     overflow: auto;
     scrollbar-width: thin;
     scrollbar-color: #b5935b transparent;
@@ -119,11 +119,19 @@ body {
 .match-player dl > div + div { border-left: 1px solid #eac57b29; }
 .match-player dt { font: 500 11px/1.2 system-ui, sans-serif; color: #d6cbb6; }
 .match-player dd { margin: 0; font: 700 16px/1.3 system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+/* A free place, and somebody who has just come (core/net/MatchPanel.ts) */
+.match-roster .match-player.free { border-style: dashed; background: none; }
+.match-roster .match-player.free dl { visibility: hidden; }
+.match-player.free strong { color: #d6cbb6; font-weight: 500; animation: match-wait 1.6s ease-in-out infinite; }
+.match-player.joined { animation: match-join .4s ease-out backwards; }
+@keyframes match-wait { 50% { opacity: .45 } }
+@keyframes match-join { from { opacity: 0; transform: translateY(10px) scale(.96) } }
+@media (prefers-reduced-motion: reduce) { .match-player.joined, .match-player.free strong { animation: none } }
 @media (max-height: 740px) {
     dialog.social.table-question:has(.match-roster) { --crown: 52px; }
     .table-question:has(.match-roster) .mode-card { padding-block: 10px; }
     .table-question .mode-card h2 { margin-bottom: 8px; }
-    .match-roster { max-height: max(86px, 96dvh - var(--crown) - 268px); gap: 6px; }
+    .match-roster { max-height: max(86px, 96dvh - var(--crown) - 325px); gap: 6px; }
     .match-roster .match-player { padding-block: 5px; gap: 3px; }
 }
 @media (max-width: 410px) {
@@ -177,80 +185,59 @@ body {
     text-align: center;
 }
 
-/* The time for a move in every online game (core/net/TurnClock.ts): between the title and the game, as wide as the page */
-.turn-clock {
+/* Players without a portrait in an online game, beside the title (core/net/TurnClock.ts): a ring of the time left and the seconds */
+.turn-seats {
     position: fixed;
-    top: max(5px, env(safe-area-inset-top));
+    top: calc(env(safe-area-inset-top, 0px) + 23px);
     left: var(--safe-left);
     right: var(--safe-right);
-    z-index: 3;
-    width: var(--game-width);
-    margin-inline: auto;
-    container-type: inline-size;
-    pointer-events: none;
-}
-.turn-clock > div {
-    position: relative;
+    z-index: 8;
     display: flex;
-    justify-content: center;
     gap: 6px;
     box-sizing: border-box;
-    width: max-content;
-    max-width: 70cqw;
-    height: clamp(15px, 5.4cqw, 21px);
-    margin: clamp(35px, 12.8cqw, 50px) auto 0;
-    padding: 0 min(12px, 3cqw);
-    overflow: hidden;
-    border: 1px solid rgba(226, 184, 90, 0.45);
-    border-radius: 999px;
-    background: #11100c;
-    color: #d9cba8;
-    /* the line is as high as the plate without its border */
-    font: 600 clamp(10px, 3.35cqw, 13px)/calc(clamp(15px, 5.4cqw, 21px) - 2px) system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    width: var(--game-width);
+    margin-inline: auto;
+    padding-inline: 62px;
+    pointer-events: none;
+}
+.turn-seat {
+    --ring: 4px;
+    position: relative;
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    width: 42px;
+    height: 42px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: radial-gradient(circle closest-side, #241e19 calc(100% - 3px), #ffdc93 calc(100% - 2px));
+    color: #ffdc93;
+    font: 700 16px/1 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    pointer-events: auto;
+}
+.turn-seat.mine { order: 1; margin-left: auto; pointer-events: none }
+.turn-seat.active {
+    background:
+        radial-gradient(circle closest-side, #17130f calc(100% - var(--ring) - 1px), transparent calc(100% - var(--ring))),
+        conic-gradient(var(--colour) calc(var(--left) * 360deg), color-mix(in srgb, var(--colour) 35%, #000) 0);
+    color: #fff;
+    box-shadow: 0 0 12px var(--colour);
+}
+.turn-seat b { font-variant-numeric: tabular-nums }
+.turn-seat.active b { font-size: 19px }
+.turn-seat small {
+    position: absolute;
+    top: calc(100% + 4px);
+    right: 0;
+    padding: 4px 9px;
+    border-radius: 99px;
+    background: #c0271c;
+    color: #fff;
+    font-size: 12px;
     white-space: nowrap;
 }
-.turn-clock > div::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: #4a4438;
-    transform: scaleX(var(--left));
-    transform-origin: left;
-    transition: transform 0.2s linear;
-}
-.turn-clock span { position: relative; overflow: hidden; text-overflow: ellipsis }
-.turn-clock b { position: relative; font-variant-numeric: tabular-nums }
-.turn-clock.own > div { border-color: #f6d98b; color: #fff }
-.turn-clock.own > div::before { background: #8a6112 }
-.turn-clock.hurry > div { border-color: #ff9d92; animation: turn-hurry 1s ease-in-out infinite }
-.turn-clock.hurry > div::before { background: #c0271c }
-/* the notes make room for it */
-body:has(> .turn-clock) .table-notes { top: calc(env(safe-area-inset-top, 0px) + 82px) }
-
-@keyframes turn-hurry {
-    50% { transform: scale(1.12) }
-}
-@media (prefers-reduced-motion: reduce) {
-    .turn-clock.hurry > div { animation: none }
-}
-
-.table-contacts {
-    position: fixed;
-    top: max(4px, env(safe-area-inset-top));
-    left: 18%;
-    display: flex;
-    gap: 3px;
-    z-index: 8;
-}
-.table-contacts button {
-    border: 1px solid #ffdc93;
-    border-radius: 50%;
-    background: #241e19;
-    color: #ffdc93;
-    width: 32px;
-    height: 32px;
-    font: bold 16px Georgia, serif;
-}
+.turn-seat small:empty { display: none }
 
 /* our own full-screen ad, where Google has none (core/ads/HouseBreak.ts) */
 .house-break {

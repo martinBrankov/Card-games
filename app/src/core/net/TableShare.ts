@@ -28,6 +28,7 @@ export class TableShare {
         else if (/^(table|chess|belot):(waiting|closed|expired)$|^match:end$/.test(type)) this.update({ viewers: null });
     }
 
+    /** Starts sharing at once, if this player has no link yet, and shows the link. */
     async open(): Promise<void> {
         const [{ setupPopup }, { sharePanel }] = await Promise.all([import('../../../../shared/social'), import('../roomShare')]);
         const { dialog, button, content, note } = setupPopup('Сподели за гледане', 'НА ЖИВО');
@@ -43,21 +44,17 @@ export class TableShare {
             }
             shown = code;
         };
-        note.textContent = 'Зрителите гледат масата на живо. Не виждат картите в ръцете и не могат да играят.';
-        const start = button('Започни споделяне', () => {
-            start.disabled = true;
-            this.network.send('watch:share');
-            // the server answers at once; without a table it says nothing
-            setTimeout(() => {
-                if (shown) return;
-                start.disabled = false;
-                note.textContent = 'Масата още не е започнала. Опитай, когато играта тръгне.';
-            }, 3000);
-        }, true);
-        content.append(start, close);
+        content.append(close);
         this.changed.add(show);
         dialog.addEventListener('close', () => this.changed.delete(show));
         show();
+        if (shown) return;
+        note.textContent = 'Подготвям линка…';
+        this.network.send('watch:share');
+        // the server answers at once; without a table it says nothing
+        setTimeout(() => {
+            if (!shown) note.textContent = 'Масата още не е започнала. Опитай, когато играта тръгне.';
+        }, 3000);
     }
 
     destroy(): void {

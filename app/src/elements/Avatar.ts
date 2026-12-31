@@ -1,6 +1,7 @@
-import { Assets, Graphics, Sprite, Text, Texture } from 'pixi.js';
+import { Assets, Container, Graphics, Sprite, Text, Texture } from 'pixi.js';
 import { Element, type Settings } from './base/Element';
 import type { ElementContext } from './base/context';
+import { turnColour } from './base/turnColour';
 
 export interface AvatarConfig {
     texts: { name: string };
@@ -20,6 +21,8 @@ export interface AvatarCommands {
     setImage: string | Texture | null;
     setRing: number | null;
     setStatus: 'online' | 'offline' | null;
+    /** The time left for this player's move, ms: a ring and the seconds over the picture. The sender repeats it; null: none. */
+    setClock: { left: number; total: number } | null;
 }
 
 export interface AvatarOutput {
@@ -54,6 +57,7 @@ export class Avatar extends Element<AvatarConfig, AvatarCommands, AvatarOutput> 
     private readonly photoMask = new Graphics();
     private readonly statusG = new Graphics();
     private photo: Sprite | null = null;
+    private clock: { root: Container; ring: Graphics; seconds: Text } | null = null;
     private loadedImage: AvatarConfig['image'] = null;
 
     constructor(settings?: Settings<AvatarConfig>, context?: ElementContext) {
@@ -69,6 +73,7 @@ export class Avatar extends Element<AvatarConfig, AvatarCommands, AvatarOutput> 
         this.onCommand('setImage', (image) => this.configure({ image }));
         this.onCommand('setRing', (ring) => this.configure({ ring }));
         this.onCommand('setStatus', (status) => this.configure({ status }));
+        this.onCommand('setClock', (clock) => this.showClock(clock));
         this.render();
     }
 
@@ -86,6 +91,44 @@ export class Avatar extends Element<AvatarConfig, AvatarCommands, AvatarOutput> 
 
     get layoutHeight(): number {
         return this.config.size;
+    }
+
+    /** The picture (alias), if it has one: tells the player's own portrait from the others. */
+    get picture(): string | null {
+        return typeof this.config.image === 'string' ? this.config.image : null;
+    }
+
+    private showClock(clock: AvatarCommands['setClock']): void {
+        if (!clock) {
+            if (this.clock) this.clock.root.visible = false;
+            return;
+        }
+        const { size } = this.config;
+        if (!this.clock) {
+            const seconds = new Text({ text: '', style: { fontFamily: this.context.theme.font, fontWeight: '800', fill: 0xffffff } });
+            seconds.anchor.set(0.5);
+            this.clock = { root: new Container({ eventMode: 'none' }), ring: new Graphics(), seconds };
+            this.clock.root.addChild(this.clock.ring, seconds);
+        }
+        const { root, ring, seconds } = this.clock;
+        root.visible = true;
+        this.addChild(root); // over a picture that came later
+        const { left, total } = clock;
+        const width = Math.max(4, size * 0.085);
+        const r = size / 2 + width * 0.3;
+        const start = -Math.PI / 2;
+        const part = Math.min(1, Math.max(0, left / Math.max(1, total)));
+        ring.clear().circle(0, 0, size / 2).fill({ color: 0x000000, alpha: 0.45 }).circle(0, 0, r).stroke({ width, color: 0x000000, alpha: 0.7 })
+            .circle(0, 0, r).stroke({ width, color: turnColour(left, total), alpha: 0.35 });
+        if (part > 0) {
+            ring.moveTo(Math.cos(start) * r, Math.sin(start) * r)
+                .arc(0, 0, r, start, start + Math.PI * 2 * part)
+                .stroke({ width, color: turnColour(left, total), cap: 'round' });
+        }
+        const fontSize = Math.round(size * 0.44);
+        if (seconds.style.fontSize !== fontSize) seconds.style.fontSize = fontSize;
+        const text = String(Math.ceil(left / 1000));
+        if (seconds.text !== text) seconds.text = text;
     }
 
     protected render(): void {

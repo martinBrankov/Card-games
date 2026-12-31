@@ -5,7 +5,7 @@ import { OnlineTable } from './OnlineTable';
 export async function joinTable(host: ContainerGameHost, server: string, seats: number): Promise<OnlineTable> {
     const choice = new URL(location.href);
     choice.searchParams.delete('server');
-    const table = new OnlineTable(host.network({ url: server }), { again: () => location.reload(), leave: () => location.assign(choice) }, seats);
+    const table = new OnlineTable(host.network({ url: server }), { again: () => location.reload(), leave: () => location.assign(choice), lobby: () => document.getElementById('back')?.click() }, seats);
     await table.joined;
     return table;
 }

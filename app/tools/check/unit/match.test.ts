@@ -162,3 +162,108 @@ test('bot-players of the platform meet people like people: profile, record, resu
     assert.deepEqual([outcomes[0].lost, outcomes[0].against!.length], [idOf('a'), 3]);
     assert.deepEqual([quits, free, server.roomCount], [[[idOf('a')[0], 'leave']], 2, 0]);
 });
+
+test('whoever waits sees the others come one by one', (t) => {
+    const { clients: [a, b, c] } = tables(t, ludoOnline, 60_000, 1, ['a', 'b', 'c']);
+    const seen = (client: Client) => client.frames.filter((f) => f.type === 'match:waiting').map((f) => (f.payload as any).players.map((p: { name: string }) => p.name).join());
+    assert.deepEqual(seen(a), ['', 'b', 'b,c']);
+    assert.equal(a.last('match:waiting').of, 4);
+    b.send('match:leave');
+    assert.deepEqual([seen(a).at(-1), seen(c).at(-1)], ['c', 'a']);
+    const chess = new ChessServer();
+    t.after(() => chess.dispose());
+    assert.deepEqual(new Client(chess, 'x').last('match:waiting').players, []);
+});
+
+test('away to the lobby before the game has begun: no loss, not counted as left or disconnected', async (t) => {
+    const tablesServer = new TableServer(ticTacToeOnline, { bots: () => ({ enabled: false, delay: 0 }) });
+    const chess = new ChessServer({ pace: 0.01 });
+    t.after(() => { tablesServer.dispose(); chess.dispose(); });
+    const counted: unknown[] = [];
+    tablesServer.onOutcome = (outcome) => counted.push(outcome);
+    chess.onResult = (result) => counted.push(result);
+    for (const server of [tablesServer, chess]) {
+        server.onQuit = (...quit) => counted.push(quit);
+        const frames: Record<string, WireMessage[]> = { a: [], b: [] };
+        const [a, b] = ['a', 'b'].map((name) => server.connect({ send: (frame) => frames[name].push(frame) }, { operator: 'o', player: name, name }));
+        const has = (name: string, type: string) => frames[name].some((frame) => frame.type === type);
+        for (const session of [a, b]) session.receive({ type: server === chess ? 'chess:join' : 'table:join', ts: 0 });
+        assert.ok(has('a', 'match:found') && has('b', 'match:found'));
+        b.receive({ type: 'match:answer', payload: { yes: true }, ts: 0 });
+        b.receive({ type: 'match:leave', ts: 0 });
+        b.close();
+        assert.ok(has('a', 'match:off'), 'the other one looks on');
+        assert.equal(server.openTable({ operator: 'o', player: 'b' }), null);
+    }
+    await sleep(100); // longer than a lost connection waits to be counted
+    assert.deepEqual(counted, []);
+});
+
+test('the time ran out: the opponent may give the same time again and again; a no or no answer is a loss', async (t) => {
+    const { outcomes, clients } = tables(t, ticTacToeOnline, 8_000, 0.01, ['a', 'b']);
+    const asks = (c: Client) => c.frames.filter((f) => f.type === 'match:late' && !(f.payload as any).own).length;
+    await until(() => clients.some(asks));
+    const other = clients.find(asks)!;
+    const late = clients.find((c) => c !== other)!;
+    assert.deepEqual([late.last('match:late').own, other.last('match:late').name], [true, late.name]);
+    for (const times of [1, 2]) {
+        await until(() => asks(other) === times);
+        other.send('match:more', { yes: true });
+        assert.deepEqual(late.last('match:more'), { name: late.name, own: true, yes: true });
+        assert.ok(late.last('table:view').clock > 60, 'the whole time again');
+        assert.equal(outcomes.length, 0);
+    }
+    await until(() => asks(other) === 3);
+    other.send('match:more', { yes: false });
+    assert.deepEqual([late.last('table:closed'), outcomes[0].lost], [{ reason: 'time' }, idOf(late.name)]);
+    assert.equal(other.last('match:left').why, 'time');
+});
+
+test('more time at a table for four: everybody has to agree, who leaves meanwhile is not waited for', async (t) => {
+    const { outcomes, clients } = tables(t, ludoOnline, 20_000, 0.01, ['a', 'b', 'c', 'd']);
+    const own = (c: Client) => c.last('match:late')?.own;
+    await until(() => clients.some(own));
+    const late = clients.find(own)!;
+    const [x, y, z] = clients.filter((c) => c !== late);
+    x.send('match:more', { yes: true });
+    late.send('match:more', { yes: true });
+    assert.equal(late.last('match:more'), undefined, 'nobody gives time to themselves');
+    y.send('match:leave');
+    assert.equal(late.last('match:more'), undefined);
+    z.send('match:more', { yes: true });
+    assert.equal(late.last('match:more').yes, true);
+    assert.deepEqual(outcomes.map((o) => o.lost), [idOf(y.name)]);
+    assert.ok(late.last('table:view').clock > 100, 'the game goes on');
+    await until(() => clients.filter((c) => c.frames.filter((f) => f.type === 'match:late').length > 1).length === 3);
+    late.send('match:leave');
+    assert.equal(z.last('match:more').yes, false, 'the question goes away');
+    assert.equal(outcomes.at(-1)!.lost[0], idOf(late.name)[0]);
+});
+
+test('bot-players sometimes give more time and sometimes not', async (t) => {
+    const answers = new Set<boolean>();
+    for (let i = 0; i < 40 && answers.size < 2; i++) {
+        const { server, clients: [a] } = tables(t, ticTacToeOnline, 2_000, 0.004, ['a']);
+        server.seatPlayers([{ id: 'x', name: 'Х' }], () => undefined);
+        await until(() => a.last('match:more') || a.last('table:closed') || a.last('match:left'));
+        if (a.last('match:more')) answers.add(a.last('match:more').yes);
+        server.dispose();
+    }
+    assert.equal(answers.size, 2);
+});
+
+test('chess: more time from the opponent fills the clocks again; without an answer the game is lost on time', async (t) => {
+    const server = new ChessServer({ pace: 0.004 });
+    t.after(() => server.dispose());
+    const results: any[] = [];
+    server.onResult = (result) => results.push(result);
+    const both = ['a', 'b'].map((name) => new Client(server, name));
+    await until(() => both.every((c) => c.last('match:late')));
+    const black = both.find((c) => !c.last('match:late').own)!;
+    black.send('match:more', { yes: true });
+    const view = black.last('chess:view');
+    assert.deepEqual([view.context.result, view.context.clocks.w, results.length], [null, 120, 0]);
+    await until(() => results.length);
+    assert.deepEqual([results[0].winner, results[0].reason], ['b', 'timeout']);
+    assert.equal(black.last('match:more').yes, false);
+});

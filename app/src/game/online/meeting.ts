@@ -3,17 +3,18 @@
  * were found see each other's record and accept or look for somebody else, and whoever leaves or lets the time of a move
  * run out loses.
  *
- * To a player: `match:found` (`{ players, me, ms }`), `match:accepted` (`{ count, of }`), `match:off` (`{ own, name }`:
+ * To a player: `match:waiting` (`{ players, me, of }`: who waits with them so far, every time somebody comes or goes),
+ * `match:found` (`{ players, me, ms }`), `match:accepted` (`{ count, of }`), `match:off` (`{ own, name }`:
  * the search goes on), `match:play` (`{ on, opponents }`), `match:away` / `match:back` (`{ name }`), `match:left`
- * (`{ name, why, won, ms }`: go on with a bot?), `match:end` (`{ won, why }`).
+ * (`{ name, why, won, ms }`: go on with a bot?), `match:end` (`{ won, why }`), and those of `moreTime.ts`.
  * From a player: `match:answer` (`{ yes }`), `match:bot` (`{ yes }`), `match:leave`.
  */
 
-/** Time for a move; whoever lets it run out loses. */
+/** Time for a move; whoever lets it run out loses, unless all the others give them the same once more (`moreTime.ts`). */
 export const TURN_MS = 30_000;
-/** Time to look at the players who were found; no answer accepts them. */
-export const MEET_MS = 10_000;
-/** The opponent left: time to say whether the game goes on with a bot; no answer ends it. */
+/** Time to accept the players who were found; no answer accepts them. */
+export const MEET_MS = 60_000;
+/** Time to say whether the game goes on with a bot after the opponent left, or whether a late player gets more time; no answer is a no. */
 export const CHOICE_MS = 15_000;
 /** A connection away for less than this is not counted as lost. */
 export const DROP_MS = 5_000;
@@ -90,6 +91,14 @@ export class Matchmaking {
 
     avoids(a: string, b: string): boolean {
         return this.avoided.has(this.pair(a, b));
+    }
+
+    /** Everybody who waits sees the others they may meet, of a table for `size`. */
+    tellWaiting(waiting: readonly string[], size: number): void {
+        for (const id of waiting) {
+            const others = waiting.filter((other) => other !== id && !this.avoids(id, other)).slice(0, size - 1);
+            this.rules.tell(id, 'match:waiting', { players: others.map((other) => this.rules.card(other)), me: this.rules.card(id), of: size });
+        }
     }
 
     propose(people: string[]): void {

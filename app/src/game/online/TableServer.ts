@@ -1,5 +1,6 @@
 import type { LocalServer, ServerPeer, ServerSession, WireMessage } from '../base/GameNetwork';
 import { CHOICE_MS, DROP_MS, Matchmaking, TURN_MS, type MetPlayer, type OpenTable, type Outcome, type PlayerRecord } from './meeting';
+import { MoreTime } from './moreTime';
 import { Shows } from './watching';
 import type { TableCore, TableGame, TableHost, TableStart } from './TableGame';
 
@@ -77,6 +78,8 @@ interface Table {
     /** The result of this game is known: what happens after it changes nobody's record. */
     settled: boolean;
     choice?: Choice;
+    /** Seats that got free while the others are asked about more time for a late player. */
+    free: number[];
     empty?: ReturnType<typeof setTimeout>;
     /** The bot-players by seat: the game's own bot plays for them. */
     personas: (Guest | null)[];
@@ -144,6 +147,7 @@ export class TableServer implements LocalServer {
     private readonly bots: () => { enabled: boolean; delay: number };
     private readonly tick: ReturnType<typeof setInterval>;
     private readonly matchmaking: Matchmaking;
+    private readonly more: MoreTime<Table>;
     private readonly shows = new Shows<Table>(
         (table) => table.seats.forEach((player) => player && this.tellShared(player)),
         ({ table, seat }, peer) => {
@@ -160,7 +164,8 @@ export class TableServer implements LocalServer {
         this.random = options.random ?? Math.random;
         this.pace = options.pace ?? 1;
         this.turnMs = options.turnMs ?? TURN_MS;
-        this.bots = options.bots ?? (() => ({ enabled: true, delay: 10_000 }));
+        this.bots = options.bots ?? (() => ({ enabled: true, delay: 60_000 }));
+        this.more = new MoreTime((id, type, payload) => this.tell(this.players.get(id), type, payload), this.pace, this.random);
         this.matchmaking = new Matchmaking(
             {
                 card: (id) => this.card(id),
@@ -265,6 +270,7 @@ export class TableServer implements LocalServer {
     dispose(): void {
         clearInterval(this.tick);
         this.matchmaking.dispose();
+        this.more.dispose();
         for (const table of this.tables) this.close(table);
         for (const player of this.players.values()) this.stopTimers(player);
         this.release([...this.guests.keys()]);
@@ -300,6 +306,10 @@ export class TableServer implements LocalServer {
         if (message.type === 'watch:stop') return this.shows.end(player.table, id) as undefined;
         if (message.type === 'match:bot') {
             this.choose(player, payload?.yes === true);
+            return;
+        }
+        if (message.type === 'match:more') {
+            this.more.answer(player.table, id, payload?.yes === true);
             return;
         }
         if (!player.table.choice) player.table.core.message(player.seat, message.type, message.payload);
@@ -356,6 +366,7 @@ export class TableServer implements LocalServer {
         if (this.shows.of(table).length) this.tellShared(player);
         if (wasAway) for (const other of this.others(player)) this.tell(other, 'match:back', { name: player.name });
         if (table.choice?.asked.has(player)) this.ask(player, table.choice);
+        this.more.remind(table, player.id);
     }
 
     /** The table went on (or away) without them: the page starts anew. */
@@ -424,8 +435,32 @@ export class TableServer implements LocalServer {
             table.choice.free.push(seat);
             return this.choose(player, false);
         }
-        if (winners.length) return this.offerBot(table, seat, winners, others, { name: player.name, why });
-        table.core.seatLeft(seat);
+        const late = this.more.late(table);
+        if (winners.length || late === player.id) this.more.cancel(table);
+        table.free.push(seat);
+        if (winners.length) return this.offerBot(table, winners, others, { name: player.name, why });
+        // the others are still asked about somebody else: the table stands until then
+        if (late !== undefined && late !== player.id) return this.more.answer(table, player.id, true);
+        this.free(table);
+    }
+
+    /** The game goes on without those who left. */
+    private free(table: Table): void {
+        for (const seat of table.free.splice(0)) table.core.seatLeft(seat);
+    }
+
+    /** The player's time ran out: they lose, unless everybody else who plays gives them more. */
+    private late(table: Table, player: Player | null): void {
+        if (!player || table.choice) return;
+        const others = this.contestants(table).filter((p) => p.id !== player.id && !table.core.out?.(p.seat));
+        const ids = (people: boolean) => others.filter((p) => (table.seats[p.seat] !== null) === people).map((p) => p.id);
+        const done = (yes: boolean) => {
+            if (!yes) return this.dismiss(player, 'time');
+            this.free(table);
+            table.core.resume();
+        };
+        if (this.more.ask(table, player, ids(true), done, ids(false))) table.core.pause();
+        else this.dismiss(player, 'time');
     }
 
     private others(player: Player): Player[] {
@@ -454,6 +489,7 @@ export class TableServer implements LocalServer {
     private close(table: Table): void {
         clearTimeout(table.empty);
         clearTimeout(table.choice?.timer);
+        this.more.cancel(table);
         this.shows.end(table);
         table.core.dispose();
         this.tables.delete(table);
@@ -482,12 +518,12 @@ export class TableServer implements LocalServer {
         return active.length && oneSide && !this.partners(seat, active[0].seat) ? active : [];
     }
 
-    private offerBot(table: Table, seat: number, winners: Contestant[], asked: Player[], question: Choice['question']): void {
+    private offerBot(table: Table, winners: Contestant[], asked: Player[], question: Choice['question']): void {
         table.settled = true;
         table.core.pause();
         const ms = CHOICE_MS * this.pace;
         table.choice = {
-            free: [seat], asked: new Set(asked), winners: winners.map((p) => p.id), question, until: Date.now() + ms,
+            free: table.free.splice(0), asked: new Set(asked), winners: winners.map((p) => p.id), question, until: Date.now() + ms,
             timer: setTimeout(() => [...table.choice!.asked].forEach((p) => this.choose(p, false)), ms),
         };
         for (const player of asked) this.ask(player, table.choice);
@@ -554,6 +590,7 @@ export class TableServer implements LocalServer {
 
     private tellWaiting(): void {
         // The bots of a private table have their seats already.
+        if (this.meets) this.matchmaking.tellWaiting(this.waiting.map((p) => p.id), this.party);
         const here = this.waiting.length + this.party - this.humans;
         for (const p of this.waiting) this.tell(p, 'table:waiting', { here: Math.min(here, this.party - 1), seats: this.party });
     }
@@ -625,7 +662,7 @@ export class TableServer implements LocalServer {
         const empty = seats.flatMap((_, seat) => (taken.includes(seat) ? [] : [seat]));
         const personas = seats.map((p, seat) => (p || empty.includes(seat) ? null : guests.shift() ?? null));
         const table = {
-            seats, personas, people: ids.length, settled: false,
+            seats, personas, people: ids.length, settled: false, free: [] as number[],
             names: seats.map((p, i) => {
                 if (p) return { name: p.name, bot: false, contact: p.contact };
                 if (empty.includes(i)) return { name: '', bot: false, empty: true };
@@ -653,7 +690,7 @@ export class TableServer implements LocalServer {
                 for (const show of this.shows.of(table)) if (show.seat === seat) this.shows.send(show, type, payload);
             },
             dismiss: (seat) => this.dismiss(table.seats[seat], 'over'),
-            forfeit: (seat) => this.dismiss(table.seats[seat], 'time'),
+            forfeit: (seat) => this.late(table, table.seats[seat]),
             finish: (winners) => {
                 if (winners && !table.settled && table.people > 1) {
                     const ids = (test: (seat: number) => boolean) => this.contestants(table).filter((p) => test(p.seat)).map((p) => p.id);

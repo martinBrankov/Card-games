@@ -12,6 +12,7 @@ export interface SpadesConfig {
         seatPlaying: string;
         nil: string;
         hints: {
+            bidOnline: string;
             /** {n} – the suggested bid. */
             bid: string;
             /** {name} */
@@ -52,6 +53,7 @@ export const DEFAULT_SPADES_CONFIG: SpadesConfig = {
         nil: 'нула',
         hints: {
             bid: 'Колко взятки ще вземеш? (0 = нула; съвет: {n})',
+            bidOnline: 'Колко взятки ще вземеш? (0 = нула)',
             botBid: '{name} обявява…',
             lead: 'Твой ход – водиш',
             follow: 'Твой ход – докосни карта два пъти',

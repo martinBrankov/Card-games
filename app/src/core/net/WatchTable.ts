@@ -36,10 +36,11 @@ export class WatchTable implements GameTable {
                 this.players = players;
                 this.names = names;
                 this.watching = players[0].name;
+                this.clock.seats(players);
             })
         );
         this.listening.add(network.messages<TableView>('table:view').subscribe((view) => this.queue.take(arrive(view))));
-        this.listening.add(network.messages('watch:over').subscribe(() => this.clock.show(null)));
+        this.listening.add(network.messages('watch:over').subscribe(() => this.clock.clear()));
         void network.connect().catch(() => undefined); // it tries again by itself
     }
 
@@ -58,7 +59,7 @@ export class WatchTable implements GameTable {
     destroy(): void {
         this.listening.unsubscribe();
         this.queue.clear();
-        this.clock.show(null);
+        this.clock.clear();
         this.views.complete();
     }
 }

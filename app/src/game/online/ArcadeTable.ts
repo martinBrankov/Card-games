@@ -80,6 +80,15 @@ export class ArcadeTable<S> implements TableCore {
         this.stop();
     }
 
+    resume(): void {
+        if (!this.paused) return;
+        this.paused = false;
+        this.last = Date.now();
+        this.touched.fill(this.last);
+        this.waitingSince = this.last;
+        this.loop = setInterval(() => this.tick(), TICK_MS);
+    }
+
     show(seat: number): void {
         this.send(seat, [], true);
     }
@@ -180,13 +189,7 @@ export class ArcadeTable<S> implements TableCore {
             this.state = this.rules.turn(this.state);
             this.frame = people[0];
         }
-        if (this.paused) {
-            this.paused = false;
-            this.last = Date.now();
-            this.touched.fill(this.last);
-            this.waitingSince = this.last;
-            this.loop = setInterval(() => this.tick(), TICK_MS);
-        }
+        this.resume();
         if (this.votes.size && people.every((s) => this.votes.has(s))) this.again();
     }
 

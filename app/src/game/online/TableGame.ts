@@ -38,7 +38,10 @@ export interface TableHost {
     stream(seat: number, type: string, payload: unknown): void;
     /** The game is over and nobody started another one: the person goes. */
     dismiss(seat: number): void;
-    /** The person's time ran out: they lose and leave the table. The core may be paused or disposed after this. */
+    /**
+     * The person's time ran out: they lose and leave the table, unless the others give them more. The core may be paused
+     * (until `resume` or `seatLeft`) or disposed after this.
+     */
     forfeit(seat: number): void;
     /** The game ended; `winners`: their seats (none: a draw), null: unknown. */
     finish(winners: number[] | null): void;
@@ -58,8 +61,10 @@ export interface TableCore {
     readonly over: boolean;
     start(): void;
     message(seat: number, type: string, payload: unknown): void;
-    /** Nothing moves until `seatLeft`: the people decide whether the game goes on with a bot. */
+    /** Nothing moves until `seatLeft` or `resume`: the people decide whether the game goes on. */
     pause(): void;
+    /** On with the same people; whoever is on turn has the whole time of a move again. */
+    resume(): void;
     /** The person of this seat is gone; `host.isHuman(seat)` is already false. The game goes on with a bot. */
     seatLeft(seat: number): void;
     /** The whole game as it is now, for a page that opens anew. */

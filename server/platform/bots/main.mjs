@@ -31,10 +31,12 @@ db.exec(`PRAGMA journal_mode=WAL;
 // Bots that pass for players (on by default: Martin's choice for the site).
 if (!db.prepare('PRAGMA table_info(settings)').all().some((c) => c.name === 'persona'))
     db.exec('ALTER TABLE settings ADD COLUMN persona INTEGER NOT NULL DEFAULT 1');
+/** People look for each other this long before anybody is asked about bots (Martin, 31.12.2026: a minute). */
+const WAIT_S = 60;
 const read = db.prepare('SELECT * FROM settings WHERE operator=? AND game=?');
 const insert = db.prepare('INSERT OR IGNORE INTO settings(operator, game, enabled, delay, version) VALUES (?,?,?,?,1)');
 /** Bots at the common tables are on from the start (Martin, 24.12.2026: every game for more than one player has them); the first three games wait for the operator. */
-const create = (operator, game) => (TABLE_GAMES.includes(game) ? insert.run(operator, game, 1, 10) : insert.run(operator, game, 0, 5));
+const create = (operator, game) => (TABLE_GAMES.includes(game) ? insert.run(operator, game, 1, WAIT_S) : insert.run(operator, game, 0, WAIT_S));
 for (const op of operators) for (const game of games) create(op, game);
 const update = db.prepare('UPDATE settings SET enabled=?, delay=?, persona=?, version=version+1 WHERE operator=? AND game=? AND version=?');
 
@@ -94,6 +96,11 @@ async function copySettings() {
     if (!store) return;
     if (copied === null && all.all().every((r) => r.version === 1)) {
         for (const r of (await store.lastCopy('bots')) ?? []) restore.run(r.operator, r.game, r.enabled, r.delay, r.persona, r.version);
+    }
+    // once: the waits that were the first values before (5 and 10 s) become a minute; what an operator sets later stays
+    if (db.prepare('PRAGMA user_version').get().user_version < 1) {
+        db.prepare('UPDATE settings SET delay=?, version=version+1 WHERE delay IN (5, 10)').run(WAIT_S);
+        db.exec('PRAGMA user_version = 1');
     }
     const rows = all.all();
     const text = new Date().toISOString().slice(0, 10) + JSON.stringify(rows);

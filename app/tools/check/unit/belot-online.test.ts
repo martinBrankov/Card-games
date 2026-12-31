@@ -137,7 +137,19 @@ test('a whole match: both teams see the same score, announcements are said once,
 
 test('the time runs out: the player has lost and is away from the table, the others play on with a bot', async (t) => {
     const { server, outcomes, quits, players: [ana, boris, vera, georgi] } = tableOf(t, { turn: 400 });
+    // the others are asked first: with everybody's consent the turn has its whole time once more
+    await until(() => boris.has('match:late'));
+    assert.equal(ana.last('match:late').own, true);
+    assert.equal(boris.ask('belot:bid', { revision: boris.view.revision, call: 'PASS' }), 'stale', 'the table waits');
+    for (const player of [boris, vera]) player.ask('match:more', { yes: true });
+    assert.equal(ana.has('match:more'), false, 'one has not answered yet');
+    georgi.ask('match:more', { yes: true });
+    assert.deepEqual(ana.last('match:more'), { name: 'Ана', own: true, yes: true });
+    assert.ok(ana.view.clock!.left > 300 && ana.view.turn === 'south');
+    // it runs out again, and one refusal is enough
+    await until(() => boris.frames.filter((f) => f.type === 'match:late').length === 2);
     for (const player of [boris, vera, georgi]) { player.plays = true; player.act(); }
+    vera.ask('match:more', { yes: false });
     await until(() => ana.has('match:end'));
     assert.deepEqual(ana.last('match:end'), { won: false, why: 'time' });
     assert.deepEqual(outcomes, [{ won: [], lost: [ana.id], drew: [], against: [boris.id, georgi.id] }]);

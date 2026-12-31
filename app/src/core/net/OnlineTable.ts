@@ -9,12 +9,14 @@ import { ViewQueue, arrive, type Arrived } from './ViewQueue';
 /** No connection for this long: the player hears about it. */
 const CONNECT_MS = 12_000;
 
-/** What the page does for a table: where „new game“ and „leave“ lead. */
+/** What the page does for a table: where „new game“, „leave“ and „exit“ lead. */
 export interface TablePage {
     /** Looks for a new table (the same address again). */
     again(): void;
     /** Back to the choice „against people / against the computer“. */
     leave(): void;
+    /** Out of the game, to the lobby. */
+    lobby(): void;
 }
 
 /**
@@ -34,6 +36,8 @@ export class OnlineTable implements GameTable {
     /** The last numbered message (`resume` after a lost connection). */
     private last = 0;
     private playing = false;
+    /** Everybody who waits is on the list of `MatchPanel`. */
+    private meeting = false;
     private closed = false;
     private readonly queue = new ViewQueue((arrived) => this.show(arrived));
     /** The newest change, shown or waiting. */
@@ -60,8 +64,13 @@ export class OnlineTable implements GameTable {
         );
         this.listening.add(network.received$.subscribe(({ type, payload, replyTo }) => !replyTo && type.startsWith('table:') && this.receive(type, payload as Record<string, any>)));
         // the opponents are gone: nobody's time runs until the player has decided
-        this.listening.add(network.messages('match:left').subscribe(() => this.clock.show(null)));
-        this.search(1);
+        for (const type of ['match:left', 'match:late']) this.listening.add(network.messages(type).subscribe(() => this.clock.show(null)));
+        // whoever looks for people sees them come one by one (`MatchPanel`); here only the wait at a private table is shown
+        this.listening.add(network.messages('match:waiting').subscribe(() => {
+            this.meeting = true;
+            this.panel.close();
+        }));
+        if (new URLSearchParams(location.search).has('private')) this.search(1);
         void network.connect().catch(() => undefined); // it tries again by itself
     }
 
@@ -106,7 +115,7 @@ export class OnlineTable implements GameTable {
         if (!this.closed) this.network.send('table:leave');
         this.closed = true;
         this.listening.unsubscribe();
-        this.clock.show(null);
+        this.clock.clear();
         this.queue.clear();
         for (const { timer } of this.latest.values()) clearTimeout(timer);
         this.panel.destroy();
@@ -122,12 +131,13 @@ export class OnlineTable implements GameTable {
             if (payload.n <= this.last) return;
             this.last = payload.n;
         }
-        if (type === 'table:waiting') return this.search(payload.here, payload.seats);
-        if (type === 'table:botOffer') return this.offerBots(payload.here);
+        if (type === 'table:waiting') return this.meeting ? undefined : this.search(payload.here, payload.seats);
+        if (type === 'table:botOffer') return this.meeting ? undefined : this.offerBots(payload.here);
         if (type === 'table:start') {
             const start = payload as TableStart;
             this.playing = true;
             this.players = start.players;
+            this.clock.seats(start.players);
             this.names = start.names;
             return this.panel.close();
         }
@@ -195,7 +205,7 @@ export class OnlineTable implements GameTable {
 
     private over(reason: string): void {
         this.closed = true;
-        this.clock.show(null);
+        this.clock.clear();
         const text =
             reason === 'elsewhere' ? 'Влезе в играта от друго място.'
             : reason === 'time' ? 'Времето за хода ти изтече. Губиш играта.'
@@ -205,7 +215,7 @@ export class OnlineTable implements GameTable {
         this.network.destroy();
         this.panel.ask(reason === 'won' ? 'Печелиш!' : 'Край на масата', text, [
             { text: 'Нова маса', primary: true, work: () => this.page.again() },
-            { text: 'Изход', work: () => this.page.leave() },
+            { text: 'Изход', work: () => this.page.lobby() },
         ]);
     }
 

@@ -270,7 +270,7 @@ export async function privateTable(game: string, name: string, seats: number, va
     content.append(count,hint,roster,controls);
     if (code && share) content.append(share(game,code));
     let friends: HTMLDialogElement | undefined;
-    content.append(button('Приятели',()=>{
+    content.append(button('Добави приятел',()=>{
         friends = friendsMenu(code && share ? share(game,code) : undefined);
     }),people,button('Отмени масата',()=>dialog.close()));
     const refresh = async () => {

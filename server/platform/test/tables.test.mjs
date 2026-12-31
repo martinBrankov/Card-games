@@ -220,7 +220,7 @@ test('the two who are found see each other`s games first; who leaves loses, the 
     bob.send('table:join');
     await until(() => ann.last('match:accepted'));
     assert.deepEqual(ann.last('match:found').players, [{ name: 'bob', record: { rating: 1200, wins: 3, losses: 1, leaves: 2, drops: 0 } }]);
-    assert.equal(ann.last('match:found').ms, 10000);
+    assert.equal(ann.last('match:found').ms, 60_000);
     assert.equal(ann.last('table:start'), undefined, 'not before both accept');
     assert.deepEqual(await ann.table(), { table: null });
     ann.send('match:answer', { yes: false });

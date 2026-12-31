@@ -10,7 +10,7 @@ const stub = {
         build.onResolve({ filter: /\/supabaseAuth$/ }, () => ({ path: 'auth', namespace: 'stub' }));
         build.onResolve({ filter: /\/elements$/ }, () => ({ path: 'elements', namespace: 'stub' })); // no Pixi here
         build.onLoad({ filter: /.*/, namespace: 'stub' }, ({ path }) => ({
-            contents: path === 'auth' ? 'export const supabaseAccessToken = async () => "token";' : 'export class Avatar {}',
+            contents: path === 'auth' ? 'export const supabaseAccessToken = async () => "token"; export const supabaseSession = async () => null;' : 'export class Avatar {}; export const turnColour = () => "red";',
         }));
     },
 };
@@ -18,9 +18,10 @@ await (esbuild.build ?? esbuild.default.build)({
     stdin: {
         contents: `export { watchInvites, privateTable } from './shared/social';
             export { TableShare } from './app/src/core/net/TableShare';
+            export { joinTable } from './app/src/core/net/joinTable';
             export { MatchPanel } from './app/src/core/net/MatchPanel';
             export { beforePlay, chooseMode, sharedInvitation } from './app/src/onlinePlay';
-            export { roster, inviteOpponent } from './app/src/core/net/tableFriends';`,
+            export { bindOpponents, roster, inviteOpponent } from './app/src/core/net/tableFriends';`,
         resolveDir: fileURLToPath(new URL('../', import.meta.url)), loader: 'ts',
     },
     bundle: true, format: 'iife', globalName: 'social', target: 'es2022', logLevel: 'error', plugins: [stub], outfile: process.argv[2],

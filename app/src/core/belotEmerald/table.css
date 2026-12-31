@@ -41,10 +41,12 @@ main{width:min(100%,151dvh,1600px);flex:1;align-self:center;position:relative;co
 .name small{display:block;font-size:clamp(11px,2.9cqw,15px);color:#c2bdb2;overflow:hidden;text-overflow:ellipsis}
 .seat.empty .face{filter:grayscale(1) brightness(.55)}
 .clock{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);overflow:visible}
-.clock circle{fill:none;stroke:#ff9d5c;stroke-width:5;stroke-linecap:round;stroke-dasharray:100;animation:time-ring linear both}
-@keyframes time-ring{from{stroke-dashoffset:0;stroke:#ffe199}65%{stroke:#ffe199}to{stroke-dashoffset:100;stroke:#ff6b5c}}
+.clock circle{fill:none;stroke:#00ff2b;stroke-width:8;stroke-linecap:round;stroke-dasharray:100;animation:time-ring linear both}
+@keyframes time-ring{from{stroke-dashoffset:0;stroke:#00ff2b}17%{stroke:#00ff2b}42%{stroke:#ffea00}67%{stroke:#ff0000}to{stroke-dashoffset:100;stroke:#ff0000}}
+.portrait .seconds{position:absolute;inset:0;display:grid;place-items:center;border-radius:50%;background:#00000073;color:#fff;font-size:calc(var(--size)*.44);line-height:1;font-variant-numeric:tabular-nums}
+#bids .seconds{display:inline-block;min-width:1.3em;text-align:left;font-variant-numeric:tabular-nums}
 .time{display:block;width:min(60%,260px);height:4px;margin:7px auto 0;border-radius:2px;background:#ffda8b;transform-origin:left;animation:time-bar linear both}
-@keyframes time-bar{from{transform:none}65%{background:#ffda8b}to{transform:scaleX(0);background:#ff6b5c}}
+@keyframes time-bar{from{transform:none;background:#00ff2b}17%{background:#00ff2b}42%{background:#ffea00}67%{background:#ff0000}to{transform:scaleX(0);background:#ff0000}}
 .fan{position:relative;width:100%;height:calc(var(--size)*.36)}
 .fan svg{position:absolute;width:58%;left:21%;top:0;transform-origin:50% 116%;filter:drop-shadow(-1px 1px 1px #0006)}
 #status{position:absolute;left:50%;top:96.5%;transform:translate(-50%,-50%);color:var(--gold);font-size:clamp(14px,2.25cqh,22px);white-space:nowrap;display:flex;align-items:center;gap:10px;text-shadow:0 1px 4px #000}

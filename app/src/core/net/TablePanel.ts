@@ -5,11 +5,13 @@ export interface PanelButton {
     primary?: boolean;
     /** The question stays open: only this button is spent. */
     stays?: boolean;
+    /** Not yet: there are not enough players. */
+    disabled?: boolean;
     work(): void;
 }
 
 export interface QuestionLook {
-    /** Closed by this name only (`close(name)`). */
+    /** Closed by this name only (`close(name)`); a question of the same name that is open changes in place. */
     name?: string;
     busy?: boolean;
     content?: HTMLElement[];
@@ -21,6 +23,7 @@ export interface QuestionLook {
 /** Shared multiplayer questions and non-blocking table notices. */
 export class TablePanel {
     private dialog: HTMLDialogElement | null = null;
+    private card?: HTMLElement;
     private name = '';
     private status?: HTMLElement;
     private clock?: ReturnType<typeof setInterval>;
@@ -35,15 +38,14 @@ export class TablePanel {
     }
 
     ask(title: string, text: string, buttons: PanelButton[], look: QuestionLook = {}): void {
-        this.close();
+        if (!this.dialog || !look.name || look.name !== this.name) this.open(title);
         this.name = look.name ?? '';
-        const { dialog, content: card, note } = setupPopup(title, 'МУЛТИПЛЕЪР');
-        dialog.classList.add('table-question');
-        // Only a server event, timeout or explicit answer can dismiss this question.
-        dialog.oncancel = event => event.preventDefault();
-        dialog.querySelector('.setup-panel')!.classList.add('mode-card');
-        this.status = note;
-        note.className = 'mode-note';
+        clearInterval(this.clock);
+        const dialog = this.dialog!;
+        const card = this.card!;
+        card.replaceChildren();
+        this.say('');
+        dialog.querySelector('h2')!.textContent = title;
         if (text) {
             const message = document.createElement('p');
             message.textContent = text;
@@ -60,11 +62,12 @@ export class TablePanel {
             spinner.className = 'table-spinner';
             card.append(spinner);
         }
-        for (const { text: label, primary, stays, work } of buttons) {
+        for (const { text: label, primary, stays, disabled, work } of buttons) {
             const button = document.createElement('button');
             button.type = 'button';
             button.className = primary ? 'mode-choice gold' : 'mode-choice';
             button.textContent = label;
+            button.disabled = Boolean(disabled);
             button.onclick = () => {
                 if (stays) button.disabled = true;
                 else if (this.dialog === dialog) this.close();
@@ -85,6 +88,18 @@ export class TablePanel {
             this.clock = setInterval(step, 250);
             card.append(clock);
         }
+    }
+
+    private open(title: string): void {
+        this.close();
+        const { dialog, content, note } = setupPopup(title, 'МУЛТИПЛЕЪР');
+        dialog.classList.add('table-question');
+        // Only a server event, timeout or explicit answer can dismiss this question.
+        dialog.oncancel = event => event.preventDefault();
+        dialog.querySelector('.setup-panel')!.classList.add('mode-card');
+        note.className = 'mode-note';
+        this.status = note;
+        this.card = content;
         this.dialog = dialog;
     }
 
