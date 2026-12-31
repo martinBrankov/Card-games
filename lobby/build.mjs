@@ -33,9 +33,9 @@ async function loadEsbuild() {
  * Game id → { kind → url, small: { kind → url } } for the pictures in lobby/banners/, which are copied to
  * <out>/banners/; their half-size copies in lobby/banners/small/ (`lobby/scripts/small.py`) go to
  * <out>/banners/small/ and are listed only when the full picture is there. `copy: false` only lists them
- * (a server that serves lobby/banners/ itself at <out>/banners/, like the platform's backoffice).
+ * (a server that serves lobby/banners/ itself at <out>/banners/, like the platform's backoffice); `wanted` = which names.
  */
-export function collectBanners(from, to, version, copy = true) {
+export function collectBanners(from, to, version, copy = true, wanted = () => true) {
     const manifest = {};
     if (!existsSync(from)) return manifest;
     for (const [folder, small] of [['', false], ['small', true]]) {
@@ -46,6 +46,7 @@ export function collectBanners(from, to, version, copy = true) {
             const match = BANNER_FILE.exec(name);
             if (!match || !statSync(join(source, name)).isFile()) continue;
             const [, game, rawKind] = match;
+            if (!wanted(game)) continue;
             const kind = rawKind.toLowerCase();
             if (small && !manifest[game]?.[kind]) continue;
             if (copy) copyFileSync(join(source, name), join(to, folder, name));
@@ -89,19 +90,45 @@ function adsenseTag() {
     return /^ca-pub-\d+$/.test(client ?? '') ? `<meta name="google-adsense-account" content="${client}">` : '';
 }
 
-/** Builds the lobby and its backoffice into `out`; `copyBanners: false` leaves the pictures in lobby/banners/. */
-export async function build(out = OUT, { copyBanners = true } = {}) {
+/** Which names of lobby/banners/ the mobile app needs: its games, the kinds they are in and the lobby's own. */
+function bannersOf(ids) {
+    const { categories } = JSON.parse(readFileSync(join(LOBBY, 'data/lobby.json'), 'utf8'));
+    const empty = categories.filter((c) => !c.games.some((g) => ids.includes(g.id))).map((c) => c.id);
+    return (name) => {
+        const part = /^(section|header)-(.+)$/.exec(name);
+        return part ? !empty.includes(part[2]) : name === 'lobby' || ids.includes(name);
+    };
+}
+
+/** The mobile app's lobby: `games` (ids) is the whole catalog and `flags` the built flags. */
+const appData = ({ games, flags }, readGames) => ({
+    name: 'app-data',
+    setup(bundle) {
+        const list = readGames().filter((game) => games.includes(game.id));
+        bundle.onLoad({ filter: /[\\/]core[\\/]game[\\/]games\.generated\.ts$/ }, () => ({ contents: `export const GAME_LIST = ${JSON.stringify(list)};`, loader: 'ts' }));
+        bundle.onLoad({ filter: /[\\/]shared[\\/]flags\.json$/ }, () => ({ contents: JSON.stringify(flags), loader: 'json' }));
+    },
+});
+
+/**
+ * Builds the lobby and its backoffice into `out`; `copyBanners: false` leaves the pictures in lobby/banners/.
+ * `app: { games, flags }` = the lobby inside the mobile app (mobile/app.mjs): only these games and their pictures, no
+ * backoffice, no ads and no texts for search engines.
+ */
+export async function build(out = OUT, { copyBanners = true, app = null } = {}) {
     const auth = process.env.LOBBY_AUTH || defaultAuth();
     if (!['local', 'server', 'supabase'].includes(auth)) throw new Error('LOBBY_AUTH must be local, server or supabase');
     const esbuild = await loadEsbuild();
-    const { writeGameRegistry } = await import(pathToFileURL(join(APP, 'scripts/games.mjs')).href);
+    const { readGames, writeGameRegistry } = await import(pathToFileURL(join(APP, 'scripts/games.mjs')).href);
     writeGameRegistry();
     const version = (process.env.GITHUB_SHA ?? `local-${Date.now()}`).slice(0, 12);
 
     rmSync(join(out, 'out'), { recursive: true, force: true });
     rmSync(join(out, 'banners'), { recursive: true, force: true });
     mkdirSync(join(out, 'out'), { recursive: true });
-    const banners = collectBanners(join(LOBBY, 'banners'), join(out, 'banners'), version, copyBanners);
+    const banners = collectBanners(join(LOBBY, 'banners'), join(out, 'banners'), version, copyBanners, app ? bannersOf(app.games) : undefined);
+    // previews only of the pictures that are in this build
+    const blurs = Object.fromEntries(Object.entries(collectBlurs().blurs).filter(([id]) => banners[id]));
 
     await esbuild.build({
         entryPoints: { lobby: join(LOBBY, 'src/main.ts'), profile: join(LOBBY, 'src/profile.ts') },
@@ -109,7 +136,8 @@ export async function build(out = OUT, { copyBanners = true } = {}) {
         format: 'esm',
         outdir: join(out, 'out'),
         alias: { '@app': join(APP, 'src') },
-        define: { __BANNERS__: JSON.stringify(banners), __BLURS__: JSON.stringify(collectBlurs().blurs), __LOBBY_VERSION__: JSON.stringify(version) },
+        plugins: app ? [appData(app, readGames)] : [],
+        define: { __BANNERS__: JSON.stringify(banners), __BLURS__: JSON.stringify(blurs), __LOBBY_VERSION__: JSON.stringify(version) },
         minify: !!process.env.GITHUB_SHA,
         sourcemap: process.env.GITHUB_SHA ? false : 'inline',
         target: 'es2022',
@@ -118,13 +146,17 @@ export async function build(out = OUT, { copyBanners = true } = {}) {
     writeFileSync(join(out, 'lobby.css'), ['styles.css', 'sponsor.css', 'profile.css'].map(file => readFileSync(join(LOBBY, 'src', file), 'utf8')).join('\n'));
     // the fonts of the games' interface, beside lobby.css
     cpSync(join(APP, 'public/asset-packs/emerald/fonts'), join(out, 'fonts'), { recursive: true });
-    const adsense = adsenseTag();
+    const adsense = app ? '' : adsenseTag();
     const page = (name) => readFileSync(join(LOBBY, name), 'utf8').replaceAll('__VERSION__', version).replace('__AUTH__', auth).replace('<!--ADSENSE-->', adsense);
     // title, description and the text of the first page for search engines (site/data/site.json)
-    writeFileSync(join(out, 'index.html'), page('index.html').replace('<!--SEO-->', () => lobbyHead()).replace('<!--INTRO-->', () => lobbyIntro()).replace('<!--ABOUT-->', () => lobbyAbout()));
+    writeFileSync(join(out, 'index.html'), page('index.html')
+        .replace('<!--SEO-->', () => app ? '<title>Gamuko</title>' : lobbyHead())
+        .replace('<!--INTRO-->', () => app ? '' : lobbyIntro())
+        .replace('<!--ABOUT-->', () => app ? '' : lobbyAbout()));
     writeFileSync(join(out, 'profile.html'), page('profile.html'));
     writeFileSync(join(out, 'privacy.html'), page('privacy.html'));
     writeFileSync(join(out, 'version.json'), JSON.stringify({ version, auth }));
+    if (app) return { out, version, banners };
     const { buildBackoffice } = await import('../backoffice/build.mjs');
     await buildBackoffice(esbuild, out, banners, version);
     return { out, version, banners };
