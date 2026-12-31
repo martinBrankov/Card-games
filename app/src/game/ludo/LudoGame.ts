@@ -9,7 +9,7 @@ import { KINDS, LudoFactory, type LudoComponents } from './LudoFactory';
 import type { LudoLogic } from './LudoLogic';
 import { DEFAULT_LUDO_CONFIG, type LudoConfig } from './config';
 import { boardPieces, fieldOf, pieceId } from './geometry';
-import { movesNow } from './moves';
+import { movesNow, walkMs } from './moves';
 import { YARD, stepsOf } from './rules';
 import type { LudoEmitted, LudoPhase } from './types';
 
@@ -50,7 +50,12 @@ export class LudoGame extends Game<LudoConfig, LudoCommands, LudoOutput> {
     private dialog: Modal | null = null;
     /** „Правила“ was chosen: show the rules when the menu is gone. */
     private rulesNext = false;
-    /** Delayed table effects of the current game; a new game (`started`) and leaving cancel them. */
+    /** Counts the turns shown: an older one that still waits for the table is not shown any more. */
+    private turnShown = 0;
+    /** How long the last move is seen (ms). */
+    private walking = 0;
+    /** The pawn picture of each seat as this player sees them. */
+    private pawns: string[] = [];
 
     constructor(settings: Settings<LudoConfig> | undefined, host: GameHost) {
         super('Ludo', DEFAULT_LUDO_CONFIG, settings, host);
@@ -65,6 +70,7 @@ export class LudoGame extends Game<LudoConfig, LudoCommands, LudoOutput> {
     // ---------------------------------------------------------------- lifecycle
 
     protected build(): void {
+        this.pawns = this.factory.pawns;
         this.parts = this.factory.createComponents();
         this.logic = this.factory.createLogic();
         this.host.scene.add(...this.sceneOrder());
@@ -75,10 +81,10 @@ export class LudoGame extends Game<LudoConfig, LudoCommands, LudoOutput> {
 
     /** Everybody sits at the bottom left with their own colour: the board turns so that its corner of that colour is there. */
     protected override takeSide(side: number): void {
-        const pawns = fromSide(this.factory.pawns, side);
+        this.pawns = fromSide(this.factory.pawns, side);
         this.parts.board.configure({ turns: side });
-        this.parts.names.forEach((name, seat) => name.configure({ assets: { icon: pawns[seat] } }));
-        this.parts.turn.configure({ assets: { icon: pawns[0] } });
+        this.parts.names.forEach((name, seat) => name.configure({ assets: { icon: this.pawns[seat] } }));
+        this.parts.turn.configure({ assets: { icon: this.pawns[this.logic.snapshot?.context.turn ?? 0] } });
     }
 
     protected run(): void {
@@ -99,9 +105,6 @@ export class LudoGame extends Game<LudoConfig, LudoCommands, LudoOutput> {
         if (!this.isRunning) return;
         this.run();
     }
-
-    /** Run `fn` after `ms`, unless a new game starts or the game is left first. */
-
 
     private sceneOrder() {
         const p = this.parts;
@@ -173,6 +176,7 @@ export class LudoGame extends Game<LudoConfig, LudoCommands, LudoOutput> {
     }
 
     private onMoved({ move }: Emitted<'moved'>): void {
+        this.walking = walkMs(move);
         const board = this.parts.board.commands;
         board.emit('setMovable', []);
         board.emit('setDestinations', []);
@@ -183,7 +187,7 @@ export class LudoGame extends Game<LudoConfig, LudoCommands, LudoOutput> {
         });
         if (move.captures) {
             const name = this.config.names[move.captures.player];
-            this.afterDelay(500, () => this.flash({ title: this.config.texts.knocked, subtitle: name }));
+            this.afterDelay(this.walking, () => this.flash({ title: this.config.texts.knocked, subtitle: name }));
         }
         this.notify('moved', { mine: move.player === this.human, knocked: move.captures?.player === this.human });
     }
@@ -191,14 +195,28 @@ export class LudoGame extends Game<LudoConfig, LudoCommands, LudoOutput> {
     private onGameOver({ winner, humanSeat }: Emitted<'gameOver'>): void {
         const t = this.config.texts;
         const win = winner === humanSeat;
-        this.showBanner({ title: win ? t.won : `${this.config.names[winner]} ${t.lost}`, tone: win ? 'success' : 'danger' });
+        // after the last pawn has come home on the board
+        this.afterDelay(this.walking, () => this.showBanner({ title: win ? t.won : `${this.config.names[winner]} ${t.lost}`, tone: win ? 'success' : 'danger' }));
         this.notify('gameOver', { win });
     }
 
     private bindState(): void {
         const watch = <T>(pick: (s: Snapshot) => T, apply: (value: T) => void) => this.listen(this.logic.state$.pipe(map(pick), distinctUntilChanged()), apply);
         watch((s) => s.context.empty.join(), () => showTaken(this.logic.snapshot?.context.empty ?? [], this.parts.portraits, this.parts.names));
-        watch((s) => `${PHASES.find((p) => s.hasTag(p)) ?? ''}:${s.context.turn}:${s.context.dice ?? ''}`, () => this.showTurn());
+        watch((s) => `${PHASES.find((p) => s.hasTag(p)) ?? ''}:${s.context.turn}:${s.context.dice ?? ''}`, () => this.turnChanged());
+    }
+
+    /**
+     * The next player's turn is shown when the die or the pawn of the one before has stopped, so that everybody sees who
+     * did what. What you do yourself is answered at once.
+     */
+    private turnChanged(): void {
+        const id = ++this.turnShown;
+        const { shown, turn } = this.logic.snapshot!.context;
+        if (!shown || (shown.player === this.human && turn === this.human)) return this.showTurn();
+        this.afterDelay(shown.ms, () => {
+            if (id === this.turnShown) this.showTurn();
+        });
     }
 
     /** Whose turn (portrait glow, the plate text), the roll button, and your pawns that may move. */
@@ -213,6 +231,7 @@ export class LudoGame extends Game<LudoConfig, LudoCommands, LudoOutput> {
         p.portraits.forEach((portrait, seat) => portrait.commands.emit('setActive', phase !== 'over' && seat === turn));
         fadeShown(p.turn, phase !== 'over');
         p.turn.commands.emit('setText', phase === 'playerRoll' ? t.yourRoll : phase === 'playerMove' ? t.yourMove : `${this.config.names[turn]} ${t.thinks}`);
+        p.turn.configure({ assets: { icon: this.pawns[turn] } });
         p.turn.alpha = phase === 'botTurn' ? 0.7 : 1;
         p.buttons.commands.emit('showOnly', phase === 'over' ? ['NEW_GAME'] : phase === 'playerRoll' ? ['ROLL'] : []);
         const moves = phase === 'playerMove' ? movesNow(s.context) : [];

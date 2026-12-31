@@ -171,3 +171,12 @@ test('a game without turns: the time shows once half of it is gone without a tou
     await until(() => a.last('table:view').idle);
     assert.ok(a.last('table:view').clock <= 200);
 });
+
+test('the next player\'s clock comes when the last play has been seen on the table; one\'s own second play has no pause', async (t) => {
+    const { view } = table(t);
+    view({ turn: 1, clock: 30_000, context: { shown: { player: 0, ms: 150 } } });
+    assert.equal(shown(), null);
+    await until(() => shown() === 'Мария 30');
+    view({ turn: 1, clock: 30_000, context: { shown: { player: 1, ms: 60_000 } } });
+    assert.equal(shown(), 'Мария 30');
+});

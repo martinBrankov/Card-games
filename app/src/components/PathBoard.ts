@@ -27,6 +27,9 @@ export interface PathBoardConfig {
     turns: number;
     /** A piece's picture as a part of `size`. */
     pieceSize: number;
+    /** One step of a walk, and a straight flight to a field (ms). */
+    stepMs: number;
+    flyMs: number;
     /** Silhouettes for square pack textures, in fractions of the source side. */
     boardRadius?: number;
     discRadius?: number;
@@ -63,14 +66,13 @@ export interface PathBoardOutput {
     tapField: number;
 }
 
-const STEP_MS = 140;
-const FLY_MS = 380;
-
 const DEFAULTS: PathBoardConfig = {
     size: 360,
     fields: [],
     turns: 0,
     pieceSize: 0.075,
+    stepMs: 140,
+    flyMs: 380,
     assets: { board: null, pieces: {}, background: 0xe9dcc0, field: 0xfffaf0, target: 0x4fd06b },
 };
 
@@ -194,12 +196,12 @@ export class PathBoard extends Component<PathBoardConfig, PathBoardCommands, Pat
         this.piecesLayer.addChild(sprite); // on top while it walks
         for (const field of move.path) {
             const c = this.fieldCenter(field);
-            await tween(sprite, { x: c.x, y: c.y }, move.path.length > 1 ? STEP_MS : FLY_MS, ease.inOutQuad).done;
+            await tween(sprite, { x: c.x, y: c.y }, move.path.length > 1 ? this.config.stepMs : this.config.flyMs, ease.inOutQuad).done;
             if (sprite.destroyed) return;
         }
         if (knocked && move.knocked && !knocked.sprite.destroyed) {
             const c = this.fieldCenter(move.knocked.field);
-            await tween(knocked.sprite, { x: c.x, y: c.y }, FLY_MS, ease.inOutQuad).done;
+            await tween(knocked.sprite, { x: c.x, y: c.y }, this.config.flyMs, ease.inOutQuad).done;
         }
         this.drawMarks();
     }
@@ -210,7 +212,7 @@ export class PathBoard extends Component<PathBoardConfig, PathBoardCommands, Pat
         this.sprites.delete(id);
         this.movable = this.movable.filter((x) => x !== id);
         this.drawMarks();
-        void tween(entry.sprite, { alpha: 0 }, FLY_MS, ease.inOutQuad).done.then(() => entry.sprite.destroy());
+        void tween(entry.sprite, { alpha: 0 }, this.config.flyMs, ease.inOutQuad).done.then(() => entry.sprite.destroy());
     }
 
     // ---------------------------------------------------------------- marks

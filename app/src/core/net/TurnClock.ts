@@ -20,6 +20,8 @@ export interface RunningTurn {
     /** The seat from this side of the table (0: the bottom one), and who sits there. */
     seat: number;
     name: string;
+    /** Not shown before this (`Date.now()`): the table still shows what the player before did. */
+    from?: number;
 }
 
 /**
@@ -70,7 +72,8 @@ export class TurnClock {
     }
 
     private step(): void {
-        const { turn, total } = this;
+        const { total } = this;
+        const turn = this.turn && Date.now() >= (this.turn.from ?? 0) ? this.turn : null;
         const left = turn ? Math.max(0, turn.until - Date.now()) : 0;
         const { scene } = TurnClock;
         // Belot's Emerald table hides the scene and shows the time by itself (core/belotEmerald)
@@ -151,7 +154,14 @@ export const OWN_TURN = 'Твой ход';
  * Whose time runs at a common table; null: nobody's, the player has already answered, or a plain bot plays (it takes no
  * time). `watching`: for somebody who only watches, every turn is somebody else's.
  */
-export function tableTurn({ clock, waiting, idle, turn }: TableView, until: number, players: TableStart['players'], watching = false): RunningTurn | null {
+export function tableTurn(view: TableView, until: number, players: TableStart['players'], watching = false): RunningTurn | null {
+    const running = whoseTurn(view, until, players, watching);
+    // a game may say how long the last play is seen on its table (`shown`, „Не се сърди, човече“)
+    const last = (view.context as { shown?: { player: number; ms: number } | null } | undefined)?.shown;
+    return running && last && last.player !== view.turn ? { ...running, from: Date.now() + last.ms } : running;
+}
+
+function whoseTurn({ clock, waiting, idle, turn }: TableView, until: number, players: TableStart['players'], watching: boolean): RunningTurn | null {
     if (clock === undefined || waiting) return null;
     const me = { seat: 0, name: players[0]?.name ?? '' };
     if (idle) return { ...me, own: true, label: TOUCH, until };

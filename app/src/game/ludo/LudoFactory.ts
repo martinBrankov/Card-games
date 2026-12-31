@@ -4,6 +4,7 @@ import { GoldSkin } from '../skins/GoldSkin';
 import { LudoLogic } from './LudoLogic';
 import type { LudoConfig } from './config';
 import { fieldPoints } from './geometry';
+import { FLY_MS, STEP_MS } from './moves';
 
 /** Everything on the „Не се сърди, човече“ screen; seat arrays go 0 (you) … 3. */
 export interface LudoComponents {
@@ -53,6 +54,8 @@ export class LudoFactory extends GameFactory<LudoConfig, LudoComponents, LudoLog
                 size: 392,
                 fields: fieldPoints(BOARD_MARGIN),
                 pieceSize: 0.066,
+                stepMs: STEP_MS,
+                flyMs: FLY_MS,
                 assets: { board: this.asset('ludoBoard'), pieces: Object.fromEntries(KINDS.map((k, i) => [k, this.asset(PAWN_ROLES[i])])) },
             }),
             dice: this.create(Dice, { size: 54, gap: 8, whiteResin: true }),

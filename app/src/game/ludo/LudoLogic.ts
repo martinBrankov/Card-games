@@ -1,6 +1,6 @@
 import { enqueueActions, setup } from 'xstate';
 import { GameLogic } from '../base/GameLogic';
-import { botMove, canMove, createContext, humansTurn, move, newGame, roll, rollDie, type LudoInput, type Step } from './moves';
+import { botMove, botPause, canMove, createContext, humansTurn, move, newGame, roll, rollDie, type LudoInput, type Step } from './moves';
 import type { LudoContext, LudoEmitted, LudoEvent, LudoPhase } from './types';
 
 interface Enqueue {
@@ -24,7 +24,7 @@ const machine = setup({
     },
 
     delays: {
-        botThinks: ({ context }) => context.rules.botDelay,
+        botThinks: ({ context }) => botPause(context),
     },
 
     guards: {

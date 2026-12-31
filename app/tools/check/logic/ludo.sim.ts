@@ -2,7 +2,7 @@
 import { LudoLogic } from '../../../src/game/ludo/LudoLogic';
 import { chooseMove } from '../../../src/game/ludo/bot';
 import { FIELD_CELLS, fieldOf } from '../../../src/game/ludo/geometry';
-import { createContext, move, roll } from '../../../src/game/ludo/moves';
+import { FLY_MS, ROLL_MS, STEP_MS, botPause, createContext, move, roll } from '../../../src/game/ludo/moves';
 import { HOME, YARD, applyMove, initialPieces, legalMoves, onlySixHelps, trackField } from '../../../src/game/ludo/rules';
 import type { LudoEmitted } from '../../../src/game/ludo/types';
 
@@ -64,6 +64,17 @@ check('each home row starts next to the field before the player’s start', [0, 
     step = roll(step.context, 4);
     step = move(step.context, 0);
     check('after the move the next player', step.context.turn === 1 && step.context.pieces[0][0] === 4);
+}
+
+// ---- the pace: nobody plays before the die and the pawn of the one before have stopped
+{
+    let step = roll(createContext(), 6);
+    check('a bot looks at the die first', botPause(step.context) > ROLL_MS + 500 && step.context.shown?.player === 0);
+    step = move(step.context, 0);
+    check('… and at the pawn that comes out', botPause(step.context) > FLY_MS + 300);
+    step = move(roll(step.context, 5).context, 0);
+    check('… and at its whole walk', step.context.turn === 1 && step.context.shown?.player === 0 && botPause(step.context) > 5 * STEP_MS + 500);
+    check('simulations do not wait', botPause({ ...step.context, rules: { ...step.context.rules, botDelay: 0 } }) === 0);
 }
 
 // ---- the bot

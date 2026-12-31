@@ -3,7 +3,7 @@ import type { LudoMove } from './rules';
 export interface LudoRules {
     /** The seat you play (0 = bottom-left, then clockwise). */
     humanSeat: number;
-    /** Bots wait this long before rolling / moving (ms). */
+    /** Bots roll / move this long after the die or the pawn before them has stopped (ms); 0 = at once, for simulations. */
     botDelay: number;
     /** Rolls you get for a 6 when only a 6 can help. */
     tries: number;
@@ -22,6 +22,8 @@ export interface LudoContext {
     /** Rolls used this turn while only a 6 could help. */
     tries: number;
     lastMove: LudoMove | null;
+    /** What was played last and how long it is seen on the table (ms): the next turn waits for it. */
+    shown?: { player: number; ms: number } | null;
     winner: number | null;
 }
 
