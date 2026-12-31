@@ -1,4 +1,4 @@
-import { ActionBar, Dice, LadderBoard, Modal, TextPlate } from '../../components';
+import { ActionBar, Dice, LadderBoard, Modal, PlayerScore, TextPlate } from '../../components';
 import { GameFactory } from '../base/GameFactory';
 import { GOLD, GoldSkin } from '../skins/GoldSkin';
 import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
@@ -9,8 +9,8 @@ import type { LaddersConfig } from './config';
 export interface LaddersComponents extends PuzzleScreen {
     board: LadderBoard;
     dice: Dice;
-    you: TextPlate;
-    bot: TextPlate;
+    you: PlayerScore;
+    bot: PlayerScore;
     status: TextPlate;
     tools: ActionBar;
 }
@@ -51,8 +51,9 @@ export class LaddersFactory extends GameFactory<LaddersConfig, LaddersComponents
             assets: { boardImage: this.asset('laddersBoard'), pawnImages: [this.asset('laddersPawnRed'), this.asset('laddersPawnBlue')] },
         });
         const dice = this.create(Dice, { size: 64, whiteResin: true });
-        const you = kit.plate('', 150);
-        const bot = kit.plate('', 150);
+        const player = (name: string, role: string, side: 'left' | 'right') => this.create(PlayerScore, { side, image: this.asset(role), texts: { name } });
+        const you = player(t.you, 'avatarPlayer', 'left');
+        const bot = player(t.bot, 'avatarLeft', 'right');
         const status = kit.line('', 360, 26);
         const tools = kit.bar(
             [
@@ -67,7 +68,8 @@ export class LaddersFactory extends GameFactory<LaddersConfig, LaddersComponents
         const banner = kit.banner();
         return {
             backdrop, title, menu, banner, board, dice, you, bot, status, tools,
-            plates: [you, bot],
+            plates: [],
+            players: [you, bot],
             maximizeBoard: true,
             body: [board, status, tools],
             overBoard: [dice],

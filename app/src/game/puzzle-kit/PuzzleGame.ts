@@ -17,6 +17,8 @@ export interface PuzzleScreen {
     replayButton?: ActionBar;
     /** Counters in a row under the title. */
     plates: TextPlate[];
+    /** The two players with their scores in that row, in place of counters. */
+    players?: PuzzleItem[];
     /** Stacked under the counters, centred: the board first (the banner shows over it), then lines and buttons. */
     body: PuzzleItem[];
     /** With `maximizeBoard: false`: the board may still grow up to the column's width. */
@@ -290,12 +292,13 @@ export abstract class PuzzleGame<C extends PuzzleConfig, Cmd extends SignalMap &
 
         const body = p.body.filter((item) => item.visible);
         const board = p.board ?? p.body[0];
+        const top = p.players ?? p.plates;
         if ((p.maximizeBoard ?? !p.expandBoard) && board && body.includes(board)) {
             const lead = body.indexOf(board);
             const rowsAbove = body.slice(0, lead);
             const controls = body.slice(lead + 1);
             const gap = 8;
-            const platesHeight = Math.max(0, ...p.plates.map((plate) => plate.layoutHeight)) + 2 * gap;
+            const platesHeight = Math.max(0, ...top.map((plate) => plate.layoutHeight)) + 2 * gap;
             const above = rowsAbove.reduce((sum, item) => sum + item.layoutHeight + gap, platesHeight);
             const below = controls.reduce((sum, item) => sum + item.layoutHeight + gap, gap);
             p.fitBoard?.(boardRoomAspect(size, above, below));
@@ -306,8 +309,8 @@ export abstract class PuzzleGame<C extends PuzzleConfig, Cmd extends SignalMap &
             }
             place(p.menu, 10, TOP.menu);
             if (!inlineTitle) center(p.title, TOP.title);
-            let x = (FRAME_WIDTH - p.plates.reduce((w, plate) => w + plate.layoutWidth + gap, -gap)) / 2;
-            for (const plate of p.plates) {
+            let x = (FRAME_WIDTH - top.reduce((w, plate) => w + plate.layoutWidth + gap, -gap)) / 2;
+            for (const plate of top) {
                 place(plate, x, inset + gap);
                 x += plate.layoutWidth + gap;
             }
@@ -334,9 +337,9 @@ export abstract class PuzzleGame<C extends PuzzleConfig, Cmd extends SignalMap &
         const { place, center } = fitFrame(size, { width: FRAME_WIDTH, height: Math.max(height + extra, 640) });
         place(p.menu, 10, TOP.menu);
         if (!inlineTitle) center(p.title, FRAME_WIDTH / 2, TOP.title);
-        const platesWidth = p.plates.reduce((w, plate) => w + plate.layoutWidth, 0) + (p.plates.length - 1) * 8;
+        const platesWidth = top.reduce((w, plate) => w + plate.layoutWidth, 0) + (top.length - 1) * 8;
         let x = (FRAME_WIDTH - platesWidth) / 2;
-        for (const plate of p.plates) {
+        for (const plate of top) {
             place(plate, x, platesTop);
             x += plate.layoutWidth + 8;
         }
@@ -366,7 +369,9 @@ export abstract class PuzzleGame<C extends PuzzleConfig, Cmd extends SignalMap &
         const column = 400;
         const restHeight = rest.reduce((h, item) => h + item.layoutHeight + GAP, 0);
         const titleHeight = inlineTitle ? 0 : 70;
-        const columnHeight = titleHeight + p.plates.length * 48 + 16 + restHeight;
+        const top = p.players ?? p.plates;
+        const step = p.players ? Math.max(...top.map((item) => item.layoutHeight)) + 8 : 48;
+        const columnHeight = titleHeight + top.length * step + 16 + restHeight;
         const H = Math.max(bh + 60, columnHeight + 40, 520);
         const { place, center } = fitFrame(size, { width: bw + 60 + column, height: H });
         if (board) place(board, 30, (H - bh) / 2);
@@ -376,9 +381,9 @@ export abstract class PuzzleGame<C extends PuzzleConfig, Cmd extends SignalMap &
         place(p.menu, bw + 60, y);
         if (!inlineTitle) center(p.title, cx + 20, y + 2);
         y += titleHeight;
-        for (const plate of p.plates) {
+        for (const plate of top) {
             center(plate, cx, y);
-            y += 48;
+            y += step;
         }
         y += 16;
         for (const item of rest) {

@@ -1,5 +1,5 @@
 import {
-    ActionBar, ArrowCubeView, VoxelView, Backdrop, BackgammonBoard, BattleshipBoard, Banner, PhysicsField, PowerMeter, SpinPicker, SlotReels, SpinWheel, BetTable, NumberBoard, BallTray, ScratchCard, FlightSky, RosterPanel, CapturedTray, CellGrid, SlidingBoard, GemBoard, MergeGrid, LevelChain, PairGrid, ShapeSorter, BalloonSky, LetterPicker, Gallows, StoneBoard, DropBoard, DominoLine, DominoHand, PegBoard, PointBoard, TrackBoard, LetterGrid, LetterRack, NonogramBoard, RoomBoard, LineBoard, TubeRack, JigsawTable, TangramBoard, IslandBoard, BlockWell, BlockGrid, BubbleField, SnakeField, DartBoard, PenaltyGoal, ArcheryRange, FishingLake, FlyerField, ShooterField, TankArena, RabbitView, RunnerTrack, ColouringBoard, AlphabetCard, CountingMat, MazeBoard, AnimalCards, MancalaBoard, LadderBoard, DotsBoard, Dice, DefenseField, DefenseHud, DefenseShop, TowerMenu, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, SolitaireTable, MeldRow, CardTable, ChatPanel, ChipStack, CommunityCards, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, TrickHistory, VirtualKeyboard, AssociationGrid, TextFields, PictureHand, PicturePile,
+    ActionBar, ArrowCubeView, VoxelView, Backdrop, BackgammonBoard, BattleshipBoard, Banner, PhysicsField, PowerMeter, SpinPicker, SlotReels, SpinWheel, BetTable, NumberBoard, BallTray, ScratchCard, FlightSky, RosterPanel, CapturedTray, CellGrid, SlidingBoard, GemBoard, MergeGrid, LevelChain, PairGrid, ShapeSorter, BalloonSky, LetterPicker, Gallows, StoneBoard, DropBoard, DominoLine, DominoHand, PegBoard, PointBoard, TrackBoard, LetterGrid, LetterRack, NonogramBoard, RoomBoard, LineBoard, TubeRack, JigsawTable, TangramBoard, IslandBoard, BlockWell, BlockGrid, BubbleField, SnakeField, DartBoard, PenaltyGoal, ArcheryRange, FishingLake, FlyerField, ShooterField, TankArena, RabbitView, RunnerTrack, ColouringBoard, AlphabetCard, CountingMat, MazeBoard, AnimalCards, MancalaBoard, LadderBoard, DotsBoard, Dice, DefenseField, DefenseHud, DefenseShop, TowerMenu, CardPile, ChessBoard, DrawRow, TextPlate, TileBoard, SolitaireTable, MeldRow, CardTable, ChatPanel, ChipStack, CommunityCards, ConnectionStatus, Hand, Lobby, Modal, Picture, PlayerSeat, PlayerScore, Portrait, RadioGroup, ScoreBoard, Stepper, Talon, TeamScore, Toaster, TrickArea, TrickHistory, VirtualKeyboard, AssociationGrid, TextFields, PictureHand, PicturePile,
     type PictureCardData,
     deckCards, type CardData,
 } from '@app/components';
@@ -224,6 +224,13 @@ export const COMPONENTS: LibraryEntry[] = [
         { caption: 'обикновен', part: row([create(PlayerSeat, { texts: { name: 'Иван', status: 'Пас' }, cardCount: 8, score: 42, online: true }), create(PlayerSeat, { texts: { name: 'Мария' }, cardCount: 5 })], 24) },
         ...(gold ? [{ caption: 'златен скин', part: gold.create(PlayerSeat, { texts: { name: 'Партньор' }, image: gold.skin.avatar('partner'), assets: { namePlate: gold.skin.namePlate(), glow: gold.skin.glow } }) }] : []),
     ]),
+    component('PlayerScore', ({ create, gold }) => {
+        const make = gold ? gold.create : create;
+        const player = (side: 'left' | 'right', who: 'player' | 'left', name: string, score: string, color: number) => make(PlayerScore, { side, image: gold?.skin.avatar(who) ?? null, texts: { name, score }, color });
+        const [you, other] = [player('left', 'player', 'ТИ', '46', 0xd9534f), player('right', 'left', 'ГЕОРГИ', '58', 0x4a90d9)];
+        you.commands.emit('setActive', true);
+        return [{ caption: 'двамата играчи с резултатите си', part: row([you, other], 8) }];
+    }),
     component('Portrait', ({ create, gold }) => {
         const make = gold ? gold.create : create;
         const portrait = make(Portrait, { size: 84, image: gold?.skin.avatar('left') ?? null, texts: { name: 'Ляв играч' }, ...(gold ? { assets: { label: gold.skin.namePlate() } } : {}) });
