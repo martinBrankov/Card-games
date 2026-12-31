@@ -146,6 +146,12 @@ const categorySteps: { added?: { after: string; id: string; name: string; color:
             ['rails', 'build', 'puzzles'],
         ],
     },
+    {
+        moves: [
+            ['slide-merge', 'puzzles', 'more'],
+            ['merge', 'physics', 'more'],
+        ],
+    },
 ];
 
 /** The saved lobby with the category changes made since it was saved; the saved one itself is not changed. */
