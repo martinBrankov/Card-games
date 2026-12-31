@@ -243,9 +243,9 @@ export function mountEmerald(instance: AnyGame, stage: Stage, share?: ()=>void) 
     const seats = positions.map((_, p) => {
         const node = document.createElement('div');
         node.className = 'seat p' + p;
-        node.innerHTML = (p ? '<div class="fan"></div>' : '') +
+        node.innerHTML = '<div class="fan" hidden></div>' +
             '<div class="portrait"><div class="face"></div></div>' +
-            (p ? '<div class="name"></div>' : '');
+            '<div class="name" hidden></div>';
         $('#seats').append(node);
         return node;
     });
@@ -262,16 +262,15 @@ export function mountEmerald(instance: AnyGame, stage: Stage, share?: ()=>void) 
             const dealer = portrait.querySelector('.dealer');
             if (t?.dealer !== seat) dealer?.remove();
             else if (!dealer) portrait.insertAdjacentHTML('beforeend', '<span class="dealer" title="Раздава">Р</span>');
-            if (!p) return;
-            if (t && location.search.includes('server=') && !location.search.includes('private=')) {
+            if (p && t && !watched(t) && location.search.includes('server=') && !location.search.includes('private=')) {
                 const face = portrait as HTMLElement;
                 face.style.pointerEvents = 'auto';
                 face.onclick = () => inviteOpponent(t.names[seat] ?? '');
             }
             const fan = node.querySelector<HTMLElement>('.fan')!;
             const label = node.querySelector<HTMLElement>('.name')!;
-            fan.hidden = label.hidden = !t;
-            if (!t) return;
+            fan.hidden = label.hidden = !t || (!p && !watched(t));
+            if (!t || fan.hidden) return;
             const count = t.counts[seat];
             if (fan.childElementCount !== count) {
                 fan.innerHTML = Array.from({length: count}, (_,i) =>
@@ -301,6 +300,7 @@ export function mountEmerald(instance: AnyGame, stage: Stage, share?: ()=>void) 
         const prev = state;
         const wasDone = done();
         state = t;
+        $('#game').classList.toggle('spectator', watched(t));
         if (held) notice('');
         // Online the next deal comes by itself: the score goes away with it.
         if (t.online && wasDone && !done() && !asking) {
@@ -335,9 +335,9 @@ export function mountEmerald(instance: AnyGame, stage: Stage, share?: ()=>void) 
                 '<div aria-label="' + name(seat) + ' · ' + label(cardCode(c)) + '" class="played from' + positions.indexOf(seat) +
                 (i >= (prev?.trick.length ?? 0) ? ' arrive' : '') + '">' + card(cardCode(c)) + '</div>').join('');
         }
-        const hand = t.hand.map(cardCode).sort((a,b) => order(a)-order(b));
+        const hand = (watched(t) ? [] : t.hand).map(cardCode).sort((a,b) => order(a)-order(b));
         const legal = t.playable.map(cardCode);
-        if (t.watched) hand.push(...Array.from({ length: t.watched }, (_, i) => 'back' + i));
+        $('#hand').hidden = watched(t);
         // Keep surviving cards mounted so the fan can glide to its new spacing.
         const fan = $('#hand');
         const nodes = new Map(Array.from(fan.querySelectorAll('button'), el => [el.dataset.card!, el]));
@@ -347,12 +347,11 @@ export function mountEmerald(instance: AnyGame, stage: Stage, share?: ()=>void) 
             const node = nodes.get(code) ?? document.createElement('button');
             if (!nodes.has(code)) {
                 node.dataset.card = code;
-                const back = code.startsWith('back');
-                node.setAttribute('aria-label', back ? 'Карта' : label(code));
-                node.innerHTML = back ? '<svg viewBox="0 0 100 144"><use href="#back"/></svg>' : card(code);
+                node.setAttribute('aria-label', label(code));
+                node.innerHTML = card(code);
                 fan.insertBefore(node,fan.children[i] ?? null);
             }
-            node.className = 'mine' + (code.startsWith('back') ? ' back' : '') + (legal.length && !legal.includes(code) ? ' unavailable' : '');
+            node.className = 'mine' + (legal.length && !legal.includes(code) ? ' unavailable' : '');
             node.disabled = !legal.length;
             node.style.setProperty('--i', String(x));
             node.style.setProperty('--rise', String(.024*x*x-.115));

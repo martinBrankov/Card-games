@@ -82,6 +82,15 @@ async def watch(browser, base: str, server: str, game: str) -> list[str]:
             problems.append(f'the viewer sent {sent}')
         if not await page.locator('.watch-live').count():
             problems.append('it does not say that it is live')
+        if game == 'belot' and await page.locator('#play.emerald-active').count():
+            if await page.locator('#hand button').count() or not await page.locator('.p0 .name').is_visible():
+                problems.append('the viewer still has a player hand or lacks the host name')
+            if not await page.locator('.p0 .fan svg').count():
+                problems.append('no card backs above the host')
+            badge = await page.locator('.watch-live').bounding_box()
+            header = await page.locator('#game header').bounding_box()
+            if badge['y'] + badge['height'] > header['y']:
+                problems.append('the live badge overlaps the game header')
         if seen := await page.evaluate(CONTROLS):
             problems.append(f'controls: {seen}')
     except Exception as error:  # noqa: BLE001 – one game must not stop the others

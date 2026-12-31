@@ -402,6 +402,12 @@ dialog.social.game-setup {
 .private-table h2 { margin-bottom: 6px; }
 /* Somebody who watches: nothing in the game answers a touch. */
 .watching #stage { pointer-events: none; }
+.watching:has(#play.emerald-active) {
+    --live-row: 32px;
+    --live-header: clamp(54px, 8.5dvh, 72px);
+}
+.watching:has(#play.emerald-active) .turn-clock { top: calc(env(safe-area-inset-top, 0px) + var(--live-row) + var(--live-header)); }
+.watching:has(#play.emerald-active) .turn-clock > div { margin-top: 0; }
 div.watch-live { pointer-events: none; }
 .watch-live {
     position: fixed;
