@@ -22,6 +22,7 @@ site/                                   static pages about the games for people 
 backoffice/                             THE ONE BACKOFFICE (built into /lobby/backoffice/ by lobby/build.mjs; also served by server/platform/policy.mjs): site sections + operator sections (section „Backoffice“)
 shared/                                 code + data used by app, lobby, backoffice and servers: social.ts (friends, invitations, private tables), playerSession.ts (`AuthMode` local / server / supabase, `activeSession`), supabaseAuth.ts + supabase.json (player accounts on Supabase Auth, see app/docs/lobby.md; `supabaseAccount` = id / name / `app_metadata.admin`), adminGate.ts (admin lock of the docs + backoffice), flags.ts + flags.json, siteRules.ts (the global limits: games / categories on or off for all operators with exceptions per operator; `operatorView` hides them in an operator's lobby), adminGate.ts
 server/                                 Node servers (lobby-auth, platform, associations, flight) + flags.mjs (feature flags for servers)
+mobile/                                 the native app (Capacitor): app.mjs (lobby + the games of app.json in one app), android/ (activity, icon), test/, prepare.mjs (one game); README.md
 mcp/                                    MCP server for agents (server.mjs, check.mjs = smoke test + CLI), registered in .mcp.json
 docs/agents/                            agent docs (this folder)
 AGENTS.md, CLAUDE.md, README.md         entry points
@@ -29,6 +30,7 @@ check.sh                                every check of both projects
 .github/workflows/deploy.yml            on push to main: build app (npm ci) + design tool + lobby + AI Team panel → one GitHub Pages site
 .github/workflows/checks.yml            on push / PR: ./check.sh + the sign-in gate and feature flags of the built site (beside the deploy, never delays it)
 .github/workflows/play.yml              on push / PR: play.py plays every game in a browser, on six machines (apart from checks.yml, which the game servers wait for)
+.github/workflows/android.yml           on a change in mobile/ or by hand: APK → emulator test without internet → release `android-pilot`
 ai-team/scripts/archive-gpt-originals.sh  GPT's imported originals → branch gpt-originals (--restore <folder> for a re-import)
 ```
 
