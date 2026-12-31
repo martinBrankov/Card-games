@@ -39,7 +39,7 @@ const GHOST_ID = 99999;
 
 /**
  * „Кърлинг“: the sheet in the shared physics `World` (`sheet.ts`) on a `PhysicsField`. The player pulls the stone at
- * the hack back like a slingshot (a dotted path on the easy level) and sweeps by holding a finger on the ice; the
+ * the hack back like a slingshot (a dotted path on the easy level and online) and sweeps by holding a finger on the ice; the
  * bot's throws come planned from `CurlingLogic`. When everything is still, the stones in play go to the logic.
  */
 export class CurlingGame extends PhysicsGame<CurlingConfig, CurlingCommands, CurlingOutput> {
@@ -115,7 +115,7 @@ export class CurlingGame extends PhysicsGame<CurlingConfig, CurlingCommands, Cur
         this.drawGuides();
     }
 
-    /** The house, the lines, and – while pulling – the aim (a path with its curl on the easy level). */
+    /** The house, the lines, and – while pulling – the aim (a path with its curl on the easy level and online). */
     private drawGuides(): void {
         const [r12, r8, r4, button] = HOUSE.rings;
         const guides: FieldGuide[] = [
@@ -130,7 +130,7 @@ export class CurlingGame extends PhysicsGame<CurlingConfig, CurlingCommands, Cur
         if (this.pull) {
             const t = this.throwFromPull();
             const preview = this.logic.snapshot!.context.level;
-            if (preview === 'easy') for (const p of this.path(t)) guides.push({ circle: { x: p.x, y: p.y, radius: 1.8 }, color: 0x37474f, width: 2.5, alpha: 0.7 });
+            if (this.onlineTable || preview === 'easy') for (const p of this.path(t)) guides.push({ circle: { x: p.x, y: p.y, radius: 1.8 }, color: 0x37474f, width: 2.5, alpha: 0.7 });
             else {
                 const len = preview === 'medium' ? glide(t.speed) : 90;
                 const end = { x: MID + Math.sin(t.angle) * len, y: SHEET.hack - Math.cos(t.angle) * len };
@@ -155,7 +155,7 @@ export class CurlingGame extends PhysicsGame<CurlingConfig, CurlingCommands, Cur
         return { angle: Math.max(-0.35, Math.min(0.35, Math.atan2(-dx, Math.max(1, dy)))), speed, turn: this.turn };
     }
 
-    /** The stone's way on empty ice (drag and curl, no sweeping): dots for the easy level. */
+    /** The stone's way on empty ice (drag and curl, no sweeping): dots for the easy level and online. */
     private path(t: Throw): { x: number; y: number }[] {
         const sheet = buildSheet([]);
         const body = deliver(sheet, 'player', t);

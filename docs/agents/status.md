@@ -99,6 +99,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- 2026-12-31 · **Curling**. Online aiming uses the same dotted curl as local easy, independent of server bot strength. Ice markings draw below stones. Compared six aim previews and ran curling and online simulations.
+
 - 2026-12-31 · **Ludo dice tray**. Imported the walnut and green felt tray (gpt-originals 2d24299c), protected it in KEEP and tested a roll at 390 × 844.
 
 - 2026-12-31 · **Belot: the dealer mark is over the countdown** (Martin). The ring is added to the portrait after the mark, so `.dealer` has a `z-index`; `belot_table.py` checks it.

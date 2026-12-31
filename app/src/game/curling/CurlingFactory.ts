@@ -46,7 +46,7 @@ export class CurlingFactory extends GameFactory<CurlingConfig, CurlingComponents
     createComponents(): CurlingComponents {
         const t = this.config.texts;
         const kit = this.kit;
-        const field = this.create(PhysicsField, { width: FIELD.width, height: FIELD.height, surface: false });
+        const field = this.create(PhysicsField, { width: FIELD.width, height: FIELD.height, surface: false, guidesOnFloor: true });
         const you = kit.plate('', 170);
         const bot = kit.plate('', 170);
         const status = kit.line(t.aim, 376, 26).asHint(t.aim);
