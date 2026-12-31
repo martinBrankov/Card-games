@@ -16,6 +16,7 @@ import { beforePlay, offersOnline, sharedInvitation } from './onlinePlay';
 import { gameHidden, liveLobby } from './hiddenGames';
 import { SITE_API } from '../../shared/siteApi';
 import { canBeWatched } from './core/spectate';
+import { gameFiles } from './gameFiles';
 
 const params = new URLSearchParams(location.search);
 declare const __SINGLE_GAME__: string | undefined;
@@ -43,6 +44,7 @@ if (await hidden) {
 
 const pack = standalone ? null : params.get('pack');
 const info = gameInfo(gameId ?? '');
+if (info) await gameFiles(info.id, info.name, lobbyUrl());
 
 playScenery((info ?? GAMES[0]).id);
 // The skin: the backoffice's choice for this game (Скинове), or the one asked for in the address.

@@ -16,7 +16,9 @@ import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.Bridge;
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.BridgeWebViewClient;
+import com.getcapacitor.Logger;
 import java.io.IOException;
+import org.json.JSONException;
 
 /** The one screen of the app: the lobby and the games, full screen, from the files inside the app. */
 public class MainActivity extends BridgeActivity {
@@ -75,10 +77,46 @@ public class MainActivity extends BridgeActivity {
     private static class Pages extends BridgeWebViewClient {
 
         private final Bridge bridge;
+        private AppFiles files;
 
         Pages(Bridge bridge) {
             super(bridge);
             this.bridge = bridge;
+        }
+
+        /** Made with the first request, which is not on the screen's thread. */
+        private synchronized AppFiles files() throws IOException, JSONException {
+            if (files == null) files = new AppFiles(bridge.getContext());
+            return files;
+        }
+
+        /**
+         * What is not a file of the app: the questions of shared/appFiles.ts (`/app/state`, `/app/need?game=…&play=1`)
+         * and the files that are downloaded the first time. Null: something else.
+         */
+        private WebResourceResponse download(Uri url) {
+            String path = url.getPath();
+            if (!ours(url) || path == null) return null;
+            try {
+                if (path.equals("/app/state")) return json(files().state());
+                if (path.equals("/app/need")) return json(files().need(url.getQueryParameter("game"), "1".equals(url.getQueryParameter("play"))));
+                return files().has(path) ? new WebResourceResponse(kind(path), null, files().open(path)) : null;
+            } catch (IOException | JSONException error) {
+                Logger.error("Downloads", error);
+                return null;
+            }
+        }
+
+        private static WebResourceResponse json(String text) {
+            return new WebResourceResponse("application/json", "UTF-8", AppFiles.text(text));
+        }
+
+        private static String kind(String path) {
+            if (path.endsWith(".webp")) return "image/webp";
+            if (path.endsWith(".png")) return "image/png";
+            if (path.endsWith(".mp3")) return "audio/mpeg";
+            if (path.endsWith(".glb")) return "model/gltf-binary";
+            return "application/octet-stream";
         }
 
         @Override
@@ -92,7 +130,8 @@ public class MainActivity extends BridgeActivity {
                     return super.shouldInterceptRequest(view, request);
                 }
             }
-            return super.shouldInterceptRequest(view, request);
+            WebResourceResponse downloaded = download(url);
+            return downloaded != null ? downloaded : super.shouldInterceptRequest(view, request);
         }
 
         /** A page of the site that is not in the app (the rules, „За нас“) opens in the browser. */

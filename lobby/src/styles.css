@@ -1705,6 +1705,33 @@ img.spot-img.loaded {
     animation-delay: var(--shine-delay, 0s);
 }
 
+/* the mobile app: the pictures of the game come with its first start (view/Downloads.ts) */
+.tile-download {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 6;
+    padding: 3px 9px;
+    border: 1px solid #ffdb9180;
+    border-radius: 12px;
+    background: #0b0b10cc;
+    color: #ffe9bd;
+    font-size: 11px;
+    font-weight: 700;
+}
+.download-all {
+    display: block;
+    margin: 24px auto 0;
+    padding: 12px 22px;
+    border: 1px solid #ffdb91;
+    border-radius: 24px;
+    background: #17171d;
+    color: #ffe9bd;
+    font: inherit;
+    font-weight: 700;
+}
+.download-all[hidden] { display: none; }
+
 .tile-text {
     position: absolute;
     left: 0;

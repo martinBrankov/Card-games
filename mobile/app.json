@@ -1,5 +1,12 @@
 {
     "id": "com.gamuko.pilot",
     "name": "Gamuko",
-    "games": ["belot", "chess", "dragon-rider"]
+    "builtIn": [
+        "belot", "canasta", "santase", "bridge", "spider",
+        "sudoku", "slide-merge", "rails", "islands",
+        "chess", "tabla", "battleship",
+        "forest-sprint", "billiards", "snooker", "fishing",
+        "bridge-builder", "ramp", "cargo-truck",
+        "pairs", "shapes", "space-shooter", "runner"
+    ]
 }

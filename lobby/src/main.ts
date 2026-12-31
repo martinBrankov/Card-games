@@ -9,6 +9,7 @@
  */
 import { GAMES } from '@app/core/game/catalog';
 import { liveSetting } from '../../shared/siteApi';
+import { NATIVE_APP } from '../../shared/appFiles';
 import { houseAds } from '../../shared/houseAds';
 import { isOn, parseFlags } from '../../shared/flags';
 import bundledFlags from '../../shared/flags.json';
@@ -25,6 +26,7 @@ import { buildLobby, LOBBY_ART_ID, withNewGames, type LobbyConfig } from './mode
 import { mountAccount } from './view/Account';
 import { mountAds } from './view/Ads';
 import { mountAdSettings } from './view/adSettings';
+import { mountDownloads } from './view/Downloads';
 import { LobbyPage } from './view/LobbyPage';
 import { mountOpenTables } from './view/OpenTables';
 
@@ -70,7 +72,8 @@ if (!draft) {
 const flags = parseFlags(liveFlags ?? bundledFlags);
 const client = document.querySelector<HTMLMetaElement>('meta[name="google-adsense-account"]')?.content ?? '';
 const ads = draft ? 'house' : adsMode(location.search, { allowed: isOn(flags, 'ads', player?.name), client, automated: navigator.webdriver });
-mountAdSettings(root);
+if (NATIVE_APP) mountDownloads(root);
+else mountAdSettings(root);
 if (ads !== 'off') mountAds(page, {
     client: ads === 'house' ? '' : client,
     house: houseAds(config.houseAds),

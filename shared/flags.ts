@@ -75,7 +75,7 @@ export type Skin = keyof typeof SKINS;
 export const DEFAULT_SKIN: Skin = 'emerald';
 
 declare const __NATIVE_APP__: boolean | undefined;
-/** The build of the mobile app (mobile/app.mjs): it reads the live flags too, but AdSense is only for websites. */
+/** The build of the mobile app (shared/appFiles.ts): it reads the live flags too, but AdSense is only for websites. */
 const NATIVE_APP = typeof __NATIVE_APP__ === 'boolean' && __NATIVE_APP__;
 
 /** The skin of all games, with a category's and a game's own instead of it. */

@@ -204,4 +204,4 @@ python3 tools/check/play.py chess    # играе играта в браузър
 
 ## Приложение за телефон
 
-Лобито и избрани игри се пакетират като Android приложение, което върви и без интернет. Списъкът на игрите е в `mobile/app.json`, а сглобяването, пробите и линкът за инсталиране са описани в [mobile/README.md](https://github.com/martinBrankov/Card-games/blob/main/mobile/README.md). Приложението се обновява при промяна в `mobile/` или ръчно от Actions → Android app, не при всяка промяна в игра.
+Лобито и всички игри се пакетират като Android приложение. Игрите от `builtIn` в `mobile/app.json` вървят без интернет веднага, останалите свалят картинките и звуците си при първото пускане и после също вървят без интернет. Сглобяването, пробите и линкът за инсталиране са описани в [mobile/README.md](https://github.com/martinBrankov/Card-games/blob/main/mobile/README.md). Приложението се обновява при промяна в `mobile/` или ръчно от Actions → Android app, не при всяка промяна в игра.

@@ -42,16 +42,16 @@ jobs:
           mkdir -p mobile/.build/shots
 
       - name: Build the pages and the Android project
-        run: |
-          set -o pipefail
-          node mobile/app.mjs android 2>&1 | tee mobile/.build/shots/prepare.log
-
-      - name: The pages in Chrome
         env:
           CHROME: /usr/bin/google-chrome
         run: |
           set -o pipefail
-          python3 mobile/test/web.py 2>&1 | tee mobile/.build/shots/web.log
+          { node lobby/build.mjs && python3 mobile/banners.py && node mobile/app.mjs android; } 2>&1 | tee mobile/.build/shots/prepare.log
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: www
+          path: mobile/.build/app/www
 
       # A key only for the pilot (committed): every build can be installed over the last one. The app for the store
       # gets another id and a key of its own, which is never committed.
@@ -84,6 +84,46 @@ jobs:
         with:
           name: apk
           path: mobile/.build/gamuko.apk
+
+  # Every game with exactly the files that app/files.json lists for it, in parts at the same time.
+  pages:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: www
+          path: mobile/.build/app/www
+
+      - name: The pages in Chrome
+        env:
+          CHROME: /usr/bin/google-chrome
+        run: |
+          set -o pipefail
+          pip install -q playwright
+          mkdir -p mobile/.build/shots
+          python3 mobile/test/web.py all ${{ matrix.part }}/6 2>&1 | tee mobile/.build/shots/web.log
+
+      - name: What failed, as annotations
+        if: failure()
+        run: |
+          grep -E '✗ .*:|Error' mobile/.build/shots/web.log | tail -10 | cut -c1-600 | while IFS= read -r line; do
+            echo "::error title=pages::${line//%/%25}"
+          done
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots-web-${{ matrix.part }}
+          path: mobile/.build/shots
+          if-no-files-found: ignore
 
   device:
     needs: build
@@ -146,9 +186,9 @@ jobs:
           if-no-files-found: ignore
 
   publish:
-    needs: [build, device]
+    needs: [build, pages, device]
     # The pictures also of a failed test; the APK only of a good one.
-    if: always() && needs.build.result == 'success' && needs.device.result != 'cancelled' && github.ref == 'refs/heads/main'
+    if: always() && needs.build.result == 'success' && needs.device.result != 'cancelled' && needs.pages.result != 'cancelled' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -157,13 +197,15 @@ jobs:
       GH_REPO: ${{ github.repository }}
     steps:
       - uses: actions/download-artifact@v4
+        with:
+          pattern: '{apk,shots-device}'
       - run: |
           gh release view android-pilot >/dev/null 2>&1 || gh release create android-pilot --prerelease --target "$GITHUB_SHA" \
-            --title 'Gamuko за Android – пробна версия' --notes 'Пробно приложение: лобито, Белот, Шах и Повелителят на драконите, играят се и без интернет.'
+            --title 'Gamuko за Android – пробна версия' --notes 'Пробно приложение: лобито и всички игри. Най-играните са вътре, другите се свалят при първото пускане.'
           # The pictures and logs of the last build make room for the new ones.
           gh release view android-pilot --json assets --jq '.assets[].name' | grep -v '\.apk$' | while IFS= read -r old; do
             gh release delete-asset android-pilot "$old" --yes
           done
           files=$(ls shots-device/*.png shots-device/device.log 2>/dev/null || true)
-          if [ "${{ needs.device.result }}" = success ]; then files="apk/gamuko.apk $files"; fi
+          if [ "${{ needs.device.result }}" = success ] && [ "${{ needs.pages.result }}" = success ]; then files="apk/gamuko.apk $files"; fi
           [ -z "$files" ] || gh release upload android-pilot $files --clobber

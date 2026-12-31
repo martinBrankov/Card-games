@@ -4,13 +4,11 @@ import { readGames } from './games.mjs';
 
 // Keep the initial paint independent of Pixi and the login check. The deployed
 // lobby uses the same URLs, so its cached banners can also serve as icons.
-/** `only`: the game of a single-game build, or the list of games of the mobile app; none = every game. */
-export function loaderIcons(only) {
-    const singleGame = Array.isArray(only) ? undefined : only;
+export function loaderIcons(singleGame) {
     const icons = new Map();
     const backgrounds = {};
     const files = new Map();
-    const games = only ? [only].flat() : readGames();
+    const games = singleGame ? [singleGame] : readGames();
     for (const { id } of games) {
         // Use the full lobby image beside the stage, also in builds distributed without the lobby.
         for (const shape of ['panorama', 'wide', 'square']) {

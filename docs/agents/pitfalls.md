@@ -255,5 +255,7 @@ Since 2026-12-23 there is no `cardTheme` / `glass` / `belotGlass` global: a part
 - **The emulator disappears („device offline“, „not found“) when a game draws**: its software graphics (`swiftshader*`, `lavapipe`, `swangle*`, `angle_indirect`) fail on the WebView's WebGL. Use `-gpu host` with Mesa under Xvfb, as `android.yml` does.
 - **A black picture of the lobby** is one taken too early: software drawing needs seconds after the page is `ready`. `page-*.png` (the WebView) beside `device-*.png` (the screen) tells the two apart.
 - **Capacitor answers `/lobby/` with the root's index.html**; `MainActivity.Pages` serves folders as a web server does.
+- **DevTools of the WebView: „Runtime.enable: no answer“** = connected to the first page (`index.html`), which was just leaving for the lobby. Connect again (`connect` in `device.mjs`).
+- **`mobile/test/web.py` times out everywhere** = too many browsers with software WebGL at once. Three on an 8-core machine; the lobby runs without `--use-gl=swiftshader`.
 - **`Unexpected token` at start** = an Android System WebView older than 94 (the emulator image of Android 11); `minWebViewVersion` shows `old.html`.
 - `baccarat.sim.ts` and `poker.sim.ts` wait fixed milliseconds and fail on a busy computer; run them alone, or trust CI.

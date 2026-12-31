@@ -1,8 +1,9 @@
 /**
  * The built app on an Android device or emulator (one connected with adb), without internet: it installs, opens the
- * lobby, starts every game of app.json, „Back“ goes from a game to the lobby and from the lobby out of the app. A game
+ * lobby, starts games that are inside it, „Back“ goes from a game to the lobby and from the lobby out of the app. A game
  * for many players says that it needs internet; with the internet on it takes a place at a table of our real server as a
- * guest, and leaves it at once.
+ * guest, and leaves it at once. A game that is not inside is downloaded, starts again without internet, and gives its
+ * place to the next one when the phone is full.
  *
  *   node mobile/test/device.mjs <app.apk>      pictures: mobile/.build/shots/device-*.png – look at them
  *
@@ -14,7 +15,12 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const MOBILE = join(dirname(fileURLToPath(import.meta.url)), '..');
-const { id, games } = JSON.parse(readFileSync(join(MOBILE, 'app.json'), 'utf8'));
+const { id } = JSON.parse(readFileSync(join(MOBILE, 'app.json'), 'utf8'));
+/** Inside the app: cards, a board and 3D. */
+const games = ['belot', 'chess', 'forest-sprint'];
+/** Downloaded with the first start: a big one, and one that comes when there is no room for both. */
+const BIG = 'dragon-rider';
+const NEXT = 'samurai';
 /** The games against people (`online` in game.json). */
 const online = new Set(readdirSync(join(MOBILE, '../app/src/game')).flatMap((folder) => {
     const file = join(MOBILE, '../app/src/game', folder, 'game.json');
@@ -80,22 +86,25 @@ async function connect() {
         if (!page) return false;
         socket = new WebSocket(page.webSocketDebuggerUrl);
         await new Promise((resolve, reject) => Object.assign(socket, { onopen: resolve, onerror: () => reject(new Error('DevTools refused')) }));
+        socket.onmessage = listen;
+        // The first page only leads to the lobby: caught in between, it never answers, and the next one is asked.
+        await send('Runtime.enable');
+        await send('Log.enable');
         return true;
     });
-    socket.onmessage = ({ data }) => {
-        const message = JSON.parse(data);
-        if (message.id) {
-            waiting.get(message.id)?.(message);
-            waiting.delete(message.id);
-        } else if (message.method === 'Runtime.exceptionThrown') {
-            const { exceptionDetails: e } = message.params;
-            problems.push(`exception: ${e.exception?.description ?? e.text}`);
-        } else if (message.method === 'Log.entryAdded' && message.params.entry.level === 'error' && !/ERR_(INTERNET_DISCONNECTED|NAME_NOT_RESOLVED|NETWORK_CHANGED|ADDRESS_UNREACHABLE|CONNECTION_\w+|NETWORK_ACCESS_DENIED)/.test(message.params.entry.text)) {
-            problems.push(`${message.params.entry.text} ${message.params.entry.url ?? ''}`);
-        }
-    };
-    await send('Runtime.enable');
-    await send('Log.enable');
+}
+
+function listen({ data }) {
+    const message = JSON.parse(data);
+    if (message.id) {
+        waiting.get(message.id)?.(message);
+        waiting.delete(message.id);
+    } else if (message.method === 'Runtime.exceptionThrown') {
+        const { exceptionDetails: e } = message.params;
+        problems.push(`exception: ${e.exception?.description ?? e.text}`);
+    } else if (message.method === 'Log.entryAdded' && message.params.entry.level === 'error' && !/ERR_(INTERNET_DISCONNECTED|NAME_NOT_RESOLVED|NETWORK_CHANGED|ADDRESS_UNREACHABLE|CONNECTION_\w+|NETWORK_ACCESS_DENIED)/.test(message.params.entry.text)) {
+        problems.push(`${message.params.entry.text} ${message.params.entry.url ?? ''}`);
+    }
 }
 
 function send(method, params = {}) {
@@ -132,8 +141,61 @@ async function playOnline(game) {
     await until('the page of the table, still in the app', () => ask("location.origin === 'https://gamuko.com' && location.search.includes('server=')"));
     await until('the server\'s list of waiting players', () => ask("/Търсим (съперник|играчи)|Намерени играчи/.test(document.body.innerText)"));
     await shot(`${game}-table`);
+    await back('the table');
+}
+
+const started = (game) => until(game, () => ask(`location.pathname === '/play.html' && location.search.includes('game=${game}') && document.readyState === 'complete' && !document.body.classList.contains('game-loading')`), 120000);
+
+async function back(from) {
     shell('input', 'keyevent', 'KEYCODE_BACK');
-    await until('„Back“ from the table to the lobby', inLobby);
+    await until(`„Back“ from ${from} to the lobby`, inLobby);
+}
+
+/** Bytes that each game still has to download, as the native part counts them. */
+async function toDownload() {
+    const { result } = await send('Runtime.evaluate', { expression: "fetch('/app/state').then(r => r.json()).then(s => JSON.stringify(s.games))", awaitPromise: true, returnByValue: true });
+    return JSON.parse(result.value);
+}
+
+async function downloads() {
+    internet(false);
+    await until('no internet', () => ask('!navigator.onLine'));
+    await open(BIG);
+    await until('„needs internet“ for the first start', () => ask("document.querySelector('dialog')?.innerText.includes('За първото пускане')"));
+    await shot('download-offline');
+    internet(true);
+    await until('the size, asked first', () => ask(`!!${button('Свали')}`));
+    await shot('download-ask');
+    const start = Date.now();
+    await ask(`${button('Свали')}.click()`);
+    await started(BIG);
+    console.log(`${BIG}: downloaded and started in ${((Date.now() - start) / 1000).toFixed(1)} s`);
+    await back(BIG);
+    internet(false);
+    await until('no internet', () => ask('!navigator.onLine'));
+    await open(BIG);
+    await started(BIG);
+    await sleep(4000);
+    await shot(`${BIG}-again-offline`);
+    await back(BIG);
+    if ((await toDownload())[BIG]) problems.push(`${BIG} is not whole on the phone`);
+
+    // Full but for 120 MB: less than the app leaves to the phone, so the game played before has to go.
+    const free = () => Number(shell('df', '-k', '/data').split('\n').at(-1).trim().split(/\s+/)[3]);
+    shell('fallocate', '-l', String((free() - 120 * 1024) * 1024), '/data/local/tmp/full');
+    try {
+        console.log(`free: ${Math.round(free() / 1024)} MB`);
+        internet(true);
+        await until('internet', () => ask('navigator.onLine'));
+        await open(NEXT);
+        await started(NEXT);
+        await back(NEXT);
+        const left = await toDownload();
+        console.log(`the phone is full: ${NEXT} still needs ${left[NEXT]} bytes, ${BIG} ${left[BIG]}`);
+        if (left[NEXT] || !left[BIG]) problems.push('the game not played last did not make room');
+    } finally {
+        shell('rm', '/data/local/tmp/full');
+    }
 }
 
 async function main() {
@@ -153,7 +215,8 @@ async function main() {
     await sleep(4000);
     await shot('lobby');
     const shown = await ask("[...new Set([...document.querySelectorAll('.tile')].map(t => t.dataset.game))].sort().join()");
-    if (shown !== [...games].sort().join()) problems.push(`the lobby shows ${shown}`);
+    if (shown.split(',').length < 100) problems.push(`the lobby shows only ${shown}`);
+    if (!(await ask(`!!document.querySelector('.tile[data-game="${BIG}"] .tile-download') && !document.querySelector('.tile[data-game="belot"] .tile-download')`))) problems.push('the marks of the games to download');
     for (const game of games) {
         const start = Date.now();
         await open(game);
@@ -162,20 +225,20 @@ async function main() {
             await shot(`${game}-offline`);
             await ask(`${button('Игра с бот')}.click()`);
         }
-        await until(game, () => ask(`location.pathname === '/play.html' && location.search.includes('game=${game}') && document.readyState === 'complete' && !document.body.classList.contains('game-loading')`), 120000);
+        await started(game);
         console.log(`${game}: started in ${((Date.now() - start) / 1000).toFixed(1)} s`);
         await sleep(4000);
         await shot(game);
         const error = await ask("document.querySelector('.play-error')?.textContent ?? ''");
         if (error) problems.push(`${game}: ${error}`);
-        shell('input', 'keyevent', 'KEYCODE_BACK');
-        await until(`„Back“ from ${game} to the lobby`, inLobby);
+        await back(game);
     }
     const table = games.find((game) => online.has(game));
     if (table) {
         await playOnline(table);
         console.log(`${table}: at a table of the server`);
     }
+    await downloads();
     shell('input', 'keyevent', 'KEYCODE_BACK');
     await until('„Back“ out of the lobby', () => !/topResumedActivity.*com\.gamuko/.test(shell('dumpsys', 'activity', 'activities')), 15000);
 }
@@ -190,5 +253,5 @@ try {
     } catch { /* the device is gone */ }
 }
 for (const problem of problems) console.log(`✗ ${problem}`);
-if (!problems.length) console.log(`✓ the app on Android, without internet: the lobby, ${games.join(', ')}, „Back“`);
+if (!problems.length) console.log(`✓ the app on Android, the lobby, ${games.join(', ')} without internet, a table of the server, downloads, room for the next game, „Back“`);
 process.exit(problems.length ? 1 : 0);
