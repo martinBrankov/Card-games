@@ -1,4 +1,4 @@
-import { Modal, PhysicsField, PowerMeter, TextPlate } from '../../components';
+import { Modal, PhysicsField, PowerMeter, type PlayerScore } from '../../components';
 import { GameFactory } from '../base/GameFactory';
 import { GOLD, GoldSkin } from '../skins/GoldSkin';
 import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
@@ -10,8 +10,8 @@ import { TABLE } from './table';
 
 export interface BilliardsComponents extends PuzzleScreen {
     field: PhysicsField;
-    you: TextPlate;
-    bot: TextPlate;
+    you: PlayerScore;
+    bot: PlayerScore;
     /** How strong the shot is (the pull of the finger, or Георги's shot); a hint while no one pulls. */
     power: PowerMeter;
 }
@@ -69,8 +69,7 @@ export class BilliardsFactory extends GameFactory<BilliardsConfig, BilliardsComp
             radius: 22,
             assets: { background: this.art('table'), color: 0x4a2a14, edge: 0xc9a24b, label: 0x141414 },
         });
-        const you = kit.plate('', 176);
-        const bot = kit.plate('', 176);
+        const [you, bot] = kit.players(t.you, this.config.botName);
         const power = kit.meter(t.power, t.hint, 244);
         const backdrop = kit.backdrop();
         const title = kit.title(t.title, this.optionalAsset(TITLE));
@@ -79,7 +78,8 @@ export class BilliardsFactory extends GameFactory<BilliardsConfig, BilliardsComp
         return {
             maximizeBoard: true,
             backdrop, title, menu, banner, field, you, bot, power,
-            plates: [you, bot],
+            plates: [],
+            players: [you, bot],
             replayButton: kit.replayButton(this.config.texts.menu.newGame),
             body: [field, power],
             all: [backdrop, title, menu, you, bot, field, power, banner],

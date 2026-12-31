@@ -131,6 +131,7 @@ export class SnookerGame extends PhysicsGame<SnookerConfig, SnookerCommands, Sno
         banner.position.set(width / 2, center);
 
         const scoreY = center - half - gap - you.layoutHeight * scoreScale;
+        this.stretchPlayers(width / scoreScale);
         you.scale.set(scoreScale);
         bot.scale.set(scoreScale);
         you.position.set((width - gap) / 2 - you.layoutWidth * scoreScale, scoreY);
@@ -554,13 +555,14 @@ export class SnookerGame extends PhysicsGame<SnookerConfig, SnookerCommands, Sno
         this.setShown(this.p.power, phase !== 'over');
         this.showReplay(phase === 'over');
         const ctx = s.context;
-        const plate = (who: Player, name: string) => {
+        this.showTurn(ctx.winner === null ? ctx.turn : 'over');
+        const points = (who: Player) => {
             const playing = ctx.winner === null && ctx.turn === who;
             const run = playing && ctx.breakPoints > 0 ? ` · ${t.breakText.replace('{n}', String(ctx.breakPoints))}` : '';
-            return `${playing ? '● ' : ''}${name} ${ctx.scores[who]}${run}`;
+            return `${ctx.scores[who]}${run}`;
         };
-        this.p.you.commands.emit('setText', plate('player', t.you));
-        this.p.bot.commands.emit('setText', plate('bot', this.config.botName));
+        this.p.you.commands.emit('setScore', points('player'));
+        this.p.bot.commands.emit('setScore', points('bot'));
         this.setShown(this.p.steps, phase !== 'over');
         this.setShown(this.p.spin, phase !== 'over');
         this.showHint();

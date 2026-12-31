@@ -348,8 +348,9 @@ export class CurlingGame extends PhysicsGame<CurlingConfig, CurlingCommands, Cur
         this.notify('phase', phase);
         const you = ctx.ends.reduce((a, e) => a + e[0], 0);
         const bot = ctx.ends.reduce((a, e) => a + e[1], 0);
-        p.you.commands.emit('setText', `${t.you} ${you}`);
-        p.bot.commands.emit('setText', `${t.bot} ${bot}`);
+        this.showTurn(phase === 'playing' ? ctx.turn : 'over');
+        p.you.commands.emit('setScore', String(you));
+        p.bot.commands.emit('setScore', String(bot));
         const state = t.state
             .replace('{end}', String(ctx.end + 1))
             .replace('{ends}', String(Math.max(ENDS, ctx.end + 1)))

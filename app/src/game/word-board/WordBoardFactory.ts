@@ -1,4 +1,4 @@
-import { ActionBar, LetterGrid, LetterRack, Modal, TextPlate } from '../../components';
+import { ActionBar, LetterGrid, LetterRack, Modal, type PlayerScore, TextPlate } from '../../components';
 import { GameFactory } from '../base/GameFactory';
 import { GOLD, GoldSkin } from '../skins/GoldSkin';
 import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
@@ -10,8 +10,8 @@ import { CENTER, PREMIUMS, RACK, SIZE } from './rules';
 export interface WordBoardComponents extends PuzzleScreen {
     board: LetterGrid;
     rack: LetterRack;
-    you: TextPlate;
-    them: TextPlate;
+    you: PlayerScore;
+    bot: PlayerScore;
     bag: TextPlate;
     status: TextPlate;
     actions: ActionBar;
@@ -51,9 +51,8 @@ export class WordBoardFactory extends GameFactory<WordBoardConfig, WordBoardComp
             assets: { tileImage: tile },
         });
         const rack = this.create(LetterRack, { slots: RACK, tile: 44, gap: 6, assets: { tileImage: tile } });
-        const you = kit.plate('', 112);
-        const them = kit.plate('', 150);
-        const bag = kit.plate('', 112);
+        const [you, bot] = kit.players(t.you, t.bot, true);
+        const bag = kit.betweenPlayers();
         const status = kit.line('', 376, 26);
         const actions = kit.bar(
             [
@@ -75,12 +74,13 @@ export class WordBoardFactory extends GameFactory<WordBoardConfig, WordBoardComp
         const menu = kit.menuButton();
         const banner = kit.banner();
         return {
-            backdrop, title, menu, banner, board, rack, you, them, bag, status, actions, tools,
-            plates: [you, them, bag],
+            backdrop, title, menu, banner, board, rack, you, bag, bot, status, actions, tools,
+            plates: [],
+            players: [you, bag, bot],
             maximizeBoard: true,
             replayButton: kit.replayButton(this.config.texts.menu.newGame),
             body: [board, status, rack, actions, tools],
-            all: [backdrop, title, menu, you, them, bag, board, status, rack, actions, tools, banner],
+            all: [backdrop, title, menu, you, bag, bot, board, status, rack, actions, tools, banner],
         };
     }
 

@@ -135,9 +135,8 @@ export class WarGame extends Game<WarConfig, WarCommands, WarOutput> {
     private showCounts(counts: Counts): void {
         const p = this.parts;
         const text = this.config.texts.deckCount;
-        const names = this.config.names;
-        p.youPlate.commands.emit('setText', `${names.you} · ${text(counts.you)}`);
-        p.georgiPlate.commands.emit('setText', `${names.georgi} · ${text(counts.georgi)}`);
+        p.youPlate.commands.emit('setScore', text(counts.you));
+        p.georgiPlate.commands.emit('setScore', text(counts.georgi));
         p.youDeck.commands.emit('setCards', backs(counts.you));
         p.georgiDeck.commands.emit('setCards', backs(counts.georgi));
     }
@@ -252,10 +251,10 @@ export class WarGame extends Game<WarConfig, WarCommands, WarOutput> {
 
     private arrange({ place, center }: FramePlacer, at: Spots): void {
         const p = this.parts;
-        center(p.georgiPlate, at.georgiX, at.georgiPlateY);
+        center(p.georgiPlate, at.georgiX + at.plateX, at.georgiPlateY);
         place(p.georgiDeck, at.georgiX, at.georgiDeckY);
         place(p.youDeck, at.youX, at.youDeckY);
-        center(p.youPlate, at.youX, at.youPlateY);
+        center(p.youPlate, at.youX + at.plateX, at.youPlateY);
         center(p.georgiName, at.centerX - 62, at.namesY);
         center(p.youName, at.centerX + 62, at.namesY);
         place(p.table, at.centerX, at.tableY);
@@ -271,6 +270,8 @@ interface Spots {
     centerX: number;
     georgiX: number;
     youX: number;
+    /** The portraits' row from the middle of the deck. */
+    plateX: number;
     georgiPlateY: number;
     georgiDeckY: number;
     youDeckY: number;
@@ -285,7 +286,7 @@ interface Spots {
 }
 
 /** Phone: Георги and his deck on top, the two cards in the middle, you and your deck below, the button at the bottom. */
-const TALL: Spots = { centerX: 200, georgiX: 200, youX: 200, georgiPlateY: 16, georgiDeckY: 106, youDeckY: 517, youPlateY: 560, namesY: 152, tableY: 253, bannerY: 367, scoreY: 409, stakeY: 439, hintY: 656, actionsY: 606 };
+const TALL: Spots = { centerX: 200, georgiX: 200, youX: 200, plateX: -118, georgiPlateY: 73, georgiDeckY: 106, youDeckY: 517, youPlateY: 484, namesY: 152, tableY: 253, bannerY: 367, scoreY: 409, stakeY: 439, hintY: 656, actionsY: 606 };
 
 /** Desktop: the decks at the two sides, the cards, the result and the button in the centre. */
-const WIDE: Spots = { centerX: 600, georgiX: 260, youX: 940, georgiPlateY: 250, georgiDeckY: 340, youDeckY: 340, youPlateY: 250, namesY: 166, tableY: 270, bannerY: 390, scoreY: 450, stakeY: 480, hintY: 590, actionsY: 520 };
+const WIDE: Spots = { centerX: 600, georgiX: 260, youX: 940, plateX: 0, georgiPlateY: 212, georgiDeckY: 340, youDeckY: 340, youPlateY: 212, namesY: 166, tableY: 270, bannerY: 390, scoreY: 450, stakeY: 480, hintY: 590, actionsY: 520 };

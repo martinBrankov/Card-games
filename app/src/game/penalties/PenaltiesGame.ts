@@ -230,8 +230,8 @@ export class PenaltiesGame extends PuzzleGame<PenaltiesConfig, PenaltiesCommands
         const p = this.p;
         const phase: PenaltiesPhase = s.hasTag('won') ? 'won' : s.hasTag('lost') ? 'lost' : 'playing';
         this.notify('phase', phase);
-        p.you.commands.emit('setText', `${t.you} ${this.row(ctx.player)}`);
-        p.them.commands.emit('setText', `${t.opponent} ${this.row(ctx.bot)}`);
+        p.you.commands.emit('setScore', this.row(ctx.player));
+        p.bot.commands.emit('setScore', this.row(ctx.bot));
         p.status.commands.emit('setText', this.note || (ctx.turn === 'shoot' ? t.shoot : t.keep));
         p.tools.commands.emit('showOnly', phase === 'playing' ? [] : ['NEW']);
     }

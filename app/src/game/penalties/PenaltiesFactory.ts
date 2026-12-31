@@ -1,4 +1,4 @@
-import { ActionBar, Modal, PenaltyGoal, TextPlate } from '../../components';
+import { ActionBar, Modal, PenaltyGoal, type PlayerScore, TextPlate } from '../../components';
 import { GameFactory } from '../base/GameFactory';
 import { GOLD, GoldSkin } from '../skins/GoldSkin';
 import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
@@ -9,8 +9,8 @@ import { GOAL, KEEPER } from './rules';
 
 export interface PenaltiesComponents extends PuzzleScreen {
     pitch: PenaltyGoal;
-    you: TextPlate;
-    them: TextPlate;
+    you: PlayerScore;
+    bot: PlayerScore;
     status: TextPlate;
     tools: ActionBar;
 }
@@ -42,8 +42,7 @@ export class PenaltiesFactory extends GameFactory<PenaltiesConfig, PenaltiesComp
             keeperY: KEEPER.y,
             assets: { penaltiesStandsImage: this.optionalAsset('penaltiesStands'), penaltiesTurfImage: this.optionalAsset('penaltiesTurf'),  keeperImage: this.optionalAsset(PICTURES.keeper), shooterImage: this.optionalAsset(PICTURES.shooter), ballImage: this.optionalAsset(PICTURES.ball) },
         });
-        const you = kit.plate('', 180);
-        const them = kit.plate('', 180);
+        const [you, bot] = kit.players(t.you, t.opponent);
         const status = kit.line(t.shoot, 376, 26).asHint(t.shoot);
         const tools = kit.bar([{ id: 'NEW', label: t.newGame, gold: true }], { maxWidth: 240, fontSize: 16 });
         const backdrop = kit.backdrop();
@@ -51,12 +50,13 @@ export class PenaltiesFactory extends GameFactory<PenaltiesConfig, PenaltiesComp
         const menu = kit.menuButton();
         const banner = kit.banner();
         return {
-            backdrop, title, menu, banner, pitch, you, them, status, tools,
-            plates: [you, them],
+            backdrop, title, menu, banner, pitch, you, bot, status, tools,
+            plates: [],
+            players: [you, bot],
             maximizeBoard: true,
             surround: (bounds) => pitch.commands.emit('setSurround', bounds),
             body: [pitch, status, tools],
-            all: [backdrop, pitch, title, menu, you, them, status, tools, banner],
+            all: [backdrop, pitch, title, menu, you, bot, status, tools, banner],
         };
     }
 

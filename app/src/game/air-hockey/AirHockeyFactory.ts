@@ -1,4 +1,4 @@
-import { Modal, PhysicsField, TextPlate } from '../../components';
+import { Modal, PhysicsField, type PlayerScore, TextPlate } from '../../components';
 import { GameFactory } from '../base/GameFactory';
 import { GOLD, GoldSkin } from '../skins/GoldSkin';
 import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
@@ -9,8 +9,8 @@ import { RINK, TABLE_FRAME } from './rink';
 
 export interface AirHockeyComponents extends PuzzleScreen {
     field: PhysicsField;
-    you: TextPlate;
-    bot: TextPlate;
+    you: PlayerScore;
+    bot: PlayerScore;
     hint: TextPlate;
 }
 
@@ -54,8 +54,7 @@ export class AirHockeyFactory extends GameFactory<AirHockeyConfig, AirHockeyComp
             assets: { background: table, color: 0x141c26, edge: 0xc9a24b },
         });
         if (table) field.commands.emit('setView', { x: -dx, y: -dy });
-        const you = kit.plate('', 160);
-        const bot = kit.plate('', 160);
+        const [you, bot] = kit.players(t.you, this.config.botName);
         const hint = kit.line(t.hint, 340, 22).asHint();
         const backdrop = kit.backdrop();
         const title = kit.title(t.title, this.optionalAsset(TITLE));
@@ -63,7 +62,8 @@ export class AirHockeyFactory extends GameFactory<AirHockeyConfig, AirHockeyComp
         const banner = kit.banner();
         return {
             backdrop, title, menu, banner, field, you, bot, hint,
-            plates: [bot, you],
+            plates: [],
+            players: [you, bot],
             replayButton: kit.replayButton(this.config.texts.menu.newGame),
             body: [field, hint],
             all: [backdrop, title, menu, bot, you, field, hint, banner],

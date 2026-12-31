@@ -1,4 +1,4 @@
-import { ActionBar, Modal, PhysicsField, PowerMeter, SpinPicker, TextPlate } from '../../components';
+import { ActionBar, Modal, PhysicsField, PowerMeter, SpinPicker, type PlayerScore } from '../../components';
 import { GameFactory } from '../base/GameFactory';
 import { GOLD, GoldSkin } from '../skins/GoldSkin';
 import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
@@ -10,8 +10,8 @@ import { TABLE } from './table';
 
 export interface SnookerComponents extends PuzzleScreen {
     field: PhysicsField;
-    you: TextPlate;
-    bot: TextPlate;
+    you: PlayerScore;
+    bot: PlayerScore;
     /** How strong the shot is (the pull of the finger, or Георги's shot); while no one pulls, what the step asks (the ball on and the points left first). */
     power: PowerMeter;
     /** The three steps of a shot: 1 · Посока, 2 · Фалц, 3 · Сила (the current one gold; a tap goes to a step). */
@@ -74,8 +74,7 @@ export class SnookerFactory extends GameFactory<SnookerConfig, SnookerComponents
             radius: 22,
             assets: { background: this.art('table'), color: 0x3a1c10, edge: 0xc9a24b, label: 0x141414 },
         });
-        const you = kit.plate('', 176);
-        const bot = kit.plate('', 176);
+        const [you, bot] = kit.players(t.you, this.config.botName);
         const power = kit.meter(t.power, t.hint, 280, false);
         const steps = kit.steps(STEPS.map((id) => ({ id, label: t.steps[id] })), { maxWidth: 360, height: 38, fontSize: 15 });
         const spin = this.create(SpinPicker, { size: 66, interactive: false, assets: { ball: this.ball(0) } });
@@ -86,7 +85,8 @@ export class SnookerFactory extends GameFactory<SnookerConfig, SnookerComponents
         return {
             maximizeBoard: true,
             backdrop, title, menu, banner, field, you, bot, power, steps, spin,
-            plates: [you, bot],
+            plates: [],
+            players: [you, bot],
             replayButton: kit.replayButton(this.config.texts.menu.newGame),
             body: [field, steps, spin, power],
             all: [backdrop, title, menu, you, bot, field, steps, spin, power, banner],

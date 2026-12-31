@@ -1,4 +1,4 @@
-import { ActionBar, Backdrop, Banner, Modal, Picture, PowerMeter, TextPlate, type ActionBarItem } from '../../components';
+import { ActionBar, Backdrop, Banner, Modal, Picture, PowerMeter, PlayerScore, TextPlate, type ActionBarItem } from '../../components';
 import { GoldSkin } from '../skins/GoldSkin';
 
 /** Roles every puzzle takes from the `gold` pack (the skin + the menu button). */
@@ -76,6 +76,18 @@ export class PuzzleKit {
     /** A counter plate („ВРЕМЕ 1:05“). */
     plate(text = '', width = 122): TextPlate {
         return this.create(TextPlate, { width, height: 40, texts: { text }, color: this.gold.cream, fontScale: 0.42, assets: { background: this.gold.plate(), icon: null } });
+    }
+
+    /** The two players of a game over its board, at the sides of the row; `middle`: leaves room for a plate between them. */
+    players(you: string, bot: string, middle = false, portrait: 'left' | 'right' = 'left'): [PlayerScore, PlayerScore] {
+        const width = middle ? 142 : 192;
+        const player = (name: string, side: 'left' | 'right', image: string) => this.create(PlayerScore, { width, side, image, texts: { name }, glow: this.gold.glow, textColor: this.gold.cream });
+        return [player(you, 'left', this.gold.avatar('player')), player(bot, 'right', this.gold.avatar(portrait))];
+    }
+
+    /** What stands between the two players (moves, the pile). */
+    betweenPlayers(): TextPlate {
+        return this.plate('', 96);
     }
 
     /** Message lines always have soft shading. Use asHint(text) for temporary instructions. */

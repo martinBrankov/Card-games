@@ -1,4 +1,4 @@
-import { ActionBar, Dice, Modal, TextPlate, TrackBoard, type TrackSpace } from '../../components';
+import { ActionBar, Dice, Modal, type PlayerScore, TextPlate, TrackBoard, type TrackSpace } from '../../components';
 import { GameFactory } from '../base/GameFactory';
 import { GOLD, GoldSkin } from '../skins/GoldSkin';
 import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
@@ -10,8 +10,8 @@ import { SPACES } from './rules';
 export interface EstatesComponents extends PuzzleScreen {
     board: TrackBoard;
     dice: Dice;
-    you: TextPlate;
-    them: TextPlate;
+    you: PlayerScore;
+    bot: PlayerScore;
     round: TextPlate;
     info: TextPlate;
     status: TextPlate;
@@ -52,9 +52,8 @@ export class EstatesFactory extends GameFactory<EstatesConfig, EstatesComponents
         const kit = this.kit;
         const board = this.create(TrackBoard, { perSide: 7, cell: 52, padding: 6, spaces: this.spaces(), assets: { tokenImages: TOKENS.map((r) => this.optionalAsset(r)) } });
         const dice = this.create(Dice, { size: 46, gap: 14, whiteResin: true });
-        const you = kit.plate('', 126);
-        const them = kit.plate('', 150);
-        const round = kit.plate('', 112);
+        const [you, bot] = kit.players(t.you, t.bot, true);
+        const round = kit.betweenPlayers();
         const info = kit.line('', 376, 24);
         const status = kit.line('', 376, 28);
         const actions = kit.bar(
@@ -71,13 +70,14 @@ export class EstatesFactory extends GameFactory<EstatesConfig, EstatesComponents
         const menu = kit.menuButton();
         const banner = kit.banner();
         return {
-            backdrop, title, menu, banner, board, dice, you, them, round, info, status, actions,
-            plates: [you, them, round],
+            backdrop, title, menu, banner, board, dice, you, round, bot, info, status, actions,
+            plates: [],
+            players: [you, round, bot],
             maximizeBoard: true,
             replayButton: kit.replayButton(this.config.texts.menu.newGame),
             body: [board, info, status, actions],
             overBoard: [dice],
-            all: [backdrop, title, menu, you, them, round, board, dice, info, status, actions, banner],
+            all: [backdrop, title, menu, you, round, bot, board, dice, info, status, actions, banner],
         };
     }
 

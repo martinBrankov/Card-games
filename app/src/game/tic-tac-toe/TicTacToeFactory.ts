@@ -1,4 +1,4 @@
-import { ActionBar, Modal, StoneBoard, TextPlate } from '../../components';
+import { ActionBar, Modal, StoneBoard, type PlayerScore, TextPlate } from '../../components';
 import { GameFactory } from '../base/GameFactory';
 import { GOLD, GoldSkin } from '../skins/GoldSkin';
 import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
@@ -9,7 +9,8 @@ import { SIZE } from './rules';
 
 export interface TicTacToeComponents extends PuzzleScreen {
     board: StoneBoard;
-    score: TextPlate;
+    you: PlayerScore;
+    bot: PlayerScore;
     draws: TextPlate;
     status: TextPlate;
     tools: ActionBar;
@@ -53,8 +54,8 @@ export class TicTacToeFactory extends GameFactory<TicTacToeConfig, TicTacToeComp
                 whiteImage: this.optionalAsset(MARKS.o),
             },
         });
-        const score = kit.plate('', 210);
-        const draws = kit.plate('', 130);
+        const [you, bot] = kit.players(t.you, t.bot, true, 'right');
+        const draws = kit.betweenPlayers();
         const status = kit.line('', 360, 28);
         const tools = kit.bar([{ id: 'NEW', label: t.newGame, gold: true }], { maxWidth: 220, fontSize: 17 });
         const backdrop = kit.backdrop();
@@ -62,11 +63,12 @@ export class TicTacToeFactory extends GameFactory<TicTacToeConfig, TicTacToeComp
         const menu = kit.menuButton();
         const banner = kit.banner();
         return {
-            backdrop, title, menu, banner, board, score, draws, status, tools,
-            plates: [score, draws],
+            backdrop, title, menu, banner, board, you, draws, bot, status, tools,
+            plates: [],
+            players: [you, draws, bot],
             maximizeBoard: true,
             body: [board, status, tools],
-            all: [backdrop, title, menu, score, draws, board, status, tools, banner],
+            all: [backdrop, title, menu, you, draws, bot, board, status, tools, banner],
         };
     }
 

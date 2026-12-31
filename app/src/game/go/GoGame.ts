@@ -1,6 +1,6 @@
 import type { Modal, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
-import { fromSide } from '../base/sides';
+import { fromSide, STONE_COLORS } from '../base/sides';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
 import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { GoFactory, type GoComponents } from './GoFactory';
@@ -135,15 +135,18 @@ export class GoGame extends PuzzleGame<GoConfig, GoCommands, GoOutput> {
         p.board.commands.emit('setInteractive', phase === 'playerTurn');
         // at the end: dots on the empty points each side owns
         p.board.commands.emit('setHints', ctx.owner ? ctx.owner.flatMap((o, i) => (o && !ctx.board[i] ? [i] : [])) : []);
-        const [mine, theirs] = fromSide(['●', '○'], this.logic.side);
-        p.you.commands.emit('setText', `${mine} ${t.you} · ${t.captured} ${ctx.captured.black}`);
-        p.bot.commands.emit('setText', `${theirs} ${t.bot} · ${t.captured} ${ctx.captured.white}`);
+        const [mine, theirs] = fromSide(STONE_COLORS, this.logic.side);
+        p.you.commands.emit('setStone', mine);
+        p.bot.commands.emit('setStone', theirs);
+        p.you.commands.emit('setScore', `${t.captured} ${ctx.captured.black}`);
+        p.bot.commands.emit('setScore', `${t.captured} ${ctx.captured.white}`);
         p.tools.commands.emit('setEnabled', { id: 'PASS', enabled: phase === 'playerTurn' });
     }
 
     private showState(): void {
         const phase = this.phase();
         if (phase) this.notify('phase', phase);
+        this.showTurn(phase);
         this.p.tools.commands.emit('showOnly', phase === 'over' ? ['NEW'] : ['PASS']);
         this.showBoard();
         const t = this.config.texts;

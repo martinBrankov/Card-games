@@ -99,7 +99,7 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
-- 2026-12-31 · **Змии и стълби: portraits in place of the name plates** (Martin), the name and the square beside them. New component `PlayerScore`, `PuzzleScreen.players`. The time for a move online is on the portrait, so the discs beside the title are gone in this game; the other games for two on `puzzle-kit` (Реверси, Го, Манкала …) still have plates and discs.
+- 2026-12-31 · **Змии и стълби: portraits in place of the name plates** (Martin), the name and the square beside them. New component `PlayerScore`, `PuzzleScreen.players`. The time for a move online is on the portrait, so the discs beside the title are gone in this game. Then, on Martin's „да“, the same in the other 13 board games for two on `puzzle-kit`, and on his next message in Кърлинг, Билярд, Снукър, Аерохокей, Тенис на маса, Дузпи, Канонада and Война (there beside the decks). The two rows are equally long and fill the width of the screen (`stretchPlayers`; a game that places `you` / `bot` itself calls it too). Every online game now has portraits, so no discs beside the title.
 - 2026-12-31 · **Curling**. Online aiming uses the same dotted curl as local easy, independent of server bot strength. Ice markings draw below stones. Compared six aim previews and ran curling and online simulations.
 
 - 2026-12-31 · **Ludo dice tray**. Imported the walnut and green felt tray (gpt-originals 2d24299c), protected it in KEEP and tested a roll at 390 × 844.

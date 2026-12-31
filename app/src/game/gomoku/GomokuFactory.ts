@@ -1,4 +1,4 @@
-import { ActionBar, Modal, StoneBoard, TextPlate } from '../../components';
+import { ActionBar, Modal, StoneBoard, type PlayerScore, TextPlate } from '../../components';
 import { GameFactory } from '../base/GameFactory';
 import { GOLD, GoldSkin } from '../skins/GoldSkin';
 import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
@@ -9,7 +9,8 @@ import { SIZE } from './rules';
 
 export interface GomokuComponents extends PuzzleScreen {
     board: StoneBoard;
-    you: TextPlate;
+    you: PlayerScore;
+    bot: PlayerScore;
     moves: TextPlate;
     status: TextPlate;
     tools: ActionBar;
@@ -48,8 +49,8 @@ export class GomokuFactory extends GameFactory<GomokuConfig, GomokuComponents, G
             stars: [middle, 3 * SIZE + 3, 3 * SIZE + SIZE - 4, (SIZE - 4) * SIZE + 3, (SIZE - 4) * SIZE + SIZE - 4],
             assets: { boardImage: this.asset('gomokuBoard'), blackImage: this.asset('goStoneBlack'), whiteImage: this.asset('goStoneWhite') },
         });
-        const you = kit.plate(`● ${t.you}  ○ ${t.bot}`, 190);
-        const moves = kit.plate('', 130);
+        const [you, bot] = kit.players(t.you, t.bot, true);
+        const moves = kit.betweenPlayers();
         const status = kit.line('', 360, 26);
         const tools = kit.bar([{ id: 'NEW', label: t.newGame, gold: true }], { maxWidth: 220, fontSize: 16 });
         const backdrop = kit.backdrop();
@@ -57,11 +58,12 @@ export class GomokuFactory extends GameFactory<GomokuConfig, GomokuComponents, G
         const menu = kit.menuButton();
         const banner = kit.banner();
         return {
-            backdrop, title, menu, banner, board, you, moves, status, tools,
-            plates: [you, moves],
+            backdrop, title, menu, banner, board, you, moves, bot, status, tools,
+            plates: [],
+            players: [you, moves, bot],
             maximizeBoard: true,
             body: [board, status, tools],
-            all: [backdrop, title, menu, you, moves, board, status, tools, banner],
+            all: [backdrop, title, menu, you, moves, bot, board, status, tools, banner],
         };
     }
 

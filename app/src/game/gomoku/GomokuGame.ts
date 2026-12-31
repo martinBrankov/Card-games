@@ -1,6 +1,6 @@
 import type { Modal, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
-import { fromSide } from '../base/sides';
+import { fromSide, STONE_COLORS } from '../base/sides';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
 import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { GomokuFactory, type GomokuComponents } from './GomokuFactory';
@@ -71,9 +71,6 @@ export class GomokuGame extends PuzzleGame<GomokuConfig, GomokuCommands, GomokuO
     protected override takeSide(side: number): void {
         const [black, white] = fromSide(this.stoneImages, side);
         this.p.board.configure({ assets: { blackImage: black, whiteImage: white } });
-        const [mine, theirs] = fromSide(['●', '○'], side);
-        const { you, bot } = this.config.texts;
-        this.p.you.commands.emit('setText', `${mine} ${you}  ${theirs} ${bot}`);
     }
 
     protected wire(): void {
@@ -105,6 +102,7 @@ export class GomokuGame extends PuzzleGame<GomokuConfig, GomokuCommands, GomokuO
         if (!ctx) return;
         const phase = this.phase();
         if (phase) this.notify('phase', phase);
+        this.showTurn(phase);
         this.showReplay(phase === 'over', this.p.tools);
         const t = this.config.texts;
         const p = this.p;
@@ -112,6 +110,9 @@ export class GomokuGame extends PuzzleGame<GomokuConfig, GomokuCommands, GomokuO
         p.board.commands.emit('setLast', ctx.last);
         p.board.commands.emit('setLine', ctx.line);
         p.board.commands.emit('setInteractive', phase === 'playerTurn');
+        const [mine, theirs] = fromSide(STONE_COLORS, this.logic.side);
+        p.you.commands.emit('setStone', mine);
+        p.bot.commands.emit('setStone', theirs);
         p.moves.commands.emit('setText', `${t.moves} ${ctx.moves}`);
         p.status.commands.emit('setText', phase === 'playerTurn' ? this.yourTurn : phase === 'botTurn' ? t.botTurn : '');
     }

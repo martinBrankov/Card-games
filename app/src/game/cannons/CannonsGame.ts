@@ -381,8 +381,11 @@ export class CannonsGame extends PuzzleGame<CannonsConfig, CannonsCommands, Cann
             this.showCannon(p, this.seen(ctx, p), ctx.aims[p], phase === 'over' && ctx.cannons[p].health <= 0);
         }
         const [left, right] = this.names(ctx.mode);
-        this.p.left.commands.emit('setText', `${left} ${ctx.cannons[0].health}`);
-        this.p.right.commands.emit('setText', `${right} ${ctx.cannons[1].health}`);
+        this.showTurn(phase === 'over' ? phase : ctx.turn === 0 ? 'player' : 'bot');
+        this.p.left.commands.emit('setName', left);
+        this.p.right.commands.emit('setName', right);
+        this.p.left.commands.emit('setScore', String(ctx.cannons[0].health));
+        this.p.right.commands.emit('setScore', String(ctx.cannons[1].health));
         const strength = Math.round(Math.abs(ctx.wind) / (FIELD.wind / 10));
         this.p.wind.commands.emit('setText', `${t.wind} ${strength === 0 ? '' : ctx.wind < 0 ? '← ' : '→ '}${strength}`);
         this.p.hint.commands.emit('setText', this.hint(ctx, phase));

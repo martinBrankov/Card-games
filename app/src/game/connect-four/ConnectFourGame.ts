@@ -102,13 +102,15 @@ export class ConnectFourGame extends PuzzleGame<ConnectFourConfig, ConnectFourCo
         if (!ctx) return;
         const phase = this.phase();
         if (phase) this.notify('phase', phase);
+        this.showTurn(phase);
         this.showReplay(phase === 'over', this.p.tools);
         const t = this.config.texts;
         const p = this.p;
         p.board.commands.emit('setDiscs', ctx.board);
         p.board.commands.emit('setLine', ctx.line);
         p.board.commands.emit('setInteractive', phase === 'playerTurn');
-        p.score.commands.emit('setText', `${t.you} ${ctx.score.won} : ${ctx.score.lost} ${t.bot}`);
+        p.you.commands.emit('setScore', String(ctx.score.won));
+        p.bot.commands.emit('setScore', String(ctx.score.lost));
         p.draws.commands.emit('setText', `${t.draws} ${ctx.score.draw}`);
         const empty = ctx.board.every((d) => d === 0);
         p.status.commands.emit('setText', phase === 'playerTurn' ? this.yourTurn : phase === 'botTurn' ? (empty ? t.botFirst : t.botTurn) : '');

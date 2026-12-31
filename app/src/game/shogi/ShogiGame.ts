@@ -209,6 +209,7 @@ export class ShogiGame extends PuzzleGame<ShogiConfig, ShogiCommands, ShogiOutpu
         const p = this.p;
         const phase = this.phase();
         if (phase) this.notify('phase', phase);
+        this.showTurn(phase);
         this.showReplay(phase === 'over', this.p.tools);
         this.syncIds(ctx);
         p.board.commands.emit('setPieces', this.pieces(ctx));
@@ -217,9 +218,11 @@ export class ShogiGame extends PuzzleGame<ShogiConfig, ShogiCommands, ShogiOutpu
         p.board.commands.emit('setCheck', ctx.check && !ctx.result ? kingOf(ctx.pos.board, ctx.turn) : null);
         p.board.commands.emit('setInteractive', phase === 'playerTurn');
         if (phase !== 'playerTurn' && (this.selected !== null || this.dropKind !== null)) this.clearChoice();
-        p.score.commands.emit('setText', `${t.you} ${ctx.score.won} : ${ctx.score.lost} ${t.bot}`);
+        p.you.commands.emit('setScore', String(ctx.score.won));
+        p.bot.commands.emit('setScore', String(ctx.score.lost));
         const gote = HAND_KINDS.filter((k) => ctx.pos.hands.gote[k] > 0).map((k) => `${t.pieces.gote[k]}${ctx.pos.hands.gote[k] > 1 ? ctx.pos.hands.gote[k] : ''}`);
-        p.botHand.commands.emit('setText', `${t.botHand} ${gote.length ? gote.join(' ') : t.none}`);
+        p.botHand.commands.emit('setText', `${t.botHand}: ${gote.join('  ')}`);
+        this.setShown(p.botHand, gote.length > 0);
         this.showHand(ctx.pos.hands.sente);
         this.showStatus();
     }

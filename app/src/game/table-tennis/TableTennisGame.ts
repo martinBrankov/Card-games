@@ -184,10 +184,10 @@ export class TableTennisGame extends PuzzleGame<TableTennisConfig, TableTennisCo
             this.notify('phase', phase);
             p.field.commands.emit('setInteractive', phase === 'playing');
         }
-        const you = `${t.you} ${ctx.score[0]}`;
-        const them = `${t.opponent} ${ctx.score[1]}`;
-        if (you !== this.shown.you) p.you.commands.emit('setText', (this.shown.you = you));
-        if (them !== this.shown.them) p.them.commands.emit('setText', (this.shown.them = them));
+        const you = String(ctx.score[0]);
+        const them = String(ctx.score[1]);
+        if (you !== this.shown.you) p.you.commands.emit('setScore', (this.shown.you = you));
+        if (them !== this.shown.them) p.bot.commands.emit('setScore', (this.shown.them = them));
         if (this.note && Date.now() - this.noteAt > NOTE_MS) this.note = '';
         const status = phase !== 'playing' ? '' : this.note || (ctx.waiting ? (ctx.server === 'player' ? t.yourServe : t.theirServe) : ctx.rally >= 4 ? t.rally.replace('{wins}', String(ctx.rally)) : '');
         if (status !== this.shown.status) p.status.commands.emit('setText', (this.shown.status = status));

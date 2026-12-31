@@ -1,4 +1,4 @@
-import { ActionBar, Modal, PhysicsField, TextPlate, type FieldBleed } from '../../components';
+import { ActionBar, Modal, PhysicsField, type PlayerScore, TextPlate, type FieldBleed } from '../../components';
 import { GameFactory } from '../base/GameFactory';
 import { GOLD, GoldSkin } from '../skins/GoldSkin';
 import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
@@ -9,9 +9,9 @@ import type { CannonsConfig } from './config';
 
 export interface CannonsComponents extends PuzzleScreen {
     field: PhysicsField;
-    left: TextPlate;
+    left: PlayerScore;
     wind: TextPlate;
-    right: TextPlate;
+    right: PlayerScore;
     hint: TextPlate;
     tools: ActionBar;
 }
@@ -59,9 +59,8 @@ export class CannonsFactory extends GameFactory<CannonsConfig, CannonsComponents
         const t = this.config.texts;
         const kit = this.kit;
         const field = this.create(PhysicsField, { width: FIELD.width, height: FIELD.height, surface: false, bleed: CANNONS_BLEED });
-        const left = kit.plate('', 132);
-        const wind = kit.plate('', 104);
-        const right = kit.plate('', 132);
+        const [left, right] = kit.players(t.you, t.bot, true);
+        const wind = kit.betweenPlayers();
         const hint = kit.line('', 360, 26).asHint(t.hint);
         const tools = kit.bar([{ id: 'LEFT', label: t.back }, { id: 'FIRE', label: t.fire, gold: true }, { id: 'RIGHT', label: t.forward }, { id: 'NEW', label: t.newGame, gold: true }], { maxWidth: 330, fontSize: 18 });
         const backdrop = kit.backdrop();
@@ -70,7 +69,8 @@ export class CannonsFactory extends GameFactory<CannonsConfig, CannonsComponents
         const banner = kit.banner();
         return {
             backdrop, title, menu, banner, field, left, wind, right, hint, tools,
-            plates: [left, wind, right],
+            plates: [],
+            players: [left, wind, right],
             body: [field, hint, tools],
             all: [backdrop, title, menu, left, wind, right, field, hint, tools, banner],
         };

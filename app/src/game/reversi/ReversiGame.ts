@@ -1,6 +1,6 @@
 import type { Modal, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
-import { fromSide } from '../base/sides';
+import { fromSide, STONE_COLORS } from '../base/sides';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
 import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { ReversiFactory, type ReversiComponents } from './ReversiFactory';
@@ -107,6 +107,7 @@ export class ReversiGame extends PuzzleGame<ReversiConfig, ReversiCommands, Reve
         if (!ctx) return;
         const phase = this.phase();
         if (phase) this.notify('phase', phase);
+        this.showTurn(phase);
         this.showReplay(phase === 'over', this.p.tools);
         const t = this.config.texts;
         const p = this.p;
@@ -115,9 +116,11 @@ export class ReversiGame extends PuzzleGame<ReversiConfig, ReversiCommands, Reve
         p.board.commands.emit('setLast', ctx.last);
         p.board.commands.emit('setHints', phase === 'playerTurn' ? legalMoves(ctx.board, 1) : []);
         p.board.commands.emit('setInteractive', phase === 'playerTurn');
-        const [mine, theirs] = fromSide(['●', '○'], this.logic.side);
-        p.you.commands.emit('setText', `${mine} ${t.you} ${black}`);
-        p.bot.commands.emit('setText', `${theirs} ${t.bot} ${white}`);
+        const [mine, theirs] = fromSide(STONE_COLORS, this.logic.side);
+        p.you.commands.emit('setStone', mine);
+        p.bot.commands.emit('setStone', theirs);
+        p.you.commands.emit('setScore', String(black));
+        p.bot.commands.emit('setScore', String(white));
         p.status.commands.emit('setText', phase === 'playerTurn' ? t.yourTurn : phase === 'botTurn' ? t.botTurn : '');
     }
 }

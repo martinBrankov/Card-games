@@ -1,4 +1,4 @@
-import { ActionBar, Modal, PointBoard, TextPlate } from '../../components';
+import { ActionBar, Modal, PointBoard, type PlayerScore, TextPlate } from '../../components';
 import { GameFactory } from '../base/GameFactory';
 import { GOLD as GOLD_SKIN, GoldSkin } from '../skins/GoldSkin';
 import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
@@ -9,7 +9,9 @@ import { HAND_KINDS, SIZE } from './rules';
 
 export interface ShogiComponents extends PuzzleScreen {
     board: PointBoard;
-    score: TextPlate;
+    you: PlayerScore;
+    bot: PlayerScore;
+    /** The opponent's pieces in hand, over the board. */
     botHand: TextPlate;
     status: TextPlate;
     /** The player's pieces in hand, one button a kind (a tap chooses it for a drop). */
@@ -54,8 +56,9 @@ export class ShogiFactory extends GameFactory<ShogiConfig, ShogiComponents, Shog
             ],
             assets: { board: 0xe2c17a, face: 0xf3dca0, sides: [0x1b1b1b, 0x1b1b1b], accent: 0xc0392b, boardImage: this.optionalAsset(BOARD) },
         });
-        const score = kit.plate('', 196);
-        const botHand = kit.plate('', 180);
+        const [you, bot] = kit.players(t.you, t.bot);
+        const botHand = kit.line('', 370, 26);
+        botHand.visible = false;
         const status = kit.line('', 370, 26);
         const hand = kit.bar(
             HAND_KINDS.map((kind) => ({ id: `drop:${kind}`, label: t.pieces.sente[kind] })),
@@ -67,11 +70,12 @@ export class ShogiFactory extends GameFactory<ShogiConfig, ShogiComponents, Shog
         const menu = kit.menuButton();
         const banner = kit.banner();
         return {
-            backdrop, title, menu, banner, board, score, botHand, status, hand, tools,
-            plates: [score, botHand],
+            backdrop, title, menu, banner, board, you, bot, botHand, status, hand, tools,
+            plates: [],
+            players: [you, bot],
             maximizeBoard: true,
-            body: [board, status, hand, tools],
-            all: [backdrop, title, menu, score, botHand, board, status, hand, tools, banner],
+            body: [botHand, board, status, hand, tools],
+            all: [backdrop, title, menu, you, bot, botHand, board, status, hand, tools, banner],
         };
     }
 

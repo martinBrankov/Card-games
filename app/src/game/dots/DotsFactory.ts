@@ -1,4 +1,4 @@
-import { ActionBar, DotsBoard, Modal, TextPlate } from '../../components';
+import { ActionBar, DotsBoard, Modal, type PlayerScore, TextPlate } from '../../components';
 import { GameFactory } from '../base/GameFactory';
 import { GOLD, GoldSkin } from '../skins/GoldSkin';
 import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
@@ -11,8 +11,8 @@ export const DOTS_COLORS: [number, number] = [0xd9534f, 0x4a90d9];
 
 export interface DotsComponents extends PuzzleScreen {
     board: DotsBoard;
-    you: TextPlate;
-    bot: TextPlate;
+    you: PlayerScore;
+    bot: PlayerScore;
     status: TextPlate;
     tools: ActionBar;
 }
@@ -57,8 +57,7 @@ export class DotsFactory extends GameFactory<DotsConfig, DotsComponents, DotsLog
                 boxImages: [this.asset('dotsBoxRed'), this.asset('dotsBoxBlue')],
             },
         });
-        const you = kit.plate('', 150);
-        const bot = kit.plate('', 150);
+        const [you, bot] = kit.players(t.you, t.bot);
         you.commands.emit('setColor', DOTS_COLORS[0]);
         bot.commands.emit('setColor', DOTS_COLORS[1]);
         const status = kit.line('', 360, 26);
@@ -69,7 +68,8 @@ export class DotsFactory extends GameFactory<DotsConfig, DotsComponents, DotsLog
         const banner = kit.banner();
         return {
             backdrop, title, menu, banner, board, you, bot, status, tools,
-            plates: [you, bot],
+            plates: [],
+            players: [you, bot],
             maximizeBoard: true,
             body: [board, status, tools],
             all: [backdrop, title, menu, you, bot, board, status, tools, banner],

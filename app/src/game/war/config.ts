@@ -8,7 +8,7 @@ export interface WarConfig {
     texts: {
         title: string;
         subtitle: string;
-        /** „25 карти в тестето“. */
+        /** „25 карти“. */
         deckCount: (count: number) => string;
         /** „Резултат 3 : 5 · сравнения 12“. */
         score: (you: number, georgi: number, comparisons: number) => string;
@@ -31,7 +31,7 @@ export const DEFAULT_WAR_CONFIG: WarConfig = {
     texts: {
         title: 'ВОЙНА',
         subtitle: 'По-старшата карта взима всичко',
-        deckCount: (n) => `${n} ${n === 1 ? 'карта' : 'карти'} в тестето`,
+        deckCount: (n) => `${n} ${n === 1 ? 'карта' : 'карти'}`,
         score: (a, b, n) => `Резултат ${a} : ${b} · сравнения ${n}`,
         stake: (n) => `На масата: ${n} ${n === 1 ? 'карта' : 'карти'}`,
         hints: {

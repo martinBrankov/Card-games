@@ -161,8 +161,7 @@ export class LaddersGame extends PuzzleGame<LaddersConfig, LaddersCommands, Ladd
         }
         p.you.commands.emit('setColor', this.colors[0]);
         p.bot.commands.emit('setColor', this.colors[1]);
-        p.you.commands.emit('setActive', phase !== 'over' && ctx.turn === 0);
-        p.bot.commands.emit('setActive', phase !== 'over' && ctx.turn === 1);
+        this.showTurn(phase);
         p.tools.commands.emit('setEnabled', { id: 'ROLL', enabled: phase === 'playerTurn' });
         if (phase === 'choosing' && !this.rolling) {
             const square = landing(ctx);

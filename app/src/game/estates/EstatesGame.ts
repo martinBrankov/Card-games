@@ -180,13 +180,14 @@ export class EstatesGame extends PuzzleGame<EstatesConfig, EstatesCommands, Esta
         const p = this.p;
         const phase = this.phase();
         if (phase) this.notify('phase', phase);
+        this.showTurn(phase);
         this.showReplay(phase === 'over');
         p.board.commands.emit('setOwners', ctx.owners.map((o) => (o === 'player' ? 1 : o === 'bot' ? 2 : 0)));
         p.board.commands.emit('setHouses', ctx.houses);
         p.board.commands.emit('setTokens', [ctx.at.player, ctx.at.bot]);
         p.board.commands.emit('setHighlight', this.shown);
-        p.you.commands.emit('setText', `${t.you} ${ctx.money.player}`);
-        p.them.commands.emit('setText', `${t.bot} ${ctx.money.bot}`);
+        p.you.commands.emit('setScore', String(ctx.money.player));
+        p.bot.commands.emit('setScore', String(ctx.money.bot));
         p.round.commands.emit('setText', `${t.round} ${Math.min(ctx.round, ROUNDS)}/${ROUNDS}`);
         p.info.commands.emit('setText', this.shown !== null ? this.infoOf(ctx, this.shown) : '');
         const status = phase === 'playerRoll' && !this.log.length ? t.yourTurn : this.log.join(' · ');

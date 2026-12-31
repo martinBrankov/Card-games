@@ -117,6 +117,7 @@ export class BilliardsGame extends PhysicsGame<BilliardsConfig, BilliardsCommand
         banner.position.set(width / 2, center);
 
         const scoreY = center - half - gap - you.layoutHeight * scoreScale;
+        this.stretchPlayers(width / scoreScale);
         you.scale.set(scoreScale);
         bot.scale.set(scoreScale);
         you.position.set((width - gap) / 2 - you.layoutWidth * scoreScale, scoreY);
@@ -422,22 +423,21 @@ export class BilliardsGame extends PhysicsGame<BilliardsConfig, BilliardsCommand
     private groupText(group: BallGroup | null, ctx: { onTable: number[] }): string {
         if (!group) return '';
         const t = this.config.texts;
-        return ` · ${group === 'solids' ? t.solids : t.stripes} ${ctx.onTable.filter((n) => groupOf(n) === group).length}`;
+        return `${group === 'solids' ? t.solids : t.stripes} ${ctx.onTable.filter((n) => groupOf(n) === group).length}`;
     }
 
     private showState(): void {
         const s = this.logic.snapshot;
         if (!s) return;
         if (this.phase !== 'rolling') this.syncBalls();
-        const t = this.config.texts;
         const phase = this.phase;
         this.notify('phase', phase);
         this.setShown(this.p.power, phase !== 'over');
         this.showReplay(phase === 'over');
         const ctx = s.context;
-        const mark = (who: Player) => (ctx.winner === null && ctx.turn === who ? '● ' : '');
-        this.p.you.commands.emit('setText', `${mark('player')}${t.you}${this.groupText(ctx.groups.player, ctx)}`);
-        this.p.bot.commands.emit('setText', `${mark('bot')}${this.config.botName}${this.groupText(ctx.groups.bot, ctx)}`);
+        this.showTurn(ctx.winner === null ? ctx.turn : 'over');
+        this.p.you.commands.emit('setScore', this.groupText(ctx.groups.player, ctx));
+        this.p.bot.commands.emit('setScore', this.groupText(ctx.groups.bot, ctx));
         this.p.field.commands.emit('setInteractive', phase === 'player');
     }
 

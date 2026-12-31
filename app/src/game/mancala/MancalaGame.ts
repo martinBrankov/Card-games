@@ -99,6 +99,7 @@ export class MancalaGame extends PuzzleGame<MancalaConfig, MancalaCommands, Manc
         if (!ctx) return;
         const phase = this.phase();
         if (phase) this.notify('phase', phase);
+        this.showTurn(phase);
         this.showReplay(phase === 'over', this.p.tools);
         const t = this.config.texts;
         const p = this.p;
@@ -106,8 +107,8 @@ export class MancalaGame extends PuzzleGame<MancalaConfig, MancalaCommands, Manc
         p.board.commands.emit('setPlayable', mine ? pitsOf(1).filter((pit) => canSow(ctx.board, 1, pit)) : []);
         p.board.commands.emit('setInteractive', mine);
         if (phase !== 'sowing') {
-            p.you.commands.emit('setText', `${t.you} ${ctx.board[STORE[1]]}`);
-            p.bot.commands.emit('setText', `${t.bot} ${ctx.board[STORE[2]]}`);
+            p.you.commands.emit('setScore', String(ctx.board[STORE[1]]));
+            p.bot.commands.emit('setScore', String(ctx.board[STORE[2]]));
         }
         if (phase === 'playerTurn') p.status.commands.emit('setText', t.yourTurn);
         else if (phase === 'botTurn') p.status.commands.emit('setText', t.botTurn);

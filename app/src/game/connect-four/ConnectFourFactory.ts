@@ -1,4 +1,4 @@
-import { ActionBar, DropBoard, Modal, TextPlate } from '../../components';
+import { ActionBar, DropBoard, Modal, type PlayerScore, TextPlate } from '../../components';
 import { GameFactory } from '../base/GameFactory';
 import { GOLD, GoldSkin } from '../skins/GoldSkin';
 import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
@@ -9,7 +9,8 @@ import { COLUMNS, ROWS } from './rules';
 
 export interface ConnectFourComponents extends PuzzleScreen {
     board: DropBoard;
-    score: TextPlate;
+    you: PlayerScore;
+    bot: PlayerScore;
     draws: TextPlate;
     status: TextPlate;
     tools: ActionBar;
@@ -45,8 +46,8 @@ export class ConnectFourFactory extends GameFactory<ConnectFourConfig, ConnectFo
             padding: 12,
             assets: { discImages: DISCS.map((role) => this.optionalAsset(role)) },
         });
-        const score = kit.plate('', 230);
-        const draws = kit.plate('', 120);
+        const [you, bot] = kit.players(t.you, t.bot, true);
+        const draws = kit.betweenPlayers();
         const status = kit.line('', 360, 28);
         const tools = kit.bar([{ id: 'NEW', label: t.newGame, gold: true }], { maxWidth: 220, fontSize: 17 });
         const backdrop = kit.backdrop();
@@ -54,11 +55,12 @@ export class ConnectFourFactory extends GameFactory<ConnectFourConfig, ConnectFo
         const menu = kit.menuButton();
         const banner = kit.banner();
         return {
-            backdrop, title, menu, banner, board, score, draws, status, tools,
-            plates: [score, draws],
+            backdrop, title, menu, banner, board, you, draws, bot, status, tools,
+            plates: [],
+            players: [you, draws, bot],
             maximizeBoard: true,
             body: [board, status, tools],
-            all: [backdrop, title, menu, score, draws, board, status, tools, banner],
+            all: [backdrop, title, menu, you, draws, bot, board, status, tools, banner],
         };
     }
 

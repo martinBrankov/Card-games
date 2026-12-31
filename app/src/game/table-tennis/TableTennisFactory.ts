@@ -1,4 +1,4 @@
-import { ActionBar, Modal, PhysicsField, TextPlate } from '../../components';
+import { ActionBar, Modal, PhysicsField, type PlayerScore, TextPlate } from '../../components';
 import { GameFactory } from '../base/GameFactory';
 import { GOLD, GoldSkin } from '../skins/GoldSkin';
 import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
@@ -9,8 +9,8 @@ import { FIELD } from './rules';
 
 export interface TableTennisComponents extends PuzzleScreen {
     field: PhysicsField;
-    you: TextPlate;
-    them: TextPlate;
+    you: PlayerScore;
+    bot: PlayerScore;
     status: TextPlate;
     tools: ActionBar;
 }
@@ -48,8 +48,7 @@ export class TableTennisFactory extends GameFactory<TableTennisConfig, TableTenn
         const t = this.config.texts;
         const kit = this.kit;
         const field = this.create(PhysicsField, { width: FIELD.width, height: FIELD.height, surface: false });
-        const you = kit.plate('', 170);
-        const them = kit.plate('', 170);
+        const [you, bot] = kit.players(t.you, t.opponent);
         const status = kit.line('', 376, 26).asHint(t.yourServe);
         const tools = kit.bar(
             [
@@ -63,11 +62,12 @@ export class TableTennisFactory extends GameFactory<TableTennisConfig, TableTenn
         const menu = kit.menuButton();
         const banner = kit.banner();
         return {
-            backdrop, title, menu, banner, field, you, them, status, tools,
-            plates: [you, them],
+            backdrop, title, menu, banner, field, you, bot, status, tools,
+            plates: [],
+            players: [you, bot],
             maximizeBoard: true,
             body: [field, status, tools],
-            all: [backdrop, title, menu, you, them, field, status, tools, banner],
+            all: [backdrop, title, menu, you, bot, field, status, tools, banner],
         };
     }
 

@@ -177,6 +177,7 @@ export class DominoesGame extends PuzzleGame<DominoesConfig, DominoesCommands, D
         const p = this.p;
         const phase = this.phase();
         if (phase) this.notify('phase', phase);
+        this.showTurn(phase);
         p.line.commands.emit('setLine', ctx.line);
         p.line.commands.emit('setLast', ctx.last);
         p.hand.commands.emit('setTiles', ctx.hands.player.map((tile) => ({ id: tileId(tile), a: tile.a, b: tile.b, hidden: (tile as FaceDown).hidden })));
@@ -185,7 +186,8 @@ export class DominoesGame extends PuzzleGame<DominoesConfig, DominoesCommands, D
         p.hand.commands.emit('setPlayable', moves ? [...new Set(moves)] : null);
         p.hand.commands.emit('setInteractive', mine);
         if (!mine && this.selected) this.choose(null);
-        p.score.commands.emit('setText', `${t.you} ${ctx.scores.player} : ${ctx.scores.bot} ${t.bot}`);
+        p.you.commands.emit('setScore', String(ctx.scores.player));
+        p.bot.commands.emit('setScore', String(ctx.scores.bot));
         p.pile.commands.emit('setText', `${t.pile} ${ctx.boneyard.length}`);
         const noMove = mine && !moves?.length;
         const shown = phase === 'over' ? ['NEW'] : phase === 'roundOver' ? ['NEXT'] : noMove ? [ctx.boneyard.length ? 'DRAW' : 'PASS'] : [];

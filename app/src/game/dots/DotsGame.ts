@@ -100,6 +100,7 @@ export class DotsGame extends PuzzleGame<DotsConfig, DotsCommands, DotsOutput> {
         if (!ctx) return;
         const phase = this.phase();
         if (phase) this.notify('phase', phase);
+        this.showTurn(phase);
         this.showReplay(phase === 'over', this.p.tools);
         const t = this.config.texts;
         const p = this.p;
@@ -107,8 +108,8 @@ export class DotsGame extends PuzzleGame<DotsConfig, DotsCommands, DotsOutput> {
         p.board.commands.emit('setState', { lines: ctx.lines, boxes: ctx.boxes });
         p.board.commands.emit('setLast', ctx.last);
         p.board.commands.emit('setInteractive', phase === 'playerTurn');
-        p.you.commands.emit('setText', `${t.you} ${you}`);
-        p.bot.commands.emit('setText', `${t.bot} ${bot}`);
+        p.you.commands.emit('setScore', String(you));
+        p.bot.commands.emit('setScore', String(bot));
         // your own line was the last one and it is your turn again: it closed a box
         const again = phase === 'playerTurn' && ctx.last !== null && ctx.lines[ctx.last] === 1;
         p.status.commands.emit('setText', phase === 'playerTurn' ? (again ? t.again : t.yourTurn) : phase === 'botTurn' ? t.botTurn : '');

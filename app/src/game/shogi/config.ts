@@ -9,7 +9,6 @@ export interface ShogiConfig extends PuzzleConfig {
         you: string;
         bot: string;
         botHand: string;
-        none: string;
         yourTurn: string;
         chosen: string;
         dropping: string;
@@ -47,7 +46,6 @@ export const DEFAULT_SHOGI_CONFIG: ShogiConfig = {
         you: 'ТИ',
         bot: 'ГЕОРГИ',
         botHand: 'У ГЕОРГИ',
-        none: '—',
         yourTurn: 'Твой ход',
         chosen: 'Докосни зелено поле',
         dropping: 'Къде да я пуснеш? Докосни празно поле',

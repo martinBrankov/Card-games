@@ -198,6 +198,7 @@ export class WordBoardGame extends PuzzleGame<WordBoardConfig, WordBoardCommands
         const p = this.p;
         const phase = this.phase();
         if (phase) this.notify('phase', phase);
+        this.showTurn(phase);
         this.showReplay(phase === 'over');
         // a new rack (after a move or an exchange): the slots in its own order
         const key = ctx.racks.player.join('');
@@ -223,8 +224,8 @@ export class WordBoardGame extends PuzzleGame<WordBoardConfig, WordBoardCommands
         p.rack.commands.emit('setTiles', rack);
         p.rack.commands.emit('setSelected', this.selected);
         p.rack.commands.emit('setInteractive', phase === 'playerTurn');
-        p.you.commands.emit('setText', `${t.you} ${ctx.scores.player}`);
-        p.them.commands.emit('setText', `${t.bot} ${ctx.scores.bot}`);
+        p.you.commands.emit('setScore', String(ctx.scores.player));
+        p.bot.commands.emit('setScore', String(ctx.scores.bot));
         p.bag.commands.emit('setText', `${t.bag} ${ctx.bag.length}`);
         const mine = phase === 'playerTurn';
         const status = mine ? (this.pending.size ? this.message || t.placing : this.message || t.yourTurn) : phase === 'botTurn' ? this.message : this.message;

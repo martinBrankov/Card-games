@@ -1,4 +1,4 @@
-import { ActionBar, Modal, StoneBoard, TextPlate } from '../../components';
+import { ActionBar, Modal, StoneBoard, type PlayerScore, TextPlate } from '../../components';
 import { GameFactory } from '../base/GameFactory';
 import { GOLD, GoldSkin } from '../skins/GoldSkin';
 import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
@@ -9,8 +9,8 @@ import { SIZE } from './rules';
 
 export interface ReversiComponents extends PuzzleScreen {
     board: StoneBoard;
-    you: TextPlate;
-    bot: TextPlate;
+    you: PlayerScore;
+    bot: PlayerScore;
     status: TextPlate;
     tools: ActionBar;
 }
@@ -62,8 +62,7 @@ export class ReversiFactory extends GameFactory<ReversiConfig, ReversiComponents
                 flipImage: this.asset('reversiDiscFlip'),
             },
         });
-        const you = kit.plate('', 150);
-        const bot = kit.plate('', 150);
+        const [you, bot] = kit.players(t.you, t.bot);
         const status = kit.line('', 360, 26);
         const tools = kit.bar([{ id: 'NEW', label: t.newGame, gold: true }], { maxWidth: 220, fontSize: 16 });
         const backdrop = kit.backdrop();
@@ -72,7 +71,8 @@ export class ReversiFactory extends GameFactory<ReversiConfig, ReversiComponents
         const banner = kit.banner();
         return {
             backdrop, title, menu, banner, board, you, bot, status, tools,
-            plates: [you, bot],
+            plates: [],
+            players: [you, bot],
             maximizeBoard: true,
             body: [board, status, tools],
             all: [backdrop, title, menu, you, bot, board, status, tools, banner],

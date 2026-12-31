@@ -1,4 +1,4 @@
-import { LayoutMotion, TextPlate, type ActionBar, type Backdrop, type Banner, type BannerMessage, type Modal, type Picture, type Settings, type SignalMap } from '../../components';
+import { LayoutMotion, PlayerScore, TextPlate, type ActionBar, type Backdrop, type Banner, type BannerMessage, type Modal, type Picture, type Settings, type SignalMap } from '../../components';
 import { Game } from '../base/Game';
 import type { AnyComponent, GameHost, SceneSize } from '../base/GameHost';
 import { boardRoomAspect, fitBoardColumn, fitFrame, isWide, placeInTopRow } from '../base/FrameLayout';
@@ -17,7 +17,7 @@ export interface PuzzleScreen {
     replayButton?: ActionBar;
     /** Counters in a row under the title. */
     plates: TextPlate[];
-    /** The two players with their scores in that row, in place of counters. */
+    /** The two players with their scores in that row (`PuzzleKit.players`), maybe with a counter between them: in place of `plates`. */
     players?: PuzzleItem[];
     /** Stacked under the counters, centred: the board first (the banner shows over it), then lines and buttons. */
     body: PuzzleItem[];
@@ -62,6 +62,8 @@ export interface PuzzleConfig {
 const FRAME_WIDTH = 400;
 const TOP = { menu: 8, title: 10, plates: 66, body: 122 };
 const GAP = 14;
+/** The row of the two players is not longer than this (tablets). */
+const MAX_PLAYERS_ROW = 560;
 /** After the start, rows that appear or go are animated. */
 const START_SETTLE_MS = 60;
 
@@ -236,6 +238,14 @@ export abstract class PuzzleGame<C extends PuzzleConfig, Cmd extends SignalMap &
         return this.dialog !== null;
     }
 
+    /** The portrait of whoever plays glows; between the turns (a move is still seen) it stays as it was. */
+    protected showTurn(phase: string | null): void {
+        const turn = !phase ? undefined : /^(player|choosing)/.test(phase) ? 0 : /^(bot|waiting)/.test(phase) ? 1 : /over$/i.test(phase) ? null : undefined;
+        if (turn === undefined) return;
+        const players = (this.parts.players ?? []).filter((item): item is PlayerScore => item instanceof PlayerScore);
+        players.forEach((player, i) => player.commands.emit('setActive', i === turn));
+    }
+
     /** The replay row shows only once a game has ended; during play its room goes to the board. */
     protected showReplay(ended: boolean, button = this.parts.replayButton): void {
         if (button) this.setShown(button, ended);
@@ -309,9 +319,10 @@ export abstract class PuzzleGame<C extends PuzzleConfig, Cmd extends SignalMap &
             }
             place(p.menu, 10, TOP.menu);
             if (!inlineTitle) center(p.title, TOP.title);
+            this.stretchPlayers(size.width / p.menu.scale.x);
             let x = (FRAME_WIDTH - top.reduce((w, plate) => w + plate.layoutWidth + gap, -gap)) / 2;
             for (const plate of top) {
-                place(plate, x, inset + gap);
+                place(plate, x, inset + gap + (p.players ? (platesHeight - 2 * gap - plate.layoutHeight) / 2 : 0));
                 x += plate.layoutWidth + gap;
             }
             let y = inset + platesHeight;
@@ -337,6 +348,7 @@ export abstract class PuzzleGame<C extends PuzzleConfig, Cmd extends SignalMap &
         const { place, center } = fitFrame(size, { width: FRAME_WIDTH, height: Math.max(height + extra, 640) });
         place(p.menu, 10, TOP.menu);
         if (!inlineTitle) center(p.title, FRAME_WIDTH / 2, TOP.title);
+        this.stretchPlayers(size.width / p.menu.scale.x);
         const platesWidth = top.reduce((w, plate) => w + plate.layoutWidth, 0) + (top.length - 1) * 8;
         let x = (FRAME_WIDTH - platesWidth) / 2;
         for (const plate of top) {
@@ -355,6 +367,16 @@ export abstract class PuzzleGame<C extends PuzzleConfig, Cmd extends SignalMap &
         const first = body[0];
         // the banner's origin is its centre (and so are the parts over the board)
         if (first) for (const part of [p.banner, ...(p.overBoard ?? [])]) place(part, FRAME_WIDTH / 2, bodyTop + (first.layoutHeight + extra) / 2);
+    }
+
+    /** The two players share the row from edge to edge of the screen (`room`, in the frame's units), equally long. */
+    protected stretchPlayers(room: number): void {
+        const items = this.parts.players ?? [];
+        const players = items.filter((item): item is PlayerScore => item instanceof PlayerScore);
+        if (!players.length) return;
+        const between = items.reduce((sum, item) => sum + (item instanceof PlayerScore ? 0 : item.layoutWidth), 0);
+        const width = Math.floor((Math.min(room, MAX_PLAYERS_ROW) - 8 * items.length - between) / players.length);
+        for (const player of players) player.commands.emit('setWidth', width);
     }
 
     /** Desktop: the board on the left; title, counters and the other parts in a column on the right. */

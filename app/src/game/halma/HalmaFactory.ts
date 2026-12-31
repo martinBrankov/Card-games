@@ -1,4 +1,4 @@
-import { ActionBar, Modal, PegBoard, TextPlate, type PegPoint } from '../../components';
+import { ActionBar, Modal, PegBoard, type PlayerScore, TextPlate, type PegPoint } from '../../components';
 import { GameFactory } from '../base/GameFactory';
 import { GOLD, GoldSkin } from '../skins/GoldSkin';
 import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
@@ -9,7 +9,8 @@ import { HOLES, HOME } from './rules';
 
 export interface HalmaComponents extends PuzzleScreen {
     board: PegBoard;
-    score: TextPlate;
+    you: PlayerScore;
+    bot: PlayerScore;
     moves: TextPlate;
     status: TextPlate;
     tools: ActionBar;
@@ -63,8 +64,8 @@ export class HalmaFactory extends GameFactory<HalmaConfig, HalmaComponents, Halm
             ],
             assets: { marbleImages: MARBLES.map((role) => this.optionalAsset(role)) },
         });
-        const score = kit.plate('', 230);
-        const moves = kit.plate('', 120);
+        const [you, bot] = kit.players(t.you, t.bot, true);
+        const moves = kit.betweenPlayers();
         const status = kit.line('', 360, 28);
         const tools = kit.bar([{ id: 'NEW', label: t.newGame, gold: true }], { maxWidth: 220, fontSize: 17 });
         const backdrop = kit.backdrop();
@@ -72,11 +73,12 @@ export class HalmaFactory extends GameFactory<HalmaConfig, HalmaComponents, Halm
         const menu = kit.menuButton();
         const banner = kit.banner();
         return {
-            backdrop, title, menu, banner, board, score, moves, status, tools,
-            plates: [score, moves],
+            backdrop, title, menu, banner, board, you, moves, bot, status, tools,
+            plates: [],
+            players: [you, moves, bot],
             maximizeBoard: true,
             body: [board, status, tools],
-            all: [backdrop, title, menu, score, moves, board, status, tools, banner],
+            all: [backdrop, title, menu, you, moves, bot, board, status, tools, banner],
         };
     }
 

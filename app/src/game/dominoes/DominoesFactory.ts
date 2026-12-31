@@ -1,4 +1,4 @@
-import { ActionBar, DominoHand, DominoLine, Modal, TextPlate } from '../../components';
+import { ActionBar, DominoHand, DominoLine, Modal, type PlayerScore, TextPlate } from '../../components';
 import { GameFactory } from '../base/GameFactory';
 import { GOLD, GoldSkin } from '../skins/GoldSkin';
 import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, fillHeight, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
@@ -9,7 +9,8 @@ import type { DominoesConfig } from './config';
 export interface DominoesComponents extends PuzzleScreen {
     line: DominoLine;
     hand: DominoHand;
-    score: TextPlate;
+    you: PlayerScore;
+    bot: PlayerScore;
     pile: TextPlate;
     status: TextPlate;
     actions: ActionBar;
@@ -44,8 +45,8 @@ export class DominoesFactory extends GameFactory<DominoesConfig, DominoesCompone
         const line = this.create(DominoLine, { width: LINE.width, rows: 4, tile: 42, assets: { faceImage: face } });
         const ownHeight = line.layoutHeight;
         const hand = this.create(DominoHand, { maxWidth: 376, rows: 2, tile: 74, assets: { faceImage: face } });
-        const score = kit.plate('', 230);
-        const pile = kit.plate('', 120);
+        const [you, bot] = kit.players(t.you, t.bot, true);
+        const pile = kit.betweenPlayers();
         const status = kit.line('', 370, 28);
         const actions = kit.bar(
             [
@@ -61,12 +62,13 @@ export class DominoesFactory extends GameFactory<DominoesConfig, DominoesCompone
         const menu = kit.menuButton();
         const banner = kit.banner();
         return {
-            backdrop, title, menu, banner, line, hand, score, pile, status, actions,
-            plates: [score, pile],
+            backdrop, title, menu, banner, line, hand, you, pile, bot, status, actions,
+            plates: [],
+            players: [you, pile, bot],
             maximizeBoard: true,
             body: [line, status, hand, actions],
             fitBoard: (aspect) => line.commands.emit('setHeight', aspect === null ? null : fillHeight(aspect, LINE.width, ownHeight, LINE.most)),
-            all: [backdrop, title, menu, score, pile, line, status, hand, actions, banner],
+            all: [backdrop, title, menu, you, pile, bot, line, status, hand, actions, banner],
         };
     }
 

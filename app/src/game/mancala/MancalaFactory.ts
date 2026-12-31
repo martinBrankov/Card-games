@@ -1,4 +1,4 @@
-import { ActionBar, MancalaBoard, Modal, TextPlate, type MancalaArt } from '../../components';
+import { ActionBar, MancalaBoard, Modal, type PlayerScore, TextPlate, type MancalaArt } from '../../components';
 import { GameFactory } from '../base/GameFactory';
 import { GOLD, GoldSkin } from '../skins/GoldSkin';
 import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
@@ -8,8 +8,8 @@ import type { MancalaConfig } from './config';
 
 export interface MancalaComponents extends PuzzleScreen {
     board: MancalaBoard;
-    you: TextPlate;
-    bot: TextPlate;
+    you: PlayerScore;
+    bot: PlayerScore;
     status: TextPlate;
     tools: ActionBar;
 }
@@ -58,8 +58,7 @@ export class MancalaFactory extends GameFactory<MancalaConfig, MancalaComponents
             art: BOARD_PLACES,
             assets: { boardImage: this.asset('mancalaBoard'), seedImages: SEEDS.map((role) => this.asset(role)) },
         });
-        const you = kit.plate('', 150);
-        const bot = kit.plate('', 150);
+        const [you, bot] = kit.players(t.you, t.bot);
         const status = kit.line('', 360, 26);
         const tools = kit.bar([{ id: 'NEW', label: t.newGame, gold: true }], { maxWidth: 220, fontSize: 16 });
         const backdrop = kit.backdrop();
@@ -68,7 +67,8 @@ export class MancalaFactory extends GameFactory<MancalaConfig, MancalaComponents
         const banner = kit.banner();
         return {
             backdrop, title, menu, banner, board, you, bot, status, tools,
-            plates: [you, bot],
+            plates: [],
+            players: [you, bot],
             maximizeBoard: true,
             body: [board, status, tools],
             all: [backdrop, title, menu, you, bot, board, status, tools, banner],

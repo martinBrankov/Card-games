@@ -140,6 +140,7 @@ export class HalmaGame extends PuzzleGame<HalmaConfig, HalmaCommands, HalmaOutpu
         const p = this.p;
         const phase = this.phase();
         if (phase) this.notify('phase', phase);
+        this.showTurn(phase);
         this.showReplay(phase === 'over', this.p.tools);
         if (ctx.moves !== this.shownMoves && ctx.lastPath.length > 1 && this.shownMoves >= 0) p.board.commands.emit('move', { path: ctx.lastPath });
         this.shownMoves = ctx.moves;
@@ -147,7 +148,8 @@ export class HalmaGame extends PuzzleGame<HalmaConfig, HalmaCommands, HalmaOutpu
         p.board.commands.emit('setTrace', ctx.lastPath);
         p.board.commands.emit('setInteractive', phase === 'playerTurn');
         if (phase !== 'playerTurn' && this.selected !== null) this.choose(null);
-        p.score.commands.emit('setText', `${t.you} ${ctx.score.won} : ${ctx.score.lost} ${t.bot}`);
+        p.you.commands.emit('setScore', String(ctx.score.won));
+        p.bot.commands.emit('setScore', String(ctx.score.lost));
         p.moves.commands.emit('setText', `${t.moves} ${Math.floor(ctx.moves / 2) + 1}`);
         this.showStatus();
     }

@@ -1,4 +1,4 @@
-import { ActionBar, Modal, StoneBoard, TextPlate } from '../../components';
+import { ActionBar, Modal, StoneBoard, type PlayerScore, TextPlate } from '../../components';
 import { GameFactory } from '../base/GameFactory';
 import { GOLD, GoldSkin } from '../skins/GoldSkin';
 import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
@@ -9,8 +9,8 @@ import { SIZE } from './rules';
 
 export interface GoComponents extends PuzzleScreen {
     board: StoneBoard;
-    you: TextPlate;
-    bot: TextPlate;
+    you: PlayerScore;
+    bot: PlayerScore;
     status: TextPlate;
     tools: ActionBar;
 }
@@ -47,8 +47,7 @@ export class GoFactory extends GameFactory<GoConfig, GoComponents, GoLogic> {
             stars: [20, 24, 40, 56, 60],
             assets: { boardImage: this.asset('goBoard'), blackImage: this.asset('goStoneBlack'), whiteImage: this.asset('goStoneWhite') },
         });
-        const you = kit.plate('', 170);
-        const bot = kit.plate('', 170);
+        const [you, bot] = kit.players(t.you, t.bot);
         const status = kit.line('', 360, 26);
         const tools = kit.bar(
             [
@@ -63,7 +62,8 @@ export class GoFactory extends GameFactory<GoConfig, GoComponents, GoLogic> {
         const banner = kit.banner();
         return {
             backdrop, title, menu, banner, board, you, bot, status, tools,
-            plates: [you, bot],
+            plates: [],
+            players: [you, bot],
             maximizeBoard: true,
             body: [board, status, tools],
             all: [backdrop, title, menu, you, bot, board, status, tools, banner],
