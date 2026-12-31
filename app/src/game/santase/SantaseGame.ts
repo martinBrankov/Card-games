@@ -80,6 +80,7 @@ export class SantaseGame extends Game<SantaseConfig, SantaseCommands, SantaseOut
 
     protected build(): void {
         this.parts = this.factory.createComponents();
+        if (this.spectating) this.parts.playerHand.matchFan(this.parts.botHand);
         this.logic = this.factory.createLogic();
         this.host.scene.add(...this.sceneOrder());
         this.bindPlayerInput();
@@ -382,7 +383,7 @@ export class SantaseGame extends Game<SantaseConfig, SantaseCommands, SantaseOut
         place(p.talon, 46, 252);
         place(p.table, 250, 252);
         place(p.banner, FRAME.width / 2, 252);
-        place(p.playerHand, (FRAME.width - p.playerHand.layoutWidth) / 2, 350);
+        place(p.playerHand, (FRAME.width - p.playerHand.layoutWidth) / 2, this.spectating ? 486 : 350);
         place(p.playerSeat, 14, 486);
         place(p.playerTricks, FRAME.width - 46, 538);
         place(p.actions, (FRAME.width - p.actions.layoutWidth) / 2, FRAME.height - p.actions.layoutHeight - 8);

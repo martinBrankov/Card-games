@@ -86,6 +86,7 @@ export class MacaoGame extends Game<MacaoConfig, MacaoCommands, MacaoOutput> {
 
     protected build(): void {
         this.parts = this.factory.createComponents();
+        if (this.spectating) this.parts.hand.renderable = false;
         this.logic = this.factory.createLogic();
         this.host.scene.add(...this.sceneOrder());
         this.bindInput();
@@ -180,7 +181,7 @@ export class MacaoGame extends Game<MacaoConfig, MacaoCommands, MacaoOutput> {
         });
         on('played', (e) => {
             const p = this.parts;
-            p.pile.commands.emit('arriveFrom', e.seat === 'south' ? p.hand.cardPoint(e.card) : p.portraits[e.seat].getGlobalPosition());
+            p.pile.commands.emit('arriveFrom', e.seat === 'south' && !this.spectating ? p.hand.cardPoint(e.card) : p.portraits[e.seat].getGlobalPosition());
             if (e.left === 1) this.parts.portraits[e.seat].commands.emit('say', { text: t.says.macao });
             this.notify('played', e.seat);
         });
@@ -220,7 +221,8 @@ export class MacaoGame extends Game<MacaoConfig, MacaoCommands, MacaoOutput> {
         this.once('header', header, () => p.header.commands.emit('setText', header));
         this.once('empty', table.empty.join(), () => showTaken(table.empty, SEATS.map((seat) => p.portraits[seat])));
         for (const seat of SEATS) {
-            const label = seat === 'south' ? this.config.names.south : t.seatLabel.replace('{name}', this.config.names[seat]).replace('{cards}', String(table.hands[seat].length));
+            const label = seat === 'south' && !this.spectating ? this.config.names.south : t.seatLabel.replace('{name}', this.config.names[seat]).replace('{cards}', String(table.hands[seat].length));
+            if (this.spectating) p.portraits[seat].commands.emit('setBacks', table.hands[seat].length);
             this.once(`name:${seat}`, label, () => p.portraits[seat].commands.emit('setName', label));
             const active = phase === 'playing' && table.turn === seat;
             this.once(`turn:${seat}`, String(active), () => p.portraits[seat].commands.emit('setActive', active));
@@ -307,7 +309,11 @@ export class MacaoGame extends Game<MacaoConfig, MacaoCommands, MacaoOutput> {
         const cx = L.frame.width / 2;
         place(p.menu, L.menu.x, L.menu.y);
         center(p.header, cx, L.header);
-        for (const seat of SEATS) place(p.portraits[seat], L.portraits[seat].x, L.portraits[seat].y);
+        for (const seat of SEATS) {
+            const { x, y } = L.portraits[seat];
+            const offset = this.spectating && L === TALL ? (seat === 'south' ? 100 : seat === 'north' ? 18 : 0) : 0;
+            place(p.portraits[seat], x, y + offset);
+        }
         place(p.stock, L.stock.x, L.stock.y);
         place(p.pile, L.pile.x, L.pile.y);
         place(p.banner, cx, L.stock.y);

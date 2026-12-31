@@ -98,6 +98,7 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 - Multiplayer over the WebSocket protocol (rooms / lobby already exist as components).
 
 ## Log
+- Live viewers across all 43 games get dedicated badge, title and timer rows. Card hands follow other seats, including public Bridge dummy cards. Private domino and letter racks are hidden. Checked watch.py (43/43), additional Runes, Black Peter and Bridge runs, 320 × 568 and 1440 × 900 layout checks, unit.mjs and npm run build.
 - Belot spectators see four compact portrait fans. Emerald reserves a row for the live badge and separates the clock from the title. Verified with watch.py belot and --share belot.
 
 - Multiplayer confirmation and table questions use the shared gear dialog. Browser coverage in lobby/test_social.py checks the four-player roster, stable actions and closing on start.

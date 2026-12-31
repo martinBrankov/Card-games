@@ -98,6 +98,7 @@ export class SpadesGame extends Game<SpadesConfig, SpadesCommands, SpadesOutput>
 
     protected build(): void {
         this.parts = this.factory.createComponents();
+        if (this.spectating) this.parts.hand.renderable = false;
         this.logic = this.factory.createLogic();
         this.host.scene.add(...this.sceneOrder());
         this.bindInput();
@@ -214,7 +215,7 @@ export class SpadesGame extends Game<SpadesConfig, SpadesCommands, SpadesOutput>
     private onPlayed({ seat, card, broke }: Emitted<'played'>): void {
         const p = this.parts;
         this.armed = null;
-        if (seat === 'south') p.hand.commands.emit('play', cardCode(card));
+        if (seat === 'south' && !this.spectating) p.hand.commands.emit('play', cardCode(card));
         else p.trick.commands.emit('place', { slot: seat, card, from: p.portraits[seat].getGlobalPosition(), flip: true });
         if (broke) this.setNote(this.config.texts.hints.broken);
         const trick = this.logic.snapshot?.context.trick ?? [];
@@ -291,6 +292,7 @@ export class SpadesGame extends Game<SpadesConfig, SpadesCommands, SpadesOutput>
         for (const seat of SEATS) {
             const bid = ctx.bids[seat];
             const label = bid === null ? this.config.names[seat] : t.seatPlaying.replace('{name}', this.config.names[seat]).replace('{tricks}', String(ctx.tricks[seat])).replace('{bid}', bid === 0 ? t.nil : String(bid));
+            if (this.spectating) p.portraits[seat].commands.emit('setBacks', ctx.hands[seat].length);
             this.once(`name:${seat}`, label, () => p.portraits[seat].commands.emit('setName', label));
             this.once(`turn:${seat}`, String(seat === turn), () => p.portraits[seat].commands.emit('setActive', seat === turn));
         }
@@ -372,7 +374,11 @@ export class SpadesGame extends Game<SpadesConfig, SpadesCommands, SpadesOutput>
         const cx = L.frame.width / 2;
         place(p.menu, L.menu.x, L.menu.y);
         center(p.header, cx, L.header);
-        for (const seat of SEATS) place(p.portraits[seat], L.portraits[seat].x, L.portraits[seat].y);
+        for (const seat of SEATS) {
+            const { x, y } = L.portraits[seat];
+            const offset = this.spectating && L === TALL ? (seat === 'south' ? 100 : seat === 'north' ? 18 : 0) : 0;
+            place(p.portraits[seat], x, y + offset);
+        }
         place(p.trick, L.trick.x, L.trick.y);
         place(p.banner, L.trick.x, L.trick.y);
         center(p.hint, cx, L.hint);

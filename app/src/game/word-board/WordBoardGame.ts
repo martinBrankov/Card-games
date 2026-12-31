@@ -52,7 +52,9 @@ export class WordBoardGame extends PuzzleGame<WordBoardConfig, WordBoardCommands
     }
 
     protected screen(): WordBoardComponents {
-        return this.factory.createComponents();
+        const parts = this.factory.createComponents();
+        if (this.spectating) parts.rack.visible = false;
+        return parts;
     }
 
     protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {

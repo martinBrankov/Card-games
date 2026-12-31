@@ -81,6 +81,7 @@ export class HeartsFactory extends GameFactory<HeartsConfig, HeartsComponents, H
     private portrait(seat: Seat): Portrait {
         const look = PORTRAITS[seat];
         return this.create(Portrait, {
+            cardBack: this.asset('cardBack'), backWidth: 26, fanBacks: true,
             size: look.size,
             image: this.gold.avatar(look.avatar),
             texts: { name: this.config.names[seat] },

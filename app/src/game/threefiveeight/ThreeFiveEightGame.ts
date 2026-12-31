@@ -94,6 +94,7 @@ export class ThreeFiveEightGame extends Game<ThreeFiveEightConfig, ThreeFiveEigh
 
     protected build(): void {
         this.parts = this.factory.createComponents();
+        if (this.spectating) this.parts.hand.renderable = false;
         this.logic = this.factory.createLogic();
         this.host.scene.add(...this.sceneOrder());
         this.parts.scores.visible = false;
@@ -326,7 +327,7 @@ export class ThreeFiveEightGame extends Game<ThreeFiveEightConfig, ThreeFiveEigh
 
     private onCardPlayed({ seat, card }: Emitted<'cardPlayed'>): void {
         this.armedCard = null;
-        if (seat === 'south') this.parts.hand.commands.emit('play', cardCode(card));
+        if (seat === 'south' && !this.spectating) this.parts.hand.commands.emit('play', cardCode(card));
         else this.parts.trick.commands.emit('place', { slot: seat, card, from: this.portraitPoint(seat), flip: true });
         this.notify('cardPlayed', seat);
     }
@@ -467,6 +468,9 @@ export class ThreeFiveEightGame extends Game<ThreeFiveEightConfig, ThreeFiveEigh
         const watch = <T>(pick: (s: Snapshot) => T, apply: (value: T) => void, same: (a: T, b: T) => boolean = Object.is) =>
             this.listen(this.logic.state$.pipe(map(pick), distinctUntilChanged(same)), apply);
 
+        if (this.spectating) this.listen(this.logic.state$, ({ context }) => {
+            for (const seat of SEATS) this.parts.portraits[seat].commands.emit('setBacks', context.hands[seat].length);
+        });
         watch(phaseOf, (phase) => phase && this.notify('phase', phase));
         watch(barsOf, (bars) => this.showBars(bars), (a, b) => a.join() === b.join());
         watch(hintOf, (hint) => this.showHint(hint));

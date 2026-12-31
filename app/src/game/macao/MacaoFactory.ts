@@ -43,7 +43,8 @@ export class MacaoFactory extends GameFactory<MacaoConfig, MacaoComponents, Maca
         const t = this.config.texts;
         const plate = (width: number, height: number, fontScale: number, color: number) => this.create(TextPlate, { width, height, fontScale, color, texts: { text: '' }, assets: { background: null, icon: null } });
         const portrait = (seat: Seat) =>
-            this.create(Portrait, { size: seat === 'south' ? 44 : 52, image: gold.avatar(AVATARS[seat]), texts: { name: this.config.names[seat] }, labelWidth: 96, labelHeight: 24, bubbleSide: seat === 'east' ? 'left' : seat === 'north' ? 'bottom' : 'right', textColor: gold.cream, assets: { label: gold.namePlate(), glow: gold.glow } });
+            this.create(Portrait, {
+                cardBack: this.asset('cardBack'), backWidth: 26, fanBacks: true, size: seat === 'south' ? 44 : 52, image: gold.avatar(AVATARS[seat]), texts: { name: this.config.names[seat] }, labelWidth: 96, labelHeight: 24, bubbleSide: seat === 'east' ? 'left' : seat === 'north' ? 'bottom' : 'right', textColor: gold.cream, assets: { label: gold.namePlate(), glow: gold.glow } });
         const bar = (actions: { id: string; label: string; gold?: boolean }[], maxWidth: number, fontSize = 17) =>
             this.create(ActionBar, { maxWidth, buttonHeight: 46, gap: 6, font: 'serif', fontSize, actions: actions.map((a) => ({ id: a.id, label: a.label, assets: gold.button(a.gold ? 'gold' : 'dark') })), visible: [] });
         return {

@@ -51,7 +51,9 @@ export class DominoesGame extends PuzzleGame<DominoesConfig, DominoesCommands, D
     }
 
     protected screen(): DominoesComponents {
-        return this.factory.createComponents();
+        const parts = this.factory.createComponents();
+        if (this.spectating) parts.hand.visible = false;
+        return parts;
     }
 
     protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {

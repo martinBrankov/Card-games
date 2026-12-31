@@ -68,6 +68,7 @@ export class BlackPeterGame extends Game<BlackPeterConfig, BlackPeterCommands, B
 
     protected build(): void {
         this.parts = this.factory.createComponents();
+        if (this.spectating) this.parts.hand.renderable = false;
         this.logic = this.factory.createLogic();
         this.host.scene.add(...this.sceneOrder());
         this.parts.reveal.visible = false;
@@ -180,7 +181,7 @@ export class BlackPeterGame extends Game<BlackPeterConfig, BlackPeterCommands, B
 
     private onPairsOut({ seat, cards }: Extract<BlackPeterEmitted, { type: 'pairsOut' }>): void {
         this.afterDelay(PAIR_DELAY_MS, () => {
-            if (seat === HUMAN) for (const card of cards) this.tell(this.parts.hand, 'play', cardCode(card));
+            if (seat === HUMAN && !this.spectating) for (const card of cards) this.tell(this.parts.hand, 'play', cardCode(card));
             else {
                 const from = this.seatPart(seat).toGlobal({ x: 52, y: 30 });
                 cards.forEach((card, i) => this.tell(this.parts.discard, 'receive', { card, from, delay: i * 80 }));
@@ -224,7 +225,7 @@ export class BlackPeterGame extends Game<BlackPeterConfig, BlackPeterCommands, B
     private showRow(): void {
         const context = this.logic.snapshot?.context;
         if (!context) return;
-        const mine = this.logic.snapshot !== null && phaseOf(this.logic.snapshot) === 'humanTurn' && context.donor !== null;
+        const mine = !this.spectating && this.logic.snapshot !== null && phaseOf(this.logic.snapshot) === 'humanTurn' && context.donor !== null;
         fadeShown(this.parts.row, mine);
         this.tell(this.parts.row, 'setCount', mine && context.donor !== null ? context.hands[context.donor].length : 0);
         this.tell(this.parts.row, 'setActive', mine);
@@ -267,7 +268,8 @@ export class BlackPeterGame extends Game<BlackPeterConfig, BlackPeterCommands, B
         center(p.reveal, FRAME.width / 2, 240);
         place(p.banner, FRAME.width / 2, 500);
         center(p.hand, FRAME.width / 2, 436);
-        place(p.playerSeat, 14, 572);
+        if (this.spectating) center(p.playerSeat, FRAME.width / 2, 542);
+        else place(p.playerSeat, 14, 572);
         place(p.discard, 346, 420);
         center(p.actions, FRAME.width / 2 + 52, 604);
     }
@@ -281,7 +283,8 @@ export class BlackPeterGame extends Game<BlackPeterConfig, BlackPeterCommands, B
         center(p.reveal, 600, 220);
         place(p.banner, 600, 480);
         center(p.hand, 600, 420);
-        place(p.playerSeat, 220, 470);
+        if (this.spectating) center(p.playerSeat, 600, 470);
+        else place(p.playerSeat, 220, 470);
         place(p.discard, 960, 450);
         center(p.actions, 600, 590);
     }

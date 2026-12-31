@@ -191,7 +191,13 @@ export function playControls(standalone = false, look: UiLook, showPause = true)
         resumeLabel: 'Продължи',
         homeLabel: home.title,
     };
-    return () => Math.ceil((look.tableLayout ? controls : home).getBoundingClientRect().bottom);
+    return () => {
+        if (document.body.classList.contains('watching')) {
+            // Reserve the clock row even between turns, so the board never jumps.
+            return Math.ceil(controls.getBoundingClientRect().bottom) + 25;
+        }
+        return Math.ceil((look.tableLayout ? controls : home).getBoundingClientRect().bottom);
+    };
 }
 
 export function linkSound(sound: Sound): void {

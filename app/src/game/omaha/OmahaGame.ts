@@ -83,6 +83,7 @@ export class OmahaGame extends Game<OmahaConfig, OmahaCommands, OmahaOutput> {
 
     protected build(): void {
         this.parts = this.factory.createComponents();
+        if (this.spectating) this.parts.holes[0].matchFan(this.parts.holes[1]);
         this.logic = this.factory.createLogic();
         this.host.scene.add(...this.sceneOrder());
         this.bindPlayerInput();

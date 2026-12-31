@@ -66,6 +66,7 @@ export class PokerGame extends Game<PokerConfig, PokerCommands, PokerOutput> {
 
     protected build(): void {
         this.parts = this.factory.createComponents();
+        if (this.spectating) this.parts.playerHand.matchFan(this.parts.opponentHands.georgi);
         this.logic = this.factory.createLogic();
         this.host.scene.add(...this.sceneOrder());
         this.bindPlayerInput();
