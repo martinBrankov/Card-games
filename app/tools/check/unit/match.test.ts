@@ -263,7 +263,7 @@ test('chess: more time from the opponent fills the clocks again; without an answ
     black.send('match:more', { yes: true });
     const view = black.last('chess:view');
     assert.deepEqual([view.context.result, view.context.clocks.w, results.length], [null, 120, 0]);
-    await until(() => results.length);
+    await until(() => results.length > 0);
     assert.deepEqual([results[0].winner, results[0].reason], ['b', 'timeout']);
     assert.equal(black.last('match:more').yes, false);
 });

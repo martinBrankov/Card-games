@@ -331,6 +331,23 @@ def check_match(open_site):
     assert p.evaluate('sent.pop()')[0] == 'match:leave'
     p.evaluate("mp.receive({type:'table:start',payload:{}})")
     expect(dialog).to_have_count(0)
+    # the time of a move ran out: the others give more or not, the late one waits
+    p.set_viewport_size(dict(width=390, height=844))
+    late = "own => mp.receive({type:'match:late',payload:{name:'Мартин62',own,ms:15000}})"
+    for text, yes in (('Да, давам', True), ('Не', False)):
+        p.evaluate(late, False)
+        expect(dialog).to_contain_text('Времето на Мартин62 изтече. Даваш ли още 30 секунди?')
+        expect(dialog.locator('.match-clock')).to_contain_text('15 сек.')
+        p.screenshot(path=str(HERE / '.shots/more-time.png'))
+        dialog.get_by_role('button', name=text, exact=True).click()
+        assert p.evaluate('sent.pop()') == ['match:more', {'yes': yes}]
+        expect(dialog).to_have_count(0)
+    p.evaluate(late, True)
+    expect(dialog.locator('.mode-choice')).to_have_count(0)
+    p.screenshot(path=str(HERE / '.shots/more-time-own.png'))
+    p.evaluate("mp.receive({type:'match:more',payload:{name:'Мартин62',own:true,yes:true}})")
+    expect(dialog).to_have_count(0)
+    expect(p.locator('.table-notes')).to_contain_text('Имаш още 30 секунди.')
     print('  ✓ multiplayer confirmation, statistics and countdown across screen sizes')
 
 

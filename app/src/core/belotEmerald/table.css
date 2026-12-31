@@ -194,7 +194,7 @@ header svg,.tool svg{stroke-width:2.6}
 .illustrated #panel>.close{position:absolute}
 .illustrated h2{margin-top:0;text-shadow:0 2px 8px #000}
 @container (max-width:315px){h1{left:50%}}
-/* Leave a row above the title for the live badge and one below for the turn clock. */
+/* Leave a row above the title for the live badge and one below for the notices. */
 .spectator header{--bar:var(--live-header);margin:var(--live-row) 0 25px}
 .spectator .p0{top:80%;--size:min(11.3cqh,17cqw)}
 .spectator .p0 .name{max-width:42cqw}

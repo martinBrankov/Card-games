@@ -193,7 +193,7 @@ export function playControls(standalone = false, look: UiLook, showPause = true)
     };
     return () => {
         if (document.body.classList.contains('watching')) {
-            // Reserve the clock row even between turns, so the board never jumps.
+            // Reserve a row for the notices, so the board never jumps.
             return Math.ceil(controls.getBoundingClientRect().bottom) + 25;
         }
         return Math.ceil((look.tableLayout ? controls : home).getBoundingClientRect().bottom);
