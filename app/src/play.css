@@ -201,7 +201,7 @@ body {
     pointer-events: none;
 }
 .turn-seat {
-    --ring: 4px;
+    --ring: 2px;
     position: relative;
     display: grid;
     place-items: center;

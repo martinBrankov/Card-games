@@ -114,7 +114,7 @@ export class Avatar extends Element<AvatarConfig, AvatarCommands, AvatarOutput> 
         root.visible = true;
         this.addChild(root); // over a picture that came later
         const { left, total } = clock;
-        const width = Math.max(4, size * 0.085);
+        const width = Math.max(2.5, size * 0.04);
         const r = size / 2 + width * 0.3;
         const start = -Math.PI / 2;
         const part = Math.min(1, Math.max(0, left / Math.max(1, total)));

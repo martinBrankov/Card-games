@@ -42,7 +42,7 @@ const secondsLeft = (end: number) => String(Math.max(0, Math.ceil((end - Date.no
 /** The seconds left, kept up by the table (`[data-end]`). */
 const seconds = (clock: Clock) => '<b class="seconds" data-end="' + endOf(clock) + '">' + secondsLeft(endOf(clock)) + '</b>';
 const ring = (clock: BelotTable['clock']) => clock ?
-    '<svg class="clock" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" pathLength="100" ' + running(clock) + '/></svg>' + seconds(clock) : '';
+    '<svg class="clock" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48.5" pathLength="100" ' + running(clock) + '/></svg>' + seconds(clock) : '';
 
 export function mountEmerald(instance: AnyGame, stage: Stage, share?: ()=>void) {
     const game = instance as BelotGame;
