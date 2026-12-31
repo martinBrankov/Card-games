@@ -22,6 +22,8 @@ const APP = resolve(MOBILE, '../app');
 const OUT = join(MOBILE, '.build/app');
 const WWW = join(OUT, 'www');
 const settings = JSON.parse(readFileSync(join(MOBILE, 'app.json'), 'utf8'));
+/** The first Chrome / Android System WebView that runs our build (`es2022`: static blocks in classes). */
+const WEBVIEW = 94;
 const version = (process.env.GITHUB_SHA ?? `local-${Date.now()}`).slice(0, 12);
 
 const all = readGames();
@@ -91,6 +93,7 @@ async function buildWeb() {
     writeFileSync(join(WWW, 'version.json'), JSON.stringify({ version }));
     writeFileSync(join(WWW, 'games.json'), gamesJson(games));
     writeFileSync(join(WWW, 'flags.json'), JSON.stringify(flags));
+    copyFileSync(join(MOBILE, 'android/old.html'), join(WWW, 'old.html'));
     // The native shell opens the root; the app starts in the lobby.
     writeFileSync(join(WWW, 'index.html'), '<!doctype html><meta charset="utf-8"><style>html{background:#070709}</style><script>location.replace("lobby/")</script>\n');
 }
@@ -99,7 +102,10 @@ async function buildWeb() {
 function prepareAndroid() {
     const android = join(OUT, 'android');
     rmSync(android, { recursive: true, force: true });
-    writeFileSync(join(OUT, 'capacitor.config.json'), JSON.stringify({ appId: settings.id, appName: settings.name, webDir: 'www', backgroundColor: '#070709' }, null, 4));
+    writeFileSync(join(OUT, 'capacitor.config.json'), JSON.stringify({
+        appId: settings.id, appName: settings.name, webDir: 'www', backgroundColor: '#070709',
+        android: { minWebViewVersion: WEBVIEW }, server: { errorPath: 'old.html' },
+    }, null, 4));
     copyFileSync(join(MOBILE, 'package.json'), join(OUT, 'package.json'));
     execFileSync(process.execPath, [join(MOBILE, 'node_modules/@capacitor/cli/bin/capacitor'), 'add', 'android'], { cwd: OUT, stdio: 'inherit' });
     const main = join(android, 'app/src/main');

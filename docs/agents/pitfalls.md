@@ -249,3 +249,11 @@ Since 2026-12-23 there is no `cardTheme` / `glass` / `belotGlass` global: a part
 - **`turner` renames whole words only**: `player` ↔ `bot` does not touch `botShips` or `shotsAtPlayer`. A key that belongs to a side needs its own pair in `words` (2026-12-30: online Battleship gave both players the same fleet, and no check saw it because the check used the same `turner`). Test a new table game with both players' data side by side.
 
 - **A part's `hidden` card has a made-up face**: a game that writes card names in a text or copies a card to `{ rank, suit }` must pass on or respect `hidden`, or a viewer reads cards nobody has.
+
+## Android app (`mobile/`)
+
+- **The emulator disappears („device offline“, „not found“) when a game draws**: its software graphics (`swiftshader*`, `lavapipe`, `swangle*`, `angle_indirect`) fail on the WebView's WebGL. Use `-gpu host` with Mesa under Xvfb, as `android.yml` does.
+- **A black picture of the lobby** is one taken too early: software drawing needs seconds after the page is `ready`. `page-*.png` (the WebView) beside `device-*.png` (the screen) tells the two apart.
+- **Capacitor answers `/lobby/` with the root's index.html**; `MainActivity.Pages` serves folders as a web server does.
+- **`Unexpected token` at start** = an Android System WebView older than 94 (the emulator image of Android 11); `minWebViewVersion` shows `old.html`.
+- `baccarat.sim.ts` and `poker.sim.ts` wait fixed milliseconds and fail on a busy computer; run them alone, or trust CI.
