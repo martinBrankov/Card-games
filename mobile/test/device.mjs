@@ -32,7 +32,16 @@ function adb(...args) {
 }
 const shell = (...args) => adb('shell', ...args).toString().trim();
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-const shot = (name) => writeFileSync(join(SHOTS, `device-${name}.png`), adb('exec-out', 'screencap', '-p'));
+/** The page as the WebView draws it (`page-…`) and then the screen of the device, which must show the same. */
+async function shot(name) {
+    try {
+        const { data } = await send('Page.captureScreenshot', { format: 'png' });
+        writeFileSync(join(SHOTS, `page-${name}.png`), Buffer.from(data, 'base64'));
+    } catch (error) {
+        console.log(`page-${name}: ${error.message}`);
+    }
+    writeFileSync(join(SHOTS, `device-${name}.png`), adb('exec-out', 'screencap', '-p'));
+}
 
 /** Waits until `ask` gives something truthy; an error of `ask` (the page is changing) counts as not yet. */
 async function until(what, ask, ms = 60000) {
@@ -112,7 +121,7 @@ async function main() {
     await until('the lobby', inLobby);
     console.log('the lobby is ready');
     await sleep(4000);
-    shot('lobby');
+    await shot('lobby');
     const shown = await ask("[...new Set([...document.querySelectorAll('.tile')].map(t => t.dataset.game))].sort().join()");
     if (shown !== [...games].sort().join()) problems.push(`the lobby shows ${shown}`);
     for (const game of games) {
@@ -121,7 +130,7 @@ async function main() {
         await until(game, () => ask(`location.pathname === '/play.html' && location.search.includes('game=${game}') && document.readyState === 'complete' && !document.body.classList.contains('game-loading')`), 120000);
         console.log(`${game}: started in ${((Date.now() - start) / 1000).toFixed(1)} s`);
         await sleep(4000);
-        shot(game);
+        await shot(game);
         const error = await ask("document.querySelector('.play-error')?.textContent ?? ''");
         if (error) problems.push(`${game}: ${error}`);
         shell('input', 'keyevent', 'KEYCODE_BACK');
@@ -136,8 +145,8 @@ try {
 } catch (error) {
     problems.push(error.message);
     try {
-        shot('failed');
-        console.log(shell('logcat', '-d', '-t', '200', '*:W'));
+        console.log(shell('logcat', '-d', '-t', '300', '*:W'));
+        await shot('failed');
     } catch { /* the device is gone */ }
 }
 for (const problem of problems) console.log(`✗ ${problem}`);
