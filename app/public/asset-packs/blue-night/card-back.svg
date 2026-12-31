@@ -8,10 +8,24 @@
       <circle cx="0" cy="24" r="9" fill="none" stroke="#3a74c4" stroke-width="2"/>
       <circle cx="24" cy="24" r="9" fill="none" stroke="#3a74c4" stroke-width="2"/>
     </pattern>
+  <linearGradient id="gold" x2="0.35" y2="1"><stop stop-color="#ffe9a7"/><stop offset=".44" stop-color="#ffda82"/><stop offset="1" stop-color="#c88a37"/></linearGradient>
   </defs>
   <rect x="2" y="2" width="196" height="276" rx="16" fill="#fdfdf8"/>
   <rect x="12" y="12" width="176" height="256" rx="10" fill="url(#waves)"/>
   <rect x="12" y="12" width="176" height="256" rx="10" fill="none" stroke="#d9b85c" stroke-width="3"/>
-  <rect x="62" y="104" width="76" height="72" rx="14" fill="#1f4e8c" stroke="#d9b85c" stroke-width="3"/>
-  <path d="M100 116 C112 130 124 136 124 148 C124 158 114 162 106 156 L110 166 L90 166 L94 156 C86 162 76 158 76 148 C76 136 88 130 100 116 Z" fill="#d9b85c"/>
+  <g transform="translate(0 -4) scale(2)">
+<path d="M50 24Q63 38 90 49V95Q63 106 50 120Q37 106 10 95V49Q37 38 50 24Z" fill="#102f5a" stroke="#d3ad60" stroke-width="1.5"/>
+<g fill="url(#gold)">
+<g transform="translate(0 -5)">
+<!-- Gamuko GO, simplified for the smallest opponent hands -->
+<path d="M48 62Q43 54 33 54A18 18 0 1 0 33 90Q41 90 48 86V74H32V80H40V82Q37 84 33 84C19 84 19 60 33 60Q40 60 44 67Z"/>
+<path d="M30 62h4v3h3v4h-3v3h-4v-3h-3v-4h3Z"/>
+<path fill-rule="evenodd" d="M67 54a18 18 0 1 0 0 36a18 18 0 1 0 0-36M67 60a10 12 0 1 0 0 24a10 12 0 1 0 0-24"/>
+<circle cx="67" cy="66" r="3"/><circle cx="67" cy="78" r="3"/><circle cx="62" cy="72" r="3"/><circle cx="72" cy="72" r="3"/>
+<path d="M50 46Q51 52 56 53Q51 54 50 60Q49 54 44 53Q49 52 50 46Z"/>
+</g>
+<text x="50" y="99" text-anchor="middle" font-family="Arial, sans-serif" font-weight="700" font-size="13" textLength="62" lengthAdjust="spacingAndGlyphs">GAMUKO</text>
+<path d="M50 103l3 5-3 5-3-5z"/>
+</g>
+  </g>
 </svg>

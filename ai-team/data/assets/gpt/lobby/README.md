@@ -4,6 +4,7 @@ PNG асети за интеграция в проекта.
 
 | Код | Размер (px) | Описание |
 | --- | ---: | --- |
+| `lobby/gamuko-go` | 1752 × 897 | Gamuko GO · емблема за гърба на картите |
 | `lobby/air-hockey-logo` | 960 × 640 | Аерохокей / logo |
 | `lobby/air-hockey-panorama` | 2048 × 1024 | Аерохокей / panorama |
 | `lobby/air-hockey-square` | 1024 × 1024 | Аерохокей / square |
