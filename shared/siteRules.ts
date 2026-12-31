@@ -110,32 +110,68 @@ export function operatorView<T extends RuleLobby>(lobby: T, rules: SiteRules, op
     return view;
 }
 
-// Only move entries that are still in their former default category. A later backoffice save
-// keeps the revision, so an explicit operator move (even back to the old category) wins.
-const categoryMoves = [
-    ['bulls-cows', 'board', 'puzzles'],
-    ['forest-sprint', 'physics', 'adventures'],
-    ['wild', 'physics', 'adventures'],
-    ['tank-guard', 'physics', 'adventures'],
-    ['snake', 'physics', 'more'],
-    ['runner', 'physics', 'more'],
-    ['space-shooter', 'physics', 'more'],
-    ['laurel-pass', 'more', 'build'],
-    ['snooker', 'more', 'physics'],
-    ['sky-bridges', 'more', 'adventures'],
-] as const;
+/** A saved lobby as the category changes see it. */
+type SavedLobby = RuleLobby & { categoryRevision?: number; header?: { scenes: { id: string; fallback?: string }[] } };
 
-export function currentCategories<T extends RuleLobby & { categoryRevision?: number }>(config: T): T {
-    if ((config.categoryRevision ?? 0) >= 1) return config;
+/**
+ * The changes of the default categories, one step per `categoryRevision`: new categories (placed after another one)
+ * and moves [game, from, to]. Only entries that are still in their former default category move. A later backoffice
+ * save keeps the revision, so an explicit operator move (even back to the old category) wins. Never edit a step that
+ * was published: add the next one, and raise `categoryRevision` in lobby/data/lobby.json.
+ */
+const categorySteps: { added?: { after: string; id: string; name: string; color: string }[]; moves: [string, string, string][] }[] = [
+    {
+        moves: [
+            ['bulls-cows', 'board', 'puzzles'],
+            ['forest-sprint', 'physics', 'adventures'],
+            ['wild', 'physics', 'adventures'],
+            ['tank-guard', 'physics', 'adventures'],
+            ['snake', 'physics', 'more'],
+            ['runner', 'physics', 'more'],
+            ['space-shooter', 'physics', 'more'],
+            ['laurel-pass', 'more', 'build'],
+            ['snooker', 'more', 'physics'],
+            ['sky-bridges', 'more', 'adventures'],
+        ],
+    },
+    {
+        added: [{ after: 'cards', id: 'solitaire', name: 'Пасианси', color: '#23405a' }],
+        moves: [
+            ['freecell', 'cards', 'solitaire'],
+            ['pyramid', 'cards', 'solitaire'],
+            ['spider', 'cards', 'solitaire'],
+            ['klondike', 'cards', 'solitaire'],
+            ['super-rabbit', 'adventures', 'more'],
+            ['laurel-pass', 'build', 'more'],
+            ['rails', 'build', 'puzzles'],
+        ],
+    },
+];
+
+/** The saved lobby with the category changes made since it was saved; the saved one itself is not changed. */
+export function currentCategories<T extends SavedLobby>(config: T): T {
+    const revision = config.categoryRevision ?? 0;
+    if (revision >= categorySteps.length) return config;
     const categories = config.categories.map(c => ({ ...c, games: [...c.games] }));
-    for (const [id, from, to] of categoryMoves) {
-        const source = categories.find(c => c.id === from);
-        const target = categories.find(c => c.id === to);
-        if (!source || !target || target.games.some(g => g.id === id)) continue;
-        const index = source.games.findIndex(g => g.id === id);
-        if (index < 0) continue;
-        const [game] = source.games.splice(index, 1);
-        target.games.push(source.hidden ? { ...game, hidden: true } : game);
+    let scenes = config.header?.scenes;
+    for (const { added = [], moves } of categorySteps.slice(revision)) {
+        for (const { after, ...category } of added) {
+            const place = categories.findIndex(c => c.id === after);
+            if (place < 0 || categories.some(c => c.id === category.id)) continue;
+            categories.splice(place + 1, 0, { ...category, games: [] });
+            const scene = scenes?.findIndex(s => s.id === after) ?? -1;
+            if (scenes && scene >= 0 && !scenes.some(s => s.id === category.id))
+                scenes = [...scenes.slice(0, scene + 1), { id: category.id, fallback: `section-${category.id}` }, ...scenes.slice(scene + 1)];
+        }
+        for (const [id, from, to] of moves) {
+            const source = categories.find(c => c.id === from);
+            const target = categories.find(c => c.id === to);
+            if (!source || !target || target.games.some(g => g.id === id)) continue;
+            const index = source.games.findIndex(g => g.id === id);
+            if (index < 0) continue;
+            const [game] = source.games.splice(index, 1);
+            target.games.push(source.hidden ? { ...game, hidden: true } : game);
+        }
     }
-    return { ...config, categories, categoryRevision: 1 };
+    return { ...config, ...(scenes ? { header: { ...config.header, scenes } } : {}), categories, categoryRevision: categorySteps.length };
 }

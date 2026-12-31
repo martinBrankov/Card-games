@@ -2,6 +2,9 @@
  * Keep negative spaces wide enough to survive a 20px mobile header. */
 const marks: Record<string, string> = {
     cards: '<use href="#mark"/>',
+    solitaire: `<rect x="8" y="22" width="44" height="64" rx="8" transform="rotate(-14 30 54)"/>
+        <rect x="42" y="16" width="50" height="72" rx="9" stroke="#392009" stroke-width="5" transform="rotate(8 67 52)"/>
+        <path fill="#392009" d="M69 32L83 53 65 74 52 51Z"/>`,
     casino: `<g transform="rotate(-12 50 50)">
         <rect x="11" y="11" width="78" height="78" rx="16"/>
         <path fill="#392009" d="M22 30a8 8 0 1 0 16 0a8 8 0 1 0-16 0M62 30a8 8 0 1 0 16 0a8 8 0 1 0-16 0M42 50a8 8 0 1 0 16 0a8 8 0 1 0-16 0M22 70a8 8 0 1 0 16 0a8 8 0 1 0-16 0M62 70a8 8 0 1 0 16 0a8 8 0 1 0-16 0"/>
