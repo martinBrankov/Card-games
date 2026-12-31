@@ -99,6 +99,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- 2026-12-31 · **Ludo dice tray**. Imported the walnut and green felt tray (gpt-originals 2d24299c), protected it in KEEP and tested a roll at 390 × 844.
+
 - 2026-12-31 · **Belot: the dealer mark is over the countdown** (Martin). The ring is added to the portrait after the mark, so `.dealer` has a `z-index`; `belot_table.py` checks it.
 - 2026-12-31 · **Chess pieces move, capture ring centred** (Martin). `ChessBoard` lifts, carries and puts down a piece (also Шашки); online, `stepBetween` turns the server's new position into that move (before: `setPosition`, so pieces jumped). Later the same day: the drawn figure itself (`figureBox`) stands in the middle of the square, so frame, ring and piece share a centre, and the shadow became soft and faint; the uneven painted squares have measured lines (`game/base/woodenBoard.ts`).
 - 2026-12-31 · **Card backs**. Centred GAMUKO below GO in the shared deck and all five theme assets.
