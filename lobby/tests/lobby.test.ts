@@ -6,6 +6,7 @@ import { GAMES } from '@app/core/game/catalog';
 import configJson from '../data/lobby.json';
 import { pickBanner, pictureUrl } from '../src/model/banners';
 import { HEADER_TRANSITIONS, headerScenes, sceneForKind } from '../src/model/header';
+import { currentCategories } from '../../shared/siteRules';
 import { buildLobby, gameUrl, spotlightGames, withNewGames, type CatalogGame, type LobbyConfig } from '../src/model/lobby';
 import { nameLines } from '../src/model/nameLines';
 import { pack, type PackItem, type Packed } from '../src/model/packer';
@@ -259,10 +260,33 @@ export const TESTS: [string, () => void][] = [
             games(saved, 'more').push({ ...snooker, hidden: true, shape: 'tower' });
             const updated = withNewGames(saved, config);
             equal(games(updated, 'physics').filter(g => g.id === 'snooker'), [{ ...snooker, hidden: true, shape: 'tower' }], 'saved banner');
+            equal(updated.categoryRevision, config.categoryRevision, 'every step made');
             const more = games(updated, 'more');
             assert(!more.some(g => g.id === 'snooker'), 'no duplicate');
             more.push(games(updated, 'physics').pop()!);
             equal(withNewGames(updated, config), updated, 'operator can move it back');
+        },
+    ],
+    [
+        'lobby: a lobby saved before „Пасианси“ gets the kind after „Карти“ with its games and scene, and the later moves',
+        () => {
+            const list = (...ids: string[]) => ids.map((id) => ({ id, shape: 'tall' }));
+            const kind = (id: string, ...ids: string[]) => ({ id, name: id, color: '', games: list(...ids) });
+            const saved: LobbyConfig = {
+                ...config, categoryRevision: 1, header: { intervalMs: 9, scenes: [{ id: 'cards' }, { id: 'kids' }] },
+                categories: [kind('cards', 'belot', 'klondike', 'spider', 'freecell', 'pyramid'), kind('puzzles', 'sudoku'),
+                    kind('adventures', 'super-rabbit'), kind('build', 'crane', 'rails', 'laurel-pass'), kind('more', 'snake')],
+            };
+            const before = structuredClone(saved);
+            const updated = currentCategories(saved);
+            equal(updated.categories.map((c) => [c.id, ...c.games.map((g) => g.id)]), [['cards', 'belot'],
+                ['solitaire', 'freecell', 'pyramid', 'spider', 'klondike'], ['puzzles', 'sudoku', 'rails'], ['adventures'],
+                ['build', 'crane'], ['more', 'snake', 'super-rabbit', 'laurel-pass']], 'kinds');
+            equal(updated.categories[1].games[0], { id: 'freecell', shape: 'tall' }, 'its saved banner');
+            equal(updated.header, { intervalMs: 9, scenes: [{ id: 'cards' }, { id: 'solitaire', fallback: 'section-solitaire' }, { id: 'kids' }] }, 'scene');
+            equal(saved, before, 'the saved lobby is not changed');
+            const own = config.categories.find((c) => c.id === 'solitaire')!;
+            equal([updated.categories[1].name, updated.categories[1].color], [own.name, own.color], 'the same name and colour as lobby.json');
         },
     ],
     [

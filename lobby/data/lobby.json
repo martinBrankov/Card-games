@@ -1,6 +1,6 @@
 {
     "title": "Игри",
-    "categoryRevision": 1,
+    "categoryRevision": 2,
     "allLabel": "Всички",
     "defaultShape": "square",
     "play": "Играй",
@@ -9,6 +9,7 @@
         "scenes": [
             { "id": "hall" },
             { "id": "cards" },
+            { "id": "solitaire", "fallback": "section-solitaire" },
             { "id": "casino" },
             { "id": "board" },
             { "id": "puzzles" },
@@ -41,11 +42,18 @@
                 { "id": "macao", "shape": "square", "mark": "♥", "badge": "Ново" },
                 { "id": "canasta", "shape": "square", "mark": "♣", "badge": "Ново" },
                 { "id": "black-peter", "shape": "square", "mark": "♠" },
-                { "id": "klondike", "shape": "square", "mark": "♣", "badge": "Ново" },
-                { "id": "spider", "shape": "square", "mark": "♠", "badge": "Ново" },
+                { "id": "runes", "shape": "hero", "mark": "✦" }
+            ]
+        },
+        {
+            "id": "solitaire",
+            "name": "Пасианси",
+            "color": "#23405a",
+            "games": [
                 { "id": "freecell", "shape": "square", "mark": "♦", "badge": "Ново" },
                 { "id": "pyramid", "shape": "square", "mark": "▲", "badge": "Ново" },
-                { "id": "runes", "shape": "hero", "mark": "✦" }
+                { "id": "spider", "shape": "square", "mark": "♠", "badge": "Ново" },
+                { "id": "klondike", "shape": "square", "mark": "♣", "badge": "Ново" }
             ]
         },
         {
@@ -107,7 +115,8 @@
                 { "id": "pearl-snake", "shape": "square", "mark": "◉", "badge": "Ново" },
                 { "id": "hangman", "shape": "square", "mark": "А" },
                 { "id": "mahjong", "shape": "hero", "mark": "🀄︎" },
-                { "id": "bulls-cows", "shape": "square", "mark": "🐂", "badge": "Ново" }
+                { "id": "bulls-cows", "shape": "square", "mark": "🐂", "badge": "Ново" },
+                { "id": "rails", "shape": "wide", "mark": "╬" }
             ]
         },
         {
@@ -155,7 +164,6 @@
                 { "id": "wild-west", "shape": "square", "mark": "🐎", "badge": "3D", "focus": "50% 5%" },
                 { "id": "savanna", "shape": "square", "mark": "🦁", "badge": "3D", "focus": "50% 5%" },
                 { "id": "sky-bridges", "shape": "square", "mark": "🧱", "badge": "3D" },
-                { "id": "super-rabbit", "shape": "square", "mark": "🐰", "badge": "Ново" },
                 { "id": "forest-sprint", "shape": "square", "mark": "🦊", "badge": "3D" },
                 { "id": "wild", "shape": "square", "mark": "🐺", "badge": "3D", "focus": "50% 5%" },
                 { "id": "tank-guard", "shape": "square", "mark": "✪", "badge": "Ново" }
@@ -196,10 +204,8 @@
                 { "id": "crane", "shape": "tall", "mark": "▤" },
                 { "id": "quake", "shape": "square", "mark": "△" },
                 { "id": "ramp", "shape": "square", "mark": "⟋" },
-                { "id": "rails", "shape": "wide", "mark": "╬" },
                 { "id": "draw-path", "shape": "square", "mark": "✎" },
-                { "id": "contraption", "shape": "square", "mark": "⚙" },
-                { "id": "laurel-pass", "shape": "tall", "mark": "⚜", "badge": "Ново" }
+                { "id": "contraption", "shape": "square", "mark": "⚙" }
             ]
         },
         {
@@ -227,7 +233,9 @@
                 { "id": "associations", "shape": "tall", "mark": "✧", "badge": "Онлайн" },
                 { "id": "snake", "shape": "square", "mark": "§", "badge": "Ново" },
                 { "id": "runner", "shape": "square", "mark": "🦊", "badge": "Ново" },
-                { "id": "space-shooter", "shape": "square", "mark": "🚀", "badge": "Ново" }
+                { "id": "space-shooter", "shape": "square", "mark": "🚀", "badge": "Ново" },
+                { "id": "super-rabbit", "shape": "square", "mark": "🐰", "badge": "Ново" },
+                { "id": "laurel-pass", "shape": "tall", "mark": "⚜", "badge": "Ново" }
             ]
         }
     ]
