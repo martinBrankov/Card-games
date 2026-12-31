@@ -1,6 +1,6 @@
 {
     "title": "Игри",
-    "categoryRevision": 2,
+    "categoryRevision": 3,
     "allLabel": "Всички",
     "defaultShape": "square",
     "play": "Играй",
@@ -111,7 +111,6 @@
                 { "id": "minesweeper", "shape": "square", "mark": "⚑" },
                 { "id": "jewels", "shape": "wide", "mark": "◆" },
                 { "id": "fifteen", "shape": "square", "mark": "15" },
-                { "id": "slide-merge", "shape": "square", "mark": "◎", "badge": "Ново" },
                 { "id": "pearl-snake", "shape": "square", "mark": "◉", "badge": "Ново" },
                 { "id": "hangman", "shape": "square", "mark": "А" },
                 { "id": "mahjong", "shape": "hero", "mark": "🀄︎" },
@@ -179,7 +178,6 @@
                 { "id": "air-hockey", "shape": "square", "mark": "◉" },
                 { "id": "pinball", "shape": "tower", "mark": "✦" },
                 { "id": "mini-golf", "shape": "square", "mark": "⛳" },
-                { "id": "merge", "shape": "square", "mark": "◎" },
                 { "id": "slingshot", "shape": "landscape", "mark": "➶" },
                 { "id": "cannons", "shape": "square", "mark": "✹", "badge": "Ново" },
                 { "id": "bricks", "shape": "square", "mark": "▭", "badge": "Ново" },
@@ -235,7 +233,9 @@
                 { "id": "runner", "shape": "square", "mark": "🦊", "badge": "Ново" },
                 { "id": "space-shooter", "shape": "square", "mark": "🚀", "badge": "Ново" },
                 { "id": "super-rabbit", "shape": "square", "mark": "🐰", "badge": "Ново" },
-                { "id": "laurel-pass", "shape": "tall", "mark": "⚜", "badge": "Ново" }
+                { "id": "laurel-pass", "shape": "tall", "mark": "⚜", "badge": "Ново" },
+                { "id": "slide-merge", "shape": "square", "mark": "◎", "badge": "Ново" },
+                { "id": "merge", "shape": "square", "mark": "◎" }
             ]
         }
     ]

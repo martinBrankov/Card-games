@@ -274,14 +274,14 @@ export const TESTS: [string, () => void][] = [
             const kind = (id: string, ...ids: string[]) => ({ id, name: id, color: '', games: list(...ids) });
             const saved: LobbyConfig = {
                 ...config, categoryRevision: 1, header: { intervalMs: 9, scenes: [{ id: 'cards' }, { id: 'kids' }] },
-                categories: [kind('cards', 'belot', 'klondike', 'spider', 'freecell', 'pyramid'), kind('puzzles', 'sudoku'),
+                categories: [kind('cards', 'belot', 'klondike', 'spider', 'freecell', 'pyramid'), kind('puzzles', 'sudoku', 'slide-merge'), kind('physics', 'merge', 'darts'),
                     kind('adventures', 'super-rabbit'), kind('build', 'crane', 'rails', 'laurel-pass'), kind('more', 'snake')],
             };
             const before = structuredClone(saved);
             const updated = currentCategories(saved);
             equal(updated.categories.map((c) => [c.id, ...c.games.map((g) => g.id)]), [['cards', 'belot'],
-                ['solitaire', 'freecell', 'pyramid', 'spider', 'klondike'], ['puzzles', 'sudoku', 'rails'], ['adventures'],
-                ['build', 'crane'], ['more', 'snake', 'super-rabbit', 'laurel-pass']], 'kinds');
+                ['solitaire', 'freecell', 'pyramid', 'spider', 'klondike'], ['puzzles', 'sudoku', 'rails'], ['physics', 'darts'], ['adventures'],
+                ['build', 'crane'], ['more', 'snake', 'super-rabbit', 'laurel-pass', 'slide-merge', 'merge']], 'kinds');
             equal(updated.categories[1].games[0], { id: 'freecell', shape: 'tall' }, 'its saved banner');
             equal(updated.header, { intervalMs: 9, scenes: [{ id: 'cards' }, { id: 'solitaire', fallback: 'section-solitaire' }, { id: 'kids' }] }, 'scene');
             equal(saved, before, 'the saved lobby is not changed');
