@@ -18,9 +18,8 @@ const MOBILE = join(dirname(fileURLToPath(import.meta.url)), '..');
 const { id } = JSON.parse(readFileSync(join(MOBILE, 'app.json'), 'utf8'));
 /** Inside the app: cards, a board and 3D. */
 const games = ['belot', 'chess', 'forest-sprint'];
-/** Downloaded with the first start: a big one, and one that comes when there is no room for both. */
+/** Downloaded with the first start. */
 const BIG = 'dragon-rider';
-const NEXT = 'samurai';
 /** The games against people (`online` in game.json). */
 const online = new Set(readdirSync(join(MOBILE, '../app/src/game')).flatMap((folder) => {
     const file = join(MOBILE, '../app/src/game', folder, 'game.json');
@@ -125,7 +124,10 @@ const inLobby = () => ask("location.pathname === '/lobby/' && document.documentE
 
 /** The button of the window over the game whose text begins so. */
 const button = (text) => `[...document.querySelectorAll('dialog button')].find(b => b.textContent.startsWith('${text}'))`;
-const open = (game) => ask(`document.querySelector('.tile[data-game="${game}"]').click()`);
+async function open(game) {
+    if (!(await ask(`!!document.querySelector('.tile[data-game="${game}"]')`))) throw new Error(`${game} is not in the lobby (hidden in the backoffice?)`);
+    await ask(`document.querySelector('.tile[data-game="${game}"]').click()`);
+}
 
 function internet(on) {
     for (const kind of ['wifi', 'data']) shell('svc', kind, on ? 'enable' : 'disable');
@@ -178,7 +180,12 @@ async function downloads() {
     await sleep(4000);
     await shot(`${BIG}-again-offline`);
     await back(BIG);
-    if ((await toDownload())[BIG]) problems.push(`${BIG} is not whole on the phone`);
+    const needs = await toDownload();
+    if (needs[BIG]) problems.push(`${BIG} is not whole on the phone`);
+    // Another game that is in the lobby now, small enough not to ask first and only for one player (no other window).
+    const shown = JSON.parse(await ask("JSON.stringify([...document.querySelectorAll('.tile')].map(t => t.dataset.game))"));
+    const NEXT = shown.find((game) => needs[game] > 3e5 && needs[game] < 9e6 && !online.has(game));
+    if (!NEXT) throw new Error('no other game to download');
 
     // Full but for 120 MB: less than the app leaves to the phone, so the game played before has to go.
     const free = () => Number(shell('df', '-k', '/data').split('\n').at(-1).trim().split(/\s+/)[3]);
