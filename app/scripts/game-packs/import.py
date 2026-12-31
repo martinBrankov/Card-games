@@ -78,6 +78,7 @@ ASSOCIATION_CARDS = ('moon-door', 'paper-tide', 'cloud-stairs', 'sun-key', 'lant
 PICTURES = {
     'ludo/background': ('ludo/background@2x.webp', 'narrow', 0),
     'ludo/board': ('ludo/board@2x.webp', 'full', 1024),
+    'ludo/dice-tray': ('ludo/dice-tray@2x.webp', 'square', 512),
     **{f'ludo/pawn-{c}': (f'ludo/pieces/{c}@2x.webp', 'square', 160) for c in ('red', 'blue', 'green', 'yellow')},
 
     **{f'runes/{c}-{s}': (f'runes/{c}-{s}@2x.webp', 'crop', 420) for c in RUNE_COLORS for s in RUNE_SYMBOLS},

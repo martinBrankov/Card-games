@@ -14,6 +14,8 @@ export interface LudoComponents {
     portraits: Portrait[];
     names: TextPlate[];
     board: PathBoard;
+    /** The wooden box the die is thrown in; there only for the throw. */
+    tray: Picture;
     dice: Dice;
     turn: TextPlate;
     buttons: ActionBar;
@@ -29,7 +31,7 @@ const BOARD_MARGIN = 0.045;
 
 /** Creates the components (the gold skin, like Шах and Табла) and the logic. */
 export class LudoFactory extends GameFactory<LudoConfig, LudoComponents, LudoLogic> {
-    protected readonly assetRoles = ['ludoBoard', 'background', 'title', 'menuButton', 'buttonDark', 'buttonGold', 'label', ...AVATARS, ...PAWN_ROLES];
+    protected readonly assetRoles = ['ludoBoard', 'background', 'diceTray', 'title', 'menuButton', 'buttonDark', 'buttonGold', 'label', ...AVATARS, ...PAWN_ROLES];
     private readonly gold = new GoldSkin((role) => this.asset(role));
 
     /** The pictures of the pawns, by seat. */
@@ -58,6 +60,7 @@ export class LudoFactory extends GameFactory<LudoConfig, LudoComponents, LudoLog
                 flyMs: FLY_MS,
                 assets: { board: this.asset('ludoBoard'), pieces: Object.fromEntries(KINDS.map((k, i) => [k, this.asset(PAWN_ROLES[i])])) },
             }),
+            tray: this.create(Picture, { image: this.asset('diceTray'), width: 172, height: 172 }),
             dice: this.create(Dice, { size: 54, gap: 8, whiteResin: true }),
             turn: this.create(TextPlate, { width: 300, height: 42, texts: { text: t.yourRoll }, color: gold.cream, fontScale: 0.44, assets: { background: gold.plate('buttonDark'), icon: this.asset(PAWN_ROLES[0]) } }).asHint(false),
             buttons: this.create(ActionBar, {

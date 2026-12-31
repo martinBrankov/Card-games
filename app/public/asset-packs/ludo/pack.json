@@ -33,6 +33,7 @@
   "assets": {
     "ludoBoard": "board@2x.webp",
     "background": "background@2x.webp",
+    "diceTray": "dice-tray@2x.webp",
     "title": "title@2x.png",
     "menuButton": "menu@2x.webp",
     "buttonDark": "button-dark@2x.webp",

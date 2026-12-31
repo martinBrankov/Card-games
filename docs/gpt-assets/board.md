@@ -33,7 +33,7 @@
 | `morris/piece-white` | бял пул | 1:1 | прозрачен | Carved ivory disc seen from above with a small engraved square-in-square motif, thin gold rim |
 | `morris/piece-black` | черен пул | 1:1 | прозрачен | Same disc in ebony |
 
-## Не се сърди, човече (`ludo`) · пакет `ludo` – ✅ готово (без заглавието)
+## Не се сърди, човече (`ludo`) · пакет `ludo` – ✅ готово (без заглавието и кутията за зара)
 
 ✅ **GPT:** портретите, бутоните, табелите (от „Злато“), заровете (от „Табла“).
 
@@ -71,6 +71,7 @@ R R . . 1 o o . . Y Y
 | `ludo/background` | фон | 2:3 | цял | Green felt full screen with very faint embossed dice and pawn shapes near the edges, calm in the middle (the board covers it) |
 | `ludo/board` | дъската | 1:1 | цял | Classic cross-shaped ludo board from above on warm polished wood with a gold edge: an invisible 11 x 11 grid of equal squares with a 4.5 % margin on every side; a round inlaid field in the centre of each square that the map below marks (all fields the same size, evenly spaced): cream track fields, four coloured yards in the corners (red bottom-left, blue top-left, green top-right, yellow bottom-right), each colour's start field with an arrow and its home row of 4 leading to a star in the centre. Follow the map square by square; no numbers or letters |
 | `ludo/pawn-red` `-blue` `-green` `-yellow` | пуловете | 1:1 | прозрачен | Glossy lacquered wooden pawn seen from above as a round piece with a raised rim, filling the canvas; each colour has its own small gold symbol on top for colour-blind players: red – circle, blue – diamond, green – triangle, yellow – square. One set: same light and size; readable at 28 px |
+| `ludo/dice-tray` 🟡 | кутията за зара (сега временна от Claude) | 1:1 | прозрачен | Square wooden dice tray seen straight from above, filling about 90 % of the canvas: four polished walnut walls with mitred corners, softly rounded outside, a thin gold inlay along the inner edge, deep green felt floor, warm light from the upper left with a soft inner shadow. The floor is plain and empty (the game rolls its die there) and takes up about three quarters of the width. No dice, no text |
 
 ## Го (`go`) · пакет `gold` – ✅ готово
 

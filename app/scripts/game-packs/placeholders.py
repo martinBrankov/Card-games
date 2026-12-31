@@ -8,6 +8,7 @@
     python3 -I scripts/game-packs/placeholders.py billiards-roll rails-frame slingshot-earth
     python3 -I scripts/game-packs/placeholders.py cannons      # „Канонада“: cannon, shell, blast, pennants, ground, background
     python3 -I scripts/game-packs/placeholders.py pearl-snake  # „Бисерна змия“: pearls, head, tail, shooter, burrow, treasure, groove, board, background
+    python3 -I scripts/game-packs/placeholders.py ludo-tray    # „Не се сърди, човече“: the wooden box for the die
     python3 -I scripts/game-packs/placeholders.py klondike     # „Клондайк“: the felt background, the patience games' empty card place
     python3 -I scripts/game-packs/placeholders.py spider       # „Паяк“: a blue felt background
     python3 -I scripts/game-packs/placeholders.py freecell     # „Свободна клетка“: a claret felt background
@@ -2696,6 +2697,55 @@ GAMES = {
     'kids-jigsaw': kids_jigsaw,
     'sky-bridges': sky_bridges,
 }
+
+def ludo_tray() -> None:
+    """„Не се сърди, човече“: the wooden box the die is thrown in, from above (ludo/dice-tray, in the ludo pack)."""
+    if 'ludo/dice-tray' in KEEP:
+        print('keep ludo/dice-tray')
+        return
+    n = 1024
+    out = rgba(n, n)
+    soft = rgba(n, n)
+    ImageDraw.Draw(soft).rounded_rectangle((70, 84, n - 58, n - 40), 110, fill=(0, 0, 0, 150))
+    out.alpha_composite(soft.filter(ImageFilter.GaussianBlur(22)))
+    lo, hi, wall = 56, n - 56, 118
+    # four boards with mitred corners, each lit by its side; the grain runs along the board
+    grain = noise(n, n, 6, 5)
+    stretch = np.asarray(Image.fromarray((grain * 255).astype('uint8')).resize((n * 8, n)).crop((0, 0, n, n)), float) / 255
+    yy, xx = np.mgrid[0:n, 0:n]
+    top, bottom, left, right = yy - lo, hi - yy, xx - lo, hi - xx
+    side = np.argmin(np.stack([top, bottom, left, right]), axis=0)
+    light = np.choose(side, [1.22, 0.78, 1.08, 0.88])
+    lines = np.where(side < 2, stretch, stretch.T)
+    depth = np.minimum(np.minimum(top, bottom), np.minimum(left, right))
+    round_ = 1 + 0.16 * np.sin(np.clip(depth / wall, 0, 1) * math.pi)
+    shade = light * round_ * (0.72 + 0.56 * lines)
+    edge = np.stack([top, bottom, left, right])
+    edge.sort(axis=0)
+    shade *= np.where((edge[1] - edge[0] < 5) & (depth < wall), 0.6, 1)
+    wood = np.stack([np.clip(c * shade, 0, 255) for c in (108, 62, 30)], axis=-1).astype('uint8')
+    mask = Image.new('L', (n, n), 0)
+    ImageDraw.Draw(mask).rounded_rectangle((lo, lo, hi, hi), 92, fill=255)
+    out.paste(Image.fromarray(wood).convert('RGBA'), (0, 0), mask)
+    # the felt, in the shadow of the upper left walls
+    inner = (lo + wall, lo + wall, hi - wall, hi - wall)
+    felt = np.stack([np.clip(c * (0.86 + 0.28 * noise(n, n, 2, 9)), 0, 255) for c in (20, 84, 48)], axis=-1).astype('uint8')
+    bed = Image.new('L', (n, n), 0)
+    ImageDraw.Draw(bed).rounded_rectangle(inner, 44, fill=255)
+    floor = Image.fromarray(felt).convert('RGBA')
+    dark = Image.new('L', (n, n), 175)
+    ImageDraw.Draw(dark).rounded_rectangle((inner[0] + 46, inner[1] + 54, inner[2] + 6, inner[3] + 6), 44, fill=0)
+    floor.alpha_composite(Image.merge('RGBA', (*[Image.new('L', (n, n), 0)] * 3, dark.filter(ImageFilter.GaussianBlur(30)))))
+    out.paste(floor, (0, 0), bed)
+    d = ImageDraw.Draw(out)
+    d.rounded_rectangle(inner, 44, outline=GOLD, width=7)
+    d.rounded_rectangle((lo + 3, lo + 3, hi - 3, hi - 3), 90, outline=(58, 32, 14), width=6)
+    path = ROOT.parents[1] / 'ludo' / 'dice-tray@2x.webp'
+    out.resize((512, 512), Image.LANCZOS).save(path, 'WEBP', quality=90, method=6)
+    print('wrote', path.name)
+
+
+GAMES['ludo-tray'] = ludo_tray
 
 if __name__ == '__main__':
     for name in sys.argv[1:] or list(GAMES):

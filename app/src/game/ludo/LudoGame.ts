@@ -33,7 +33,7 @@ const PHASES: LudoPhase[] = ['playerRoll', 'playerMove', 'botTurn', 'over'];
 const FRAME = { width: 400, height: 808 };
 const FLASH_MS = 1300;
 /** The die where it is thrown (the middle of the board) and beside the portrait of whoever plays it. */
-const THROWN_SCALE = 1.4;
+const THROWN_SCALE = 1.25;
 const OWNED_SCALE = 0.66;
 
 /**
@@ -116,7 +116,7 @@ export class LudoGame extends Game<LudoConfig, LudoCommands, LudoOutput> {
 
     private sceneOrder() {
         const p = this.parts;
-        return [p.backdrop, p.title, p.menu, ...p.names, ...p.portraits, p.board, p.dice, p.turn, p.buttons, p.banner];
+        return [p.backdrop, p.title, p.menu, ...p.names, ...p.portraits, p.board, p.tray, p.dice, p.turn, p.buttons, p.banner];
     }
 
     private get human(): number {
@@ -164,6 +164,7 @@ export class LudoGame extends Game<LudoConfig, LudoCommands, LudoOutput> {
     private onResumed({ pieces, dice }: Snapshot['context']): void {
         this.onStarted({ type: 'started', pieces, humanSeat: this.human });
         if (dice === null) return;
+        fadeShown(this.parts.dice, true);
         this.dieOwner = this.logic.snapshot!.context.turn;
         this.placeDie();
         this.parts.dice.commands.emit('show', { values: [dice] });
@@ -177,19 +178,31 @@ export class LudoGame extends Game<LudoConfig, LudoCommands, LudoOutput> {
         this.parts.board.commands.emit('setDestinations', []);
         this.parts.buttons.commands.emit('setEnabled', { id: 'ROLL', enabled: true });
         this.parts.dice.commands.emit('hide');
+        this.showThrow(false);
     }
 
     /** The die is thrown in the middle of the board; if there is a move to make, it goes to the player first. */
     private onRolled({ player, value, moves }: Emitted<'rolled'>): void {
         this.dieOwner = null;
         this.placeDie();
+        this.showThrow(true);
         const thrown = ++this.throws;
-        if (moves) this.afterDelay(ROLL_MS, () => thrown === this.throws && this.giveDie(player));
+        const later = (ms: number, fn: () => void) => this.afterDelay(ms, () => thrown === this.throws && fn());
+        if (moves) {
+            later(ROLL_MS, () => this.giveDie(player));
+            later(ROLL_MS + GLIDE_MS, () => fadeShown(this.parts.tray, false));
+        } else later(ROLL_MS, () => this.logic.snapshot?.context.turn !== player && this.showThrow(false));
         if (player === this.human && moves) this.parts.buttons.commands.emit('showOnly', []);
         this.parts.buttons.commands.emit('setEnabled', { id: 'ROLL', enabled: false });
         this.parts.dice.commands.emit('show', { values: [value], roll: true });
         if (player === this.human && !moves && value === 6) this.flash({ title: this.config.texts.again });
         this.notify('rolled', { value });
+    }
+
+    /** The box with the die in the middle of the board. */
+    private showThrow(shown: boolean): void {
+        fadeShown(this.parts.tray, shown);
+        fadeShown(this.parts.dice, shown);
     }
 
     private giveDie(player: number): void {
@@ -344,6 +357,7 @@ export class LudoGame extends Game<LudoConfig, LudoCommands, LudoOutput> {
             this.sizeDie();
         };
         this.placeDie();
+        place(p.tray, 200, middle);
         center(p.turn, bottom + 79);
         center(p.buttons, bottom + 134);
         place(p.banner, 200, middle);
@@ -383,6 +397,7 @@ export class LudoGame extends Game<LudoConfig, LudoCommands, LudoOutput> {
             this.sizeDie();
         };
         this.placeDie();
+        place(p.tray, bx + bw / 2, by + bh / 2);
         center(p.turn, pc, H / 2 - 10);
         center(p.buttons, pc, H / 2 + 38);
     }
