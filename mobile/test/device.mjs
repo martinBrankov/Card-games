@@ -113,6 +113,7 @@ async function main() {
         shell('wm', 'size', '720x1480');
         shell('wm', 'density', '320');
     }
+    shell('settings', 'put', 'secure', 'immersive_mode_confirmations', 'confirmed');
     shell('svc', 'wifi', 'disable');
     shell('svc', 'data', 'disable');
     adb('install', '-r', process.argv[2]);

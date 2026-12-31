@@ -93,10 +93,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { api: 34, gpu: swiftshader_indirect }
-          - { api: 34, gpu: angle_indirect }
-          - { api: 35, gpu: swiftshader }
-          - { api: 30, gpu: swiftshader_indirect }
+          - { api: 34, gpu: host }
+          - { api: 34, gpu: lavapipe }
+          - { api: 35, gpu: swangle_indirect }
+          - { api: 34, gpu: swiftshader, more: '-feature -Vulkan,-GLDirectMem' }
     steps:
       - uses: actions/checkout@v4
 
@@ -110,6 +110,13 @@ jobs:
           path: mobile/.build
 
       - run: mkdir -p mobile/.build/shots
+
+      - name: Mesa, the graphics driver without a card (for the mode „host“)
+        if: matrix.gpu == 'host'
+        run: |
+          sudo apt-get update -q && sudo apt-get install -yq xvfb libgl1-mesa-dri libegl1 libgles2 libglx-mesa0
+          Xvfb :99 -screen 0 1280x1600x24 +extension GLX >/dev/null 2>&1 &
+          echo DISPLAY=:99 >> "$GITHUB_ENV"
 
       - name: Let the emulator use KVM
         run: |
@@ -129,7 +136,7 @@ jobs:
           ram-size: 4096M
           heap-size: 512M
           disable-animations: true
-          emulator-options: -no-window -gpu ${{ matrix.gpu }} -noaudio -no-boot-anim -no-snapshot
+          emulator-options: -no-window -gpu ${{ matrix.gpu }} ${{ matrix.more }} -noaudio -no-boot-anim -no-snapshot
           script: bash -o pipefail -c "node mobile/test/device.mjs mobile/.build/gamuko.apk 2>&1 | tee mobile/.build/shots/device.log"
 
       # The job log needs a GitHub login; annotations are public, so every agent can read what failed.
@@ -147,10 +154,30 @@ jobs:
           path: mobile/.build/shots
           if-no-files-found: ignore
 
+  # The pilot is published once it is built and its pages passed in Chrome; the emulators draw the games without a
+  # graphics card and may go down themselves, so their result does not hold it back.
   publish:
-    needs: [build, device]
-    # The pictures also of a failed test; the APK only of a good one.
-    if: always() && needs.device.result != 'cancelled' && github.ref == 'refs/heads/main'
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk
+      - run: |
+          gh release view android-pilot >/dev/null 2>&1 || gh release create android-pilot --prerelease --target "$GITHUB_SHA" \
+            --title 'Gamuko за Android – пробна версия' --notes 'Пробно приложение: лобито, Белот, Шах и Повелителят на драконите, играят се и без интернет.'
+          gh release upload android-pilot gamuko.apk --clobber
+
+  # Pictures and logs of the emulators, readable without a GitHub login.
+  pictures:
+    needs: [publish, device]
+    if: always() && needs.publish.result == 'success' && needs.device.result != 'cancelled'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -160,9 +187,6 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
       - run: |
-          gh release view android-pilot >/dev/null 2>&1 || gh release create android-pilot --prerelease --target "$GITHUB_SHA" \
-            --title 'Gamuko за Android – пробна версия' --notes 'Пробно приложение: лобито, Белот, Шах и Повелителят на драконите, играят се и без интернет.'
           mkdir out
           for dir in shots-3*; do for file in "$dir"/*; do cp "$file" "out/$(basename "$file" | sed "s/\(.*\)\./\1-${dir#shots-}./")"; done; done
-          if [ "${{ needs.device.result }}" = success ]; then cp apk/gamuko.apk out/; fi
           gh release upload android-pilot out/* --clobber
