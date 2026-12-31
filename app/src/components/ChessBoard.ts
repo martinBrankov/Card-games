@@ -1,4 +1,4 @@
-import { Container, Graphics, Rectangle, Sprite, type FederatedPointerEvent } from 'pixi.js';
+import { Container, DOMAdapter, Graphics, Rectangle, Sprite, type FederatedPointerEvent, type Texture } from 'pixi.js';
 import { ease, tween, type Settings } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
 
@@ -29,6 +29,8 @@ export interface ChessBoardConfig {
     size: number;
     /** The 8 × 8 squares inside the picture: left / top and size as a part of `size` (0 … 1). */
     inner: { x: number; y: number; size: number };
+    /** Where a painted board's squares are not even: its nine vertical and nine horizontal lines, as parts of `size`. */
+    lines: { x: number[]; y: number[] } | null;
     /** White at the bottom (false: black at the bottom). */
     whiteBottom: boolean;
     /** A piece's picture as a part of a square. */
@@ -52,7 +54,7 @@ export interface ChessBoardConfig {
 export interface ChessBoardCommands {
     /** Put the pieces (no animation). */
     setPosition: BoardPieces;
-    /** Slide a piece (and a castling rook); what was on `to` disappears. */
+    /** Lift a piece, carry it and put it down (a castling rook too); what was on `to` disappears. */
     move: BoardMove;
     /** Frame around one square, or none. */
     setSelected: number | null;
@@ -69,14 +71,59 @@ export interface ChessBoardOutput {
 }
 
 const MOVE_MS = 220;
+/** A piece is lifted, carried and put down: longer for a longer way. */
+const CARRY_MS = 300;
+const CARRY_MS_PER_SQUARE = 35;
+const TAKEN_MS = 180;
+/** How high it is lifted (squares) and how much larger it looks up there. */
+const LIFT = 0.28;
+const LIFT_SCALE = 0.16;
 
 const DEFAULTS: ChessBoardConfig = {
     size: 360,
     inner: { x: 0, y: 0, size: 1 },
+    lines: null,
     whiteBottom: true,
     pieceScale: 0.92,
     assets: { board: null, pieces: {}, light: 0xeed8b4, dark: 0x8a4b22, selection: 0xf2c14e, target: 0x5aa05a, lastMove: 0xf2c14e, check: 0xd03a2f },
 };
+
+const EIGHT = [0, 1, 2, 3, 4, 5, 6, 7];
+
+/** Side of the small copy a figure is measured on, px. */
+const MEASURE = 48;
+const WHOLE = new Rectangle(0, 0, 1, 1);
+const figures = new WeakMap<object, Rectangle>();
+
+/** The part of a piece's picture its figure covers (0 … 1); the whole picture where its pixels cannot be read. */
+function figureBox(texture: Texture): Rectangle {
+    const image = texture.source?.resource as CanvasImageSource | undefined;
+    if (!image) return WHOLE;
+    const known = figures.get(texture.source);
+    if (known) return known;
+    let box = WHOLE;
+    try {
+        const canvas = DOMAdapter.get().createCanvas(MEASURE, MEASURE);
+        const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
+        ctx.drawImage(image, 0, 0, MEASURE, MEASURE);
+        const { data } = ctx.getImageData(0, 0, MEASURE, MEASURE);
+        let [left, top, right, bottom] = [MEASURE, MEASURE, 0, 0];
+        for (let i = 0; i < MEASURE * MEASURE; i++) {
+            if (data[i * 4 + 3] < 90) continue;
+            const x = i % MEASURE;
+            const y = Math.floor(i / MEASURE);
+            left = Math.min(left, x);
+            right = Math.max(right, x + 1);
+            top = Math.min(top, y);
+            bottom = Math.max(bottom, y + 1);
+        }
+        if (right > left) box = new Rectangle(left / MEASURE, top / MEASURE, (right - left) / MEASURE, (bottom - top) / MEASURE);
+    } catch {
+        // no canvas to read: the ring goes round the whole picture
+    }
+    figures.set(texture.source, box);
+    return box;
+}
 
 /**
  * A chess board: the board picture, the pieces as pictures, the selected square, the moves of
@@ -117,25 +164,33 @@ export class ChessBoard extends Component<ChessBoardConfig, ChessBoardCommands, 
         return this.config.size;
     }
 
-    /** Size of one square, px. */
+    /** Size of one square (of an uneven board: on average), px. */
     get squareSize(): number {
         return (this.config.size * this.config.inner.size) / 8;
     }
 
-    /** Top-left of a square in the board's coordinates. */
-    squareOrigin(square: number): { x: number; y: number } {
-        const { size, inner, whiteBottom } = this.config;
+    /** A line of the grid, 0 … 8 from the left / top. */
+    private line(axis: 'x' | 'y', index: number): number {
+        const { size, inner, lines } = this.config;
+        return lines ? size * lines[axis][index] : size * inner[axis] + index * this.squareSize;
+    }
+
+    /** A square in the board's coordinates. */
+    private squareRect(square: number): Rectangle {
+        const { whiteBottom } = this.config;
         const file = square % 8;
         const rank = Math.floor(square / 8);
         const col = whiteBottom ? file : 7 - file;
         const row = whiteBottom ? 7 - rank : rank;
-        return { x: size * inner.x + col * this.squareSize, y: size * inner.y + row * this.squareSize };
+        const x = this.line('x', col);
+        const y = this.line('y', row);
+        return new Rectangle(x, y, this.line('x', col + 1) - x, this.line('y', row + 1) - y);
     }
 
     /** Center of a square. */
     squareCenter(square: number): { x: number; y: number } {
-        const o = this.squareOrigin(square);
-        return { x: o.x + this.squareSize / 2, y: o.y + this.squareSize / 2 };
+        const o = this.squareRect(square);
+        return { x: o.x + o.width / 2, y: o.y + o.height / 2 };
     }
 
     // ---------------------------------------------------------------- pieces
@@ -160,12 +215,53 @@ export class ChessBoard extends Component<ChessBoardConfig, ChessBoardCommands, 
         return sprite;
     }
 
+    /**
+     * Lifts a piece off its square, carries it to `square` with its shadow on the board and puts it down.
+     * `hop`: a flat draughts man over a taken one, or a knight, goes higher.
+     */
+    private async carry(sprite: Sprite, square: number, hop = 1): Promise<void> {
+        const from = { x: sprite.x, y: sprite.y };
+        const to = this.squareCenter(square);
+        const s = this.squareSize;
+        const scale = (s * this.config.pieceScale) / Math.max(1, sprite.texture.width);
+        const squares = Math.hypot(to.x - from.x, to.y - from.y) / s;
+        const shadow = new Graphics().ellipse(0, 0, s * 0.3, s * 0.13).fill({ color: 0x000000, alpha: 0.4 });
+        this.piecesLayer.addChildAt(shadow, 0);
+        this.piecesLayer.addChild(sprite); // over the others while it is in the air
+        const way = { t: 0 };
+        await tween(way, { t: 1 }, CARRY_MS + CARRY_MS_PER_SQUARE * squares, ease.inOutQuad, () => {
+            const { t } = way;
+            const height = Math.sin(Math.PI * t) * hop;
+            const x = from.x + (to.x - from.x) * t;
+            const y = from.y + (to.y - from.y) * t;
+            sprite.position.set(x, y - s * LIFT * height);
+            sprite.scale.set(scale * (1 + LIFT_SCALE * height));
+            shadow.position.set(x + s * 0.12 * height, y + s * 0.34);
+            shadow.alpha = Math.min(1, height * 2);
+        }).done;
+        if (!shadow.destroyed) shadow.destroy();
+    }
+
+    /** A taken piece shrinks away under the one that lands on it. */
+    private async takeOff(sprite: Sprite, delay: number): Promise<void> {
+        const scale = sprite.scale.x;
+        const way = { t: 0 };
+        await tween({ t: 0 }, { t: 1 }, delay).done;
+        if (sprite.destroyed) return;
+        await tween(way, { t: 1 }, TAKEN_MS, ease.inQuad, () => {
+            sprite.alpha = 1 - way.t;
+            sprite.scale.set(scale * (1 - 0.4 * way.t));
+        }).done;
+        if (!sprite.destroyed) sprite.destroy();
+    }
+
     private async slide(move: BoardMove): Promise<void> {
         const taken = this.sprites.get(move.to);
         const sprite = this.sprites.get(move.from);
         this.sprites.delete(move.from);
         if (move.removed !== undefined) {
-            this.sprites.get(move.removed)?.destroy();
+            const pawn = this.sprites.get(move.removed);
+            if (pawn) void this.takeOff(pawn, CARRY_MS / 2);
             this.sprites.delete(move.removed);
         }
         if (move.rook) {
@@ -173,8 +269,7 @@ export class ChessBoard extends Component<ChessBoardConfig, ChessBoardCommands, 
             this.sprites.delete(move.rook.from);
             if (rook) {
                 this.sprites.set(move.rook.to, rook);
-                const c = this.squareCenter(move.rook.to);
-                void tween(rook, { x: c.x, y: c.y }, MOVE_MS, ease.inOutQuad);
+                void this.carry(rook, move.rook.to);
             }
         }
         if (!sprite) {
@@ -188,13 +283,12 @@ export class ChessBoard extends Component<ChessBoardConfig, ChessBoardCommands, 
             return piece;
         });
         this.sprites.set(move.to, sprite);
-        this.piecesLayer.addChild(sprite); // on top while it slides
+        if (taken && taken !== sprite) void this.takeOff(taken, CARRY_MS * 0.6);
+        const hop = move.captured?.length || move.piece.endsWith('N') ? 1.7 : 1;
         for (const stop of [...(move.via ?? []), move.to]) {
-            const c = this.squareCenter(stop);
-            await tween(sprite, { x: c.x, y: c.y }, MOVE_MS, ease.inOutQuad).done;
+            await this.carry(sprite, stop, hop);
             if (sprite.destroyed) return;
         }
-        if (taken && taken !== sprite) taken.destroy();
         for (const piece of gone) {
             if (piece && !piece.destroyed) void tween(piece, { alpha: 0 }, MOVE_MS, ease.inOutQuad).done.then(() => piece.destroy());
         }
@@ -222,8 +316,8 @@ export class ChessBoard extends Component<ChessBoardConfig, ChessBoardCommands, 
         const over = this.marksOver.clear();
         if (this.lastMove) {
             for (const sq of [this.lastMove.from, this.lastMove.to]) {
-                const o = this.squareOrigin(sq);
-                under.rect(o.x, o.y, s, s).fill({ color: assets.lastMove, alpha: 0.28 });
+                const o = this.squareRect(sq);
+                under.rect(o.x, o.y, o.width, o.height).fill({ color: assets.lastMove, alpha: 0.28 });
             }
         }
         if (this.check !== null) {
@@ -231,24 +325,39 @@ export class ChessBoard extends Component<ChessBoardConfig, ChessBoardCommands, 
             under.circle(c.x, c.y, s * 0.5).fill({ color: assets.check, alpha: 0.55 });
         }
         if (this.selected !== null) {
-            const o = this.squareOrigin(this.selected);
-            over.roundRect(o.x + 2, o.y + 2, s - 4, s - 4, s * 0.08).stroke({ color: assets.selection, width: Math.max(2, s * 0.07) });
+            const o = this.squareRect(this.selected);
+            over.roundRect(o.x + 2, o.y + 2, o.width - 4, o.height - 4, s * 0.08).stroke({ color: assets.selection, width: Math.max(2, s * 0.07) });
         }
         for (const sq of this.targets) {
             const c = this.squareCenter(sq);
-            if (this.sprites.has(sq)) over.circle(c.x, c.y, s * 0.44).stroke({ color: assets.target, width: Math.max(2, s * 0.07), alpha: 0.9 });
-            else over.circle(c.x, c.y, s * 0.13).fill({ color: assets.target, alpha: 0.9 });
+            const piece = this.sprites.get(sq);
+            if (piece) {
+                const ring = this.ringAround(piece);
+                over.circle(c.x + ring.x, c.y + ring.y, ring.r).stroke({ color: assets.target, width: Math.max(2, s * 0.07), alpha: 0.9 });
+            } else over.circle(c.x, c.y, s * 0.13).fill({ color: assets.target, alpha: 0.9 });
         }
+    }
+
+    /** The ring round a piece that can be taken: about the drawn figure, which does not fill its picture evenly. */
+    private ringAround({ texture }: Sprite): { x: number; y: number; r: number } {
+        const s = this.squareSize;
+        const box = figureBox(texture);
+        const side = s * this.config.pieceScale;
+        const r = Math.min(0.47 * s, Math.hypot(box.width, box.height) * side / 2 + 0.05 * s);
+        // the ring stays on the square
+        const inside = (offset: number) => Math.max(r - 0.53 * s, Math.min(0.53 * s - r, offset));
+        return { x: inside((box.x + box.width / 2 - 0.5) * side), y: inside((box.y + box.height / 2 - 0.5) * side), r };
     }
 
     // ---------------------------------------------------------------- input
 
     private onTap(e: FederatedPointerEvent): void {
         const p = this.toLocal(e.global);
-        const { size, inner, whiteBottom } = this.config;
-        const col = Math.floor((p.x - size * inner.x) / this.squareSize);
-        const row = Math.floor((p.y - size * inner.y) / this.squareSize);
-        if (col < 0 || col > 7 || row < 0 || row > 7) return;
+        const { whiteBottom } = this.config;
+        const cell = (axis: 'x' | 'y') => EIGHT.find((i) => p[axis] >= this.line(axis, i) && p[axis] < this.line(axis, i + 1));
+        const col = cell('x');
+        const row = cell('y');
+        if (col === undefined || row === undefined) return;
         const file = whiteBottom ? col : 7 - col;
         const rank = whiteBottom ? 7 - row : row;
         this.notify('tap', file + 8 * rank);
@@ -267,8 +376,8 @@ export class ChessBoard extends Component<ChessBoardConfig, ChessBoardCommands, 
         if (!texture) {
             const s = this.squareSize;
             for (let sq = 0; sq < 64; sq++) {
-                const o = this.squareOrigin(sq);
-                g.rect(o.x, o.y, s, s).fill((sq % 8) + Math.floor(sq / 8) & 1 ? assets.light : assets.dark);
+                const o = this.squareRect(sq);
+                g.rect(o.x, o.y, o.width, o.height).fill((sq % 8) + Math.floor(sq / 8) & 1 ? assets.light : assets.dark);
             }
             g.rect(size * inner.x, size * inner.y, s * 8, s * 8).stroke({ color: 0x3b2412, width: 3 });
         }

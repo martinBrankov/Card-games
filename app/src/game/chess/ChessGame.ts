@@ -1,8 +1,9 @@
 import { distinctUntilChanged, interval, map, timer, type Subscription } from 'rxjs';
-import { fadeShown, type BoardMove, type Modal, type Settings } from '../../components';
+import { fadeShown, type BoardPieces, type Modal, type Settings } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
 import { fitBoardColumn, fitFrame, isWide, placeInTopRow, type Placeable } from '../base/FrameLayout';
+import { boardMove, stepBetween } from './boardMoves';
 import { ChessFactory, type ChessComponents } from './ChessFactory';
 import type { GameNetwork } from '../base/GameNetwork';
 import type { OnlineView } from './server';
@@ -58,6 +59,7 @@ export class ChessGame extends Game<ChessConfig, ChessCommands, ChessOutput> {
         this.showTurn(null);
         this.parts.botName.commands.emit('setText', 'Съперник');
         this.parts.board.commands.emit('setPosition', Array(64).fill(null));
+        this.shownPieces = null;
         this.showBanner({ title: 'Търсене на съперник…' });
     }
 
@@ -143,11 +145,11 @@ export class ChessGame extends Game<ChessConfig, ChessCommands, ChessOutput> {
         }
         ctx.turnStartedAt += Date.now() - view.now;
         this.online = view;
-        this.orient(me === 'w');
+        const turned = this.orient(me === 'w');
         this.hideBanner();
         this.select(null);
         const board = this.parts.board.commands;
-        board.emit('setPosition', ctx.position.board);
+        this.showOnline(ctx.position.board, turned ? null : ctx.lastMove);
         board.emit('setLastMove', ctx.lastMove ? { from: ctx.lastMove.from, to: ctx.lastMove.to } : null);
         const check = inCheck(ctx.position);
         board.emit('setCheck', check ? kingSquare(ctx.position.board, ctx.position.turn) : null);
@@ -175,12 +177,28 @@ export class ChessGame extends Game<ChessConfig, ChessCommands, ChessOutput> {
         if (asked) this.offerRematch();
     }
     /** The player's own pieces at the bottom: black online turns the board (its picture with the labels for that side). */
-    private orient(whiteBottom: boolean): void {
+    /** True when the board was turned. */
+    private orient(whiteBottom: boolean): boolean {
         const board = this.parts.board;
-        if (board.settings.whiteBottom === whiteBottom) return;
+        if (board.settings.whiteBottom === whiteBottom) return false;
         board.configure({ whiteBottom, assets: { board: this.factory.boardPicture(whiteBottom) } });
         this.parts.turn.configure({ assets: { icon: this.factory.pieceAssets[whiteBottom ? 'wN' : 'bN'] } });
+        return true;
     }
+
+    /** The server sends whole positions: one move further is shown as that move, the same one is left alone. */
+    private showOnline(pieces: BoardPieces, last: Move | null): void {
+        const before = this.shownPieces;
+        this.shownPieces = [...pieces];
+        const step = before && last ? stepBetween(before, pieces, last) : null;
+        if (step === 'same') return;
+        const board = this.parts.board.commands;
+        if (step) board.emit('move', step);
+        else board.emit('setPosition', pieces);
+    }
+
+    /** What the board shows in an online game. */
+    private shownPieces: BoardPieces | null = null;
 
     private parts!: ChessComponents;
     private logic!: ChessLogic;
@@ -517,17 +535,6 @@ export class ChessGame extends Game<ChessConfig, ChessCommands, ChessOutput> {
         row(p.playerPortrait, p.playerName, p.playerClock, by + bh / 2 + 34);
         center(p.buttons, pc, by + bh - 44);
     }
-}
-
-/** What the board should animate for a move: the piece, a castling rook, a pawn taken en passant. */
-function boardMove(move: Move, pieceAfter: string): BoardMove {
-    const out: BoardMove = { from: move.from, to: move.to, piece: pieceAfter };
-    if (move.castle) {
-        const home = colorOf(move.piece) === 'w' ? 0 : 56;
-        out.rook = move.castle === 'K' ? { from: home + 7, to: home + 5 } : { from: home, to: home + 3 };
-    }
-    if (move.enPassant) out.removed = move.to + (colorOf(move.piece) === 'w' ? -8 : 8);
-    return out;
 }
 
 function clockText(ms: number): string {

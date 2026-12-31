@@ -183,7 +183,7 @@ python3 scripts/flatten-plate.py <картинка> <отстъп px> <ради�
 
 От архива на Мартин (`chess_game_assets.zip`, оригиналите са в `extras/`):
 
-- `board@2x.webp` – дъската от Мартин (оригиналът в `extras/originals/board-martin.webp`): полетата започват на 74 px отляво и 71 px отгоре и заемат 1108 px (`BOARD_INNER` в `ChessFactory.ts`). Първата дъска от архива с дизайна е махната.
+- `board@2x.webp` – дъската от Мартин (оригиналът в `extras/originals/board-martin.webp`): полетата започват на 74 px отляво и 71 px отгоре и заемат 1108 px (`BOARD_INNER` в `app/src/game/base/woodenBoard.ts`); полетата не са съвсем равни и точните линии са в `BOARD_LINES`. Първата дъска от архива с дизайна е махната.
 - `pieces/<w|b><K|Q|R|B|N|P>@2x.webp` (роли `pieceWK` … `pieceBP`) – фигурите от листа на Мартин (`extras/originals/pieces-sheet.webp`): изрязани, без цветните петна около тях, в еднакъв размер, стъпили на една линия (`scripts/chess/sheet.py`). Първите фигури от архива с дизайна са махнати.
 - `felt.webp` (чистата част на сукното), `title@2x.webp` (ШАХ с избледнели краища, `hud.py`).
 - Портретите (`avatar-player@2x` – ти, `avatar-opponent@2x` – Георги) и бутонът за меню са копия от „Злато“, както в Белот; аватарите и бутоните от архива с шаха са махнати.

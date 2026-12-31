@@ -1,5 +1,6 @@
 import { ActionBar, Backdrop, Banner, ChessBoard, Modal, Picture, Portrait, TextPlate } from '../../components';
 import { GameFactory } from '../base/GameFactory';
+import { BOARD_INNER, BOARD_LINES } from '../base/woodenBoard';
 import { GoldSkin } from '../skins/GoldSkin';
 import { ChessLogic } from './ChessLogic';
 import type { ChessConfig } from './config';
@@ -25,9 +26,6 @@ export interface ChessComponents {
 const PIECES: Piece[] = ['wK', 'wQ', 'wR', 'wB', 'wN', 'wP', 'bK', 'bQ', 'bR', 'bB', 'bN', 'bP'];
 /** Piece code → its role in the pack (wK → pieceWK). */
 const pieceRole = (p: Piece) => `piece${p[0].toUpperCase()}${p[1]}`;
-
-/** The board's squares inside board@2x.webp (1254 px: they start at x 74, y 71 and take 1108 px). */
-const BOARD_INNER = { x: 74 / 1254, y: 71 / 1254, size: 1108 / 1254 };
 
 /** Plates, buttons, the menu button and the portraits are the gold skin's (Belot's) pictures – the chess pack carries copies. */
 const SKIN_ROLES = ['buttonDark', 'buttonGold', 'label', 'scorePlate'];
@@ -57,7 +55,7 @@ export class ChessFactory extends GameFactory<ChessConfig, ChessComponents, Ches
             botPortrait: portrait('avatarOpponent'),
             botName: plate(this.config.botName),
             botClock: clock(),
-            board: this.create(ChessBoard, { size: 392, inner: BOARD_INNER, assets: { board: this.asset('chessBoard'), pieces } }),
+            board: this.create(ChessBoard, { size: 392, inner: BOARD_INNER, lines: BOARD_LINES, assets: { board: this.asset('chessBoard'), pieces } }),
             playerPortrait: portrait('avatarPlayer'),
             playerName: plate(this.config.playerName),
             playerClock: clock(),

@@ -1,5 +1,6 @@
 import { ActionBar, Backdrop, Banner, CapturedTray, ChessBoard, Modal, Picture, Portrait, TextPlate } from '../../components';
 import { GameFactory } from '../base/GameFactory';
+import { BOARD_INNER, BOARD_LINES } from '../base/woodenBoard';
 import { GoldSkin } from '../skins/GoldSkin';
 import { DamaLogic } from './DamaLogic';
 import type { DamaConfig } from './config';
@@ -27,9 +28,6 @@ export interface DamaComponents {
 const PIECES: Piece[] = ['wM', 'wK', 'bM', 'bK'];
 /** Piece code → its role in the pack (wM → pieceWM, a man; wK → pieceWK, a king). */
 const pieceRole = (p: Piece) => `piece${p[0].toUpperCase()}${p[1]}`;
-
-/** The board's squares inside board@2x.webp (the chess board, 1254 px: they start at x 74, y 71 and take 1108 px). */
-const BOARD_INNER = { x: 74 / 1254, y: 71 / 1254, size: 1108 / 1254 };
 
 /** Plates, buttons, the menu button and the portraits are the gold skin's (Belot's) pictures – the dama pack carries copies. */
 const SKIN_ROLES = ['buttonDark', 'buttonGold', 'label', 'scorePlate'];
@@ -59,7 +57,7 @@ export class DamaFactory extends GameFactory<DamaConfig, DamaComponents, DamaLog
             botPortrait: portrait('avatarOpponent'),
             botName: plate(this.config.botName),
             botClock: clock(),
-            board: this.create(ChessBoard, { size: 392, inner: BOARD_INNER, pieceScale: 0.84, assets: { board: this.asset('chessBoard'), pieces } }),
+            board: this.create(ChessBoard, { size: 392, inner: BOARD_INNER, lines: BOARD_LINES, pieceScale: 0.84, assets: { board: this.asset('chessBoard'), pieces } }),
             playerPortrait: portrait('avatarPlayer'),
             playerName: plate(this.config.playerName),
             playerClock: clock(),

@@ -3,6 +3,7 @@ import { ChessLogic } from '../../../src/game/chess/ChessLogic';
 import { chooseMove } from '../../../src/game/chess/bot';
 import { initialPosition, insufficientMaterial, legalMoves, makeMove, outcome, findMove, type Position } from '../../../src/game/chess/rules';
 import { applyMove, createContext, timeLeft } from '../../../src/game/chess/moves';
+import { stepBetween } from '../../../src/game/chess/boardMoves';
 import type { ChessEmitted } from '../../../src/game/chess/types';
 
 let failures = 0;
@@ -75,6 +76,31 @@ async function playGame(seed: number) {
     const moves = events.filter((e) => e.type === 'moved').length;
     check(`seed ${seed}: game ended`, !!over && s.hasTag('over'), `moves=${moves} result=${over?.result.reason} winner=${over?.result.winner ?? 'draw'}`);
     logic.destroy();
+}
+
+// Online the server sends whole positions: every legal move must be shown as that move, not as a new board.
+{
+    const positions = [initialPosition(), fen('r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq -'), fen('4k3/8/8/3pP3/8/8/8/4K3 w - d6'), fen('1r2k3/P7/8/8/8/8/8/4K3 w - -')];
+    const kinds = { castle: 0, enPassant: 0, promotion: 0 };
+    let wrong = 0;
+    for (const pos of positions) {
+        for (const m of legalMoves(pos)) {
+            const after = makeMove(pos, m).board;
+            const step = stepBetween(pos.board, after, m);
+            if (!step || step === 'same' || step.piece !== after[m.to]) wrong++;
+            else {
+                if (step.rook) kinds.castle++;
+                if (step.removed !== undefined) kinds.enPassant++;
+                if (step.piece !== m.piece) kinds.promotion++;
+            }
+        }
+    }
+    check('online: every move is animated', !wrong && kinds.castle === 2 && kinds.enPassant === 1 && kinds.promotion > 0, JSON.stringify(kinds));
+    const start = positions[0];
+    const [first] = legalMoves(start);
+    const one = makeMove(start, first);
+    const two = makeMove(one, legalMoves(one)[0]);
+    check('online: the same position is left alone, two moves further is set', stepBetween(start.board, [...start.board], first) === 'same' && stepBetween(start.board, two.board, legalMoves(one)[0]) === null);
 }
 
 (async () => {
