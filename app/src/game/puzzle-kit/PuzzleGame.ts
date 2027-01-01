@@ -19,6 +19,8 @@ export interface PuzzleScreen {
     plates: TextPlate[];
     /** The two players with their scores in that row (`PuzzleKit.players`), maybe with a counter between them: in place of `plates`. */
     players?: PuzzleItem[];
+    /** A line over the counters that tells the player something; it keeps its room while it is empty. */
+    message?: PuzzleItem;
     /** Stacked under the counters, centred: the board first (the banner shows over it), then lines and buttons. */
     body: PuzzleItem[];
     /** With `maximizeBoard: false`: the board may still grow up to the column's width. */
@@ -297,7 +299,8 @@ export abstract class PuzzleGame<C extends PuzzleConfig, Cmd extends SignalMap &
         this.dialog?.commands.emit('setScreen', size);
         const inlineTitle = placeInTopRow(size, p.title);
         if (isWide(size)) return this.layoutWide(size, inlineTitle);
-        const platesTop = inlineTitle ? 10 : TOP.plates;
+        const messageTop = inlineTitle ? 10 : TOP.plates;
+        const platesTop = messageTop + (p.message ? p.message.layoutHeight + 8 : 0);
         const bodyTop = platesTop + TOP.body - TOP.plates;
 
         const body = p.body.filter((item) => item.visible);
@@ -308,7 +311,8 @@ export abstract class PuzzleGame<C extends PuzzleConfig, Cmd extends SignalMap &
             const rowsAbove = body.slice(0, lead);
             const controls = body.slice(lead + 1);
             const gap = 8;
-            const platesHeight = Math.max(0, ...top.map((plate) => plate.layoutHeight)) + 2 * gap;
+            const messageHeight = p.message ? p.message.layoutHeight + gap : 0;
+            const platesHeight = messageHeight + Math.max(0, ...top.map((plate) => plate.layoutHeight)) + 2 * gap;
             const above = rowsAbove.reduce((sum, item) => sum + item.layoutHeight + gap, platesHeight);
             const below = controls.reduce((sum, item) => sum + item.layoutHeight + gap, gap);
             p.fitBoard?.(boardRoomAspect(size, above, below));
@@ -319,10 +323,11 @@ export abstract class PuzzleGame<C extends PuzzleConfig, Cmd extends SignalMap &
             }
             place(p.menu, 10, TOP.menu);
             if (!inlineTitle) center(p.title, TOP.title);
+            if (p.message) center(p.message, inset + gap);
             this.stretchPlayers(size.width / p.menu.scale.x);
             let x = (FRAME_WIDTH - top.reduce((w, plate) => w + plate.layoutWidth + gap, -gap)) / 2;
             for (const plate of top) {
-                place(plate, x, inset + gap + (p.players ? (platesHeight - 2 * gap - plate.layoutHeight) / 2 : 0));
+                place(plate, x, inset + gap + messageHeight + (p.players ? (platesHeight - messageHeight - 2 * gap - plate.layoutHeight) / 2 : 0));
                 x += plate.layoutWidth + gap;
             }
             let y = inset + platesHeight;
@@ -348,6 +353,7 @@ export abstract class PuzzleGame<C extends PuzzleConfig, Cmd extends SignalMap &
         const { place, center } = fitFrame(size, { width: FRAME_WIDTH, height: Math.max(height + extra, 640) });
         place(p.menu, 10, TOP.menu);
         if (!inlineTitle) center(p.title, FRAME_WIDTH / 2, TOP.title);
+        if (p.message) center(p.message, FRAME_WIDTH / 2, messageTop);
         this.stretchPlayers(size.width / p.menu.scale.x);
         const platesWidth = top.reduce((w, plate) => w + plate.layoutWidth, 0) + (top.length - 1) * 8;
         let x = (FRAME_WIDTH - platesWidth) / 2;
@@ -393,7 +399,8 @@ export abstract class PuzzleGame<C extends PuzzleConfig, Cmd extends SignalMap &
         const titleHeight = inlineTitle ? 0 : 70;
         const top = p.players ?? p.plates;
         const step = p.players ? Math.max(...top.map((item) => item.layoutHeight)) + 8 : 48;
-        const columnHeight = titleHeight + top.length * step + 16 + restHeight;
+        const messageHeight = p.message ? p.message.layoutHeight + GAP : 0;
+        const columnHeight = titleHeight + messageHeight + top.length * step + 16 + restHeight;
         const H = Math.max(bh + 60, columnHeight + 40, 520);
         const { place, center } = fitFrame(size, { width: bw + 60 + column, height: H });
         if (board) place(board, 30, (H - bh) / 2);
@@ -403,6 +410,8 @@ export abstract class PuzzleGame<C extends PuzzleConfig, Cmd extends SignalMap &
         place(p.menu, bw + 60, y);
         if (!inlineTitle) center(p.title, cx + 20, y + 2);
         y += titleHeight;
+        if (p.message) center(p.message, cx, y);
+        y += messageHeight;
         for (const plate of top) {
             center(plate, cx, y);
             y += step;

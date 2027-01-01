@@ -54,7 +54,8 @@ export class BubblesFactory extends GameFactory<BubblesConfig, BubblesComponents
         return {
             backdrop, title, menu, banner, field, score, best, status, tools,
             plates: [score, best],
-            body: [field, status, tools],
+            message: status,
+            body: [field, tools],
             all: [backdrop, title, menu, score, best, field, status, tools, banner],
         };
     }
