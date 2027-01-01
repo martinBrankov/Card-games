@@ -54,6 +54,14 @@ const DEFAULTS: LetterPickerConfig = {
     assets: { key: 0x173322, keyEdge: 0xc9a24b, text: 0xf3e6c4, hit: 0xe2b85a, hitText: 0x2b1a0a, near: 0x2f8f8a, nearText: 0xf3f0e4, miss: 0x2a2a24, missText: 0x6f6a5c, keyImage: null, hitImage: null, nearImage: null, missImage: null },
 };
 
+/** The keys in the black and gold interface (`uiLook.table`), like its buttons; an untried key takes the panel's color. */
+const TABLE_KEYS = {
+    idle: { text: 0xfffdf3, edge: 0xffda8b },
+    hit: { fill: 0xffd57f, text: 0x322101, edge: 0xffe6ae },
+    near: { fill: 0x2f8f8a, text: 0xfffdf3, edge: 0x8fe0da },
+    miss: { fill: 0x1a1a1d, text: 0x77736a, edge: 0x4d4a43 },
+} as const;
+
 interface Key {
     letter: string;
     view: Container;
@@ -118,7 +126,7 @@ export class LetterPicker extends Component<LetterPickerConfig, LetterPickerComm
                 const view = new Container({ label: `key-${letter}` });
                 const face = new Graphics();
                 const picture = new Sprite();
-                const label = this.make(Label, { texts: { text: letter }, size: Math.round(keyHeight * 0.46), weight: '700', color: assets.text, font: 'serif', anchorX: 0.5, anchorY: 0.5 });
+                const label = this.make(Label, { texts: { text: letter }, size: Math.round(keyHeight * 0.46), weight: '700', color: assets.text, font: this.uiLook.table ? 'ui' : 'serif', anchorX: 0.5, anchorY: 0.5 });
                 label.position.set(keyWidth / 2, keyHeight / 2 + 1);
                 view.addChild(face, picture, label);
                 view.pivot.set(keyWidth / 2, keyHeight / 2);
@@ -135,6 +143,7 @@ export class LetterPicker extends Component<LetterPickerConfig, LetterPickerComm
     private paint(key: Key, changed: boolean): void {
         const { keyWidth, keyHeight, assets } = this.config;
         const state = this.states[key.letter] ?? 'idle';
+        if (this.uiLook.table) return this.paintTable(key, state, this.uiLook.table.palette.panel, changed);
         const fill = state === 'hit' ? assets.hit : state === 'near' ? assets.near : state === 'miss' ? assets.miss : assets.key;
         const text = state === 'hit' ? assets.hitText : state === 'near' ? assets.nearText : state === 'miss' ? assets.missText : assets.text;
         const r = Math.min(keyWidth, keyHeight) * 0.2;
@@ -153,10 +162,24 @@ export class LetterPicker extends Component<LetterPickerConfig, LetterPickerComm
         }
         key.label.alpha = clear ? this.frost.preset.textAlpha / 100 : 1;
         this.tell(key.label, 'setColor', clear ? this.frost.ink : text);
-        if (changed && state !== 'idle') {
-            key.view.scale.set(1.25);
-            void tween(key.view.scale, { x: 1, y: 1 }, 260, ease.outBack).done;
-        }
+        if (changed && state !== 'idle') this.pop(key);
+    }
+
+    private paintTable(key: Key, state: LetterState, panel: number, changed: boolean): void {
+        const { keyWidth, keyHeight } = this.config;
+        const look = TABLE_KEYS[state];
+        const r = Math.min(keyWidth, keyHeight) * 0.26;
+        key.picture.visible = false;
+        key.face.clear().roundRect(0, 2, keyWidth, keyHeight, r).fill({ color: 0x000000, alpha: 0.35 })
+            .roundRect(0, 0, keyWidth, keyHeight, r).fill({ color: 'fill' in look ? look.fill : panel, alpha: 0.95 })
+            .stroke({ color: look.edge, width: 1.3, alpha: 0.85 });
+        this.tell(key.label, 'setColor', look.text);
+        if (changed && state !== 'idle') this.pop(key);
+    }
+
+    private pop(key: Key): void {
+        key.view.scale.set(1.25);
+        void tween(key.view.scale, { x: 1, y: 1 }, 260, ease.outBack).done;
     }
 
     private onTap(e: FederatedPointerEvent): void {
