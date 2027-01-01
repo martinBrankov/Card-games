@@ -1,6 +1,6 @@
 import { BehaviorSubject, Subject, type Observable } from 'rxjs';
 import { ConflictError, getToken, readFile, writeBinary, writeFile } from './github';
-import { emptyDoc, normalizeDoc, sceneFrameId, type CommentReply, type DesignComment, type DesignDoc, type DesignScene, type FramePlacement, type PartChange } from './types';
+import { emptyDoc, normalizeDoc, sceneFrameId, type DesignDoc, type DesignScene, type FramePlacement, type PartChange } from './types';
 
 /**
  * Unsaved edits in this browser. The number goes up when every browser must drop its old draft
@@ -19,7 +19,6 @@ export type SaveState = { kind: 'idle' } | { kind: 'saving' } | { kind: 'saved';
 export type DocChange =
     | { kind: 'frames' }
     | { kind: 'part'; frame: string; path: string }
-    | { kind: 'comments' }
     | { kind: 'scenes' }
     | { kind: 'all' }
     /** Undo / redo: the whole doc changed from `before` to `after`. */
@@ -83,7 +82,7 @@ export class DesignStore {
         this.base = clone(loaded);
         this.doc = clone(loaded);
         // unsaved edits go on top of what is in the repo now: only what was changed since the
-        // version the draft started from (an agent's replies made meanwhile stay)
+        // version the draft started from (what an agent removed meanwhile stays removed)
         const draft = readDraft();
         if (draft) this.doc = merge(draft.base, draft.doc, this.base);
         this.lastSnapshot = clone(this.doc);
@@ -140,46 +139,6 @@ export class DesignStore {
         return change;
     }
 
-    // ---------------------------------------------------------------- comments
-
-    comments(frame?: string): DesignComment[] {
-        return frame ? this.doc.comments.filter((c) => c.frame === frame) : this.doc.comments;
-    }
-
-    comment(id: string): DesignComment | null {
-        return this.doc.comments.find((c) => c.id === id) ?? null;
-    }
-
-    addComment(input: Pick<DesignComment, 'frame' | 'target' | 'targetLabel' | 'x' | 'y' | 'text' | 'anchor'> & { author: string }): DesignComment {
-        const at = now();
-        const { anchor, ...rest } = input;
-        const comment: DesignComment = { id: newId(), status: 'open', createdAt: at, updatedAt: at, replies: [], ...rest, x: round(input.x), y: round(input.y) };
-        if (anchor) comment.anchor = { dx: round(anchor.dx), dy: round(anchor.dy) };
-        this.doc.comments.push(comment);
-        this.touch({ kind: 'comments' });
-        return comment;
-    }
-
-    updateComment(id: string, patch: Partial<Pick<DesignComment, 'text' | 'status' | 'x' | 'y'>>): void {
-        const comment = this.comment(id);
-        if (!comment) return;
-        Object.assign(comment, patch, { updatedAt: now() });
-        this.touch({ kind: 'comments' });
-    }
-
-    reply(id: string, reply: Omit<CommentReply, 'at'>): void {
-        const comment = this.comment(id);
-        if (!comment) return;
-        comment.replies.push({ ...reply, at: now() });
-        comment.updatedAt = now();
-        this.touch({ kind: 'comments' });
-    }
-
-    deleteComment(id: string): void {
-        this.doc.comments = this.doc.comments.filter((c) => c.id !== id);
-        this.touch({ kind: 'comments' });
-    }
-
     // ---------------------------------------------------------------- scenes
 
     scenes(game?: string): DesignScene[] {
@@ -211,7 +170,7 @@ export class DesignStore {
         this.changed.next({ kind: 'scenes' });
     }
 
-    /** Remove a scene with its changes and comments. */
+    /** Remove a scene with its changes. */
     deleteScene(id: string): void {
         const scene = this.scene(id);
         if (!scene) return;
@@ -219,7 +178,6 @@ export class DesignStore {
         this.doc.scenes = this.doc.scenes.filter((s) => s.id !== id);
         delete this.doc.changes[frame];
         delete this.doc.frames[frame];
-        this.doc.comments = this.doc.comments.filter((c) => c.frame !== frame);
         this.touch({ kind: 'all' });
     }
 
@@ -233,7 +191,7 @@ export class DesignStore {
         return this.redoStack.length > 0;
     }
 
-    /** Go back one change (moves, settings, comments, scenes, frame moves). */
+    /** Go back one change (moves, settings, scenes, frame moves). */
     undo(): boolean {
         return this.step(this.undoStack, this.redoStack);
     }
@@ -325,10 +283,8 @@ export class DesignStore {
     summary(): string {
         const parts: string[] = [];
         const changed = countChanged(this.base.changes, this.doc.changes);
-        const comments = this.doc.comments.filter((c) => !same(c, this.base.comments.find((b) => b.id === c.id))).length;
         const frames = Object.keys({ ...this.base.frames, ...this.doc.frames }).filter((k) => !same(this.base.frames[k], this.doc.frames[k])).length;
         if (changed) parts.push(`${changed} part change(s)`);
-        if (comments) parts.push(`${comments} comment(s)`);
         if (frames) parts.push(`${frames} frame move(s)`);
         const scenes = this.doc.scenes.filter((sc) => !this.base.scenes.some((b) => b.id === sc.id)).length;
         if (scenes) parts.push(`${scenes} scene(s)`);
@@ -357,8 +313,8 @@ export class DesignStore {
 // ---------------------------------------------------------------- merge
 
 /**
- * Three-way merge of the docs: for every frame placement, part change and comment,
- * take mine if I changed it since `base`, else theirs (an agent may have answered a comment).
+ * Three-way merge of the docs: for every frame placement, part change and scene,
+ * take mine if I changed it since `base`, else theirs (an agent may have carried a change over).
  */
 export function merge(base: DesignDoc, mine: DesignDoc, theirs: DesignDoc): DesignDoc {
     const frames = mergeRecords(base.frames, mine.frames, theirs.frames);
@@ -367,12 +323,8 @@ export function merge(base: DesignDoc, mine: DesignDoc, theirs: DesignDoc): Desi
         const merged = mergeRecords(base.changes[frame] ?? {}, mine.changes[frame] ?? {}, theirs.changes[frame] ?? {});
         if (Object.keys(merged).length) changes[frame] = merged;
     }
-    const byId = (list: DesignComment[]) => Object.fromEntries(list.map((c) => [c.id, c]));
-    const comments = mergeRecords(byId(base.comments), byId(mine.comments), byId(theirs.comments));
-    const order = [...theirs.comments, ...mine.comments].map((c) => c.id);
-    const sorted = Object.values(comments).sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
     const scenes = Object.values(mergeRecords(byIdScene(base.scenes), byIdScene(mine.scenes), byIdScene(theirs.scenes)));
-    return { version: 1, updatedAt: mine.updatedAt, frames, changes, comments: clone(sorted), scenes };
+    return { version: 1, updatedAt: mine.updatedAt, frames, changes, scenes };
 }
 
 function byIdScene(list: DesignScene[]): Record<string, DesignScene> {
@@ -431,10 +383,6 @@ function round(v: number): number {
 
 function now(): string {
     return new Date().toISOString();
-}
-
-function newId(): string {
-    return `c${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 }
 
 /** The unsaved doc and the repo version it started from (a draft without one is from an old tool and is dropped). */

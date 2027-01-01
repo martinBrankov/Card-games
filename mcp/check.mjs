@@ -4,7 +4,7 @@ import { writeFileSync } from 'node:fs';
  * calls the read-only ones, a live one included (headless browser).
  *
  *   node mcp/check.mjs                          (after node design/build.mjs)
- *   node mcp/check.mjs <tool> '<json args>'     call one tool, e.g. list_comments '{"status":"all"}'
+ *   node mcp/check.mjs <tool> '<json args>'     call one tool, e.g. list_changes '{"frame":"games/belot"}'
  */
 import { spawn } from 'node:child_process';
 import { dirname, join } from 'node:path';
@@ -57,13 +57,13 @@ if (args.length) {
     const { tools } = await call('tools/list');
     console.log(`✓ ${init.serverInfo.name}: ${tools.length} tools (${tools.map((t) => t.name).join(', ')})`);
     JSON.parse((await tool('design_overview'))[0].text);
-    JSON.parse((await tool('list_comments', { status: 'all' }))[0].text);
+    await tool('list_changes');
     JSON.parse((await tool('list_assets', { pack: 'gold' }))[0].text);
     const frame = JSON.parse((await tool('inspect_frame', { frame: 'games/belot', config: false }))[0].text);
     if (!frame.parts.length) throw new Error('inspect_frame: no parts');
     const shot = await tool('screenshot', { frame: 'elements/button' });
     if (shot[0].type !== 'image' || shot[0].data.length < 1000) throw new Error('screenshot: no picture');
-    console.log(`✓ mcp: overview, comments, assets, inspect (${frame.parts.length} parts in Белот), screenshot`);
+    console.log(`✓ mcp: overview, changes, assets, inspect (${frame.parts.length} parts in Белот), screenshot`);
 } catch (error) {
     console.error(`✗ mcp: ${error.message}`);
     process.exitCode = 1;

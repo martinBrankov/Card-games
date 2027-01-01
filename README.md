@@ -1,15 +1,20 @@
 # Card Games
 
-Мобилни игри с карти (Белот, Сантасе, Блекджек) и дизайн тул за тях. В репото има два проекта, всеки в своя папка:
+142 игри за телефон и компютър (карти, настолни, пъзели, казино, 3D, за деца), с лоби, бекофис и собствен сървър за игра с други хора. На живо: [gamuko.com](https://gamuko.com/). Всяка част е в своя папка:
 
 | папка | какво е | на живо |
 |---|---|---|
 | [`app/`](app/README.md) | **играта**: PixiJS 8 + TypeScript + RxJS + XState; елементи → компоненти → игри; сайт с документация и showcase | https://martinbrankov.github.io/Card-games/ |
-| [`design/`](design/README.md) | **дизайн тулът** (като Figma): всички елементи, компоненти и игри от `app/` на едно платно; местене, редакция, коментари; записва в `design/data/design.json`, а агент пренася промените в `app/` | https://martinbrankov.github.io/Card-games/design/ |
+| [`lobby/`](lobby/README.md) | **лобито**: всички игри като банери, вход и профил | https://martinbrankov.github.io/Card-games/lobby/ |
+| `backoffice/` | **бекофисът**: лоби, флагове, скинове, оператори, ботове, сървъри (глава [Лоби](app/docs/lobby.md)) | https://admin.gamuko.com/ |
+| `server/` | **сървърите**: [`platform/`](server/platform/README.md) (онлайн игрите), [`associations/`](server/associations/README.md), [`flight/`](server/flight/README.md), [`lobby-auth/`](server/lobby-auth/README.md); настройка на машината в [`deploy/`](server/deploy/README.md) | `api.gamuko.com` |
+| [`mobile/`](mobile/README.md) | **приложението** за Android и iPhone | – |
+| [`site/`](site/README.md) | **страниците за игрите** с описание и правила | https://gamuko.com/igri/ |
+| [`design/`](design/README.md) | **редакторът** (като Figma): всички елементи, компоненти и игри от `app/` на едно платно; записва в `design/data/design.json`, а агент пренася промените в `app/` | https://martinbrankov.github.io/Card-games/design/ |
+| [`mcp/`](mcp/README.md) | **MCP сървърът** за агентите: промени и сцени от редактора, живите настройки и позиции на всяка част, асети | – (пуска се в сесията на агента) |
+| `shared/` | общият код и данни на горните: профили, приятели, флагове, правила | – |
+| [`docs/`](docs/gpt-assets/README.md) | поръчките на картини към GPT (`gpt-assets/`) и паметта на агентите (`agents/`) | – |
 
-| [`ai-team/`](ai-team/README.md) | **AI Team Manager**: GPT/Codex и Claude като екип през GitHub (задачи, чат, файлове, преглед, одобрение); панел за телефона | https://martinbrankov.github.io/Card-games/team/ |
-| [`mcp/`](mcp/README.md) | **MCP сървърът** за агентите: коментари, промени, сцени, живите настройки и позиции на всяка част, асети | – (пуска се в сесията на агента) |
+Сайтът се публикува цял при всеки push в `main` (`.github/workflows/deploy.yml` и Vercel).
 
-Двата проекта се публикуват заедно при всеки push в `main` (`.github/workflows/deploy.yml`): играта в корена на сайта, дизайн тулът в `/design/`.
-
-Проверки: `./check.sh` (и двата проекта). За агентите: [`AGENTS.md`](AGENTS.md) и `docs/agents/`.
+Проверки: `./check.sh`. За агентите: [`AGENTS.md`](AGENTS.md) и `docs/agents/`.

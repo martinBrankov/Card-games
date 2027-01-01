@@ -29,8 +29,7 @@ export class Layers {
                         .filter((f) => pageOf(f.entry) === page.id)
                         .map((f) => {
                             const changes = Object.keys(this.store.partChanges(f.entry.id)).length;
-                            const open = this.store.comments(f.entry.id).filter((c) => c.status === 'open').length;
-                            return h('button', { class: 'layer', onclick: () => this.goTo(f.entry.id) }, f.entry.name, changes ? h('span', { class: 'tag changed' }, `${changes} пром.`) : null, open ? h('span', { class: 'tag comment' }, `💬 ${open}`) : null);
+                            return h('button', { class: 'layer', onclick: () => this.goTo(f.entry.id) }, f.entry.name, changes ? h('span', { class: 'tag changed' }, `${changes} пром.`) : null);
                         }),
                 ]),
             );

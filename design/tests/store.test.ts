@@ -50,22 +50,23 @@ async function loaded(): Promise<DesignStore> {
     await store.load();
     return store;
 }
-const comment = (text: string) => ({ frame: 'games/chess', target: null, targetLabel: '', x: 1.234, y: 5, text, author: 'Мартин' }) as never;
+/** An edit to one button of a game, and what the document keeps of such edits. */
+const write = (store: DesignStore, text: string, game = 'games/chess') => store.changeConfig(game, 'Button[0]', 'Button', { text });
+const edit = (text: string) => ({ 'Button[0]': { label: 'Button', updatedAt: '', config: { text } } });
+const texts = (doc: DesignDoc) => Object.fromEntries(Object.entries(doc.changes).map(([frame, parts]) => [frame, parts['Button[0]'].config!.text]));
 
 test('any file is read as a document, missing pieces are filled', () => {
-    for (const wrong of [null, 5, 'x', [], {}, { frames: 3, comments: 'no', scenes: null, changes: undefined }]) assert.deepEqual({ ...normalizeDoc(wrong), updatedAt: '' }, { ...emptyDoc(), updatedAt: '' });
-    assert.deepEqual(normalizeDoc({ comments: [{ id: 'a' }] }).comments[0].replies, []);
+    for (const wrong of [null, 5, 'x', [], {}, { frames: 3, comments: [{ id: 'old' }], scenes: null, changes: undefined }]) assert.deepEqual({ ...normalizeDoc(wrong), updatedAt: '' }, { ...emptyDoc(), updatedAt: '' });
 });
 
-test('the document of the repo is valid: every comment and change is on a frame that exists', () => {
+test('the document of the repo is valid: every change is on a frame that exists', () => {
     const doc = normalizeDoc(JSON.parse(readFileSync(`${REPO}/${DOC}`, 'utf8')));
-    const open = doc.comments.filter((c) => c.status === 'open').map((c) => c.frame);
-    const lost = [...open, ...Object.keys(doc.changes)].filter((frame) => !entry(baseFrameId(frame)));
+    const lost = Object.keys(doc.changes).filter((frame) => !entry(baseFrameId(frame)));
     assert.deepEqual(lost, []);
     for (const scene of doc.scenes) assert.doesNotThrow(() => readFileSync(`${REPO}/design/data/${scene.image}`), scene.id);
 });
 
-test('undo and redo go through moves, settings and comments, and a new change forgets the redo', async () => {
+test('undo and redo go through moves and settings, and a new change forgets the redo', async () => {
     const store = await loaded();
     store.setFrame('games/chess', { x: 10.6, y: 20 });
     store.changeConfig('games/chess', 'Button[0]', 'Нова игра', { texts: { label: 'А' }, width: 100 });
@@ -87,31 +88,17 @@ test('undo and redo go through moves, settings and comments, and a new change fo
     assert.deepEqual(store.current.changes, {}, 'no empty frames are kept');
 });
 
-test('comments: rounded, answered, closed, deleted; one that is gone is ignored', async () => {
-    const store = await loaded();
-    const c = store.addComment(comment('По-голямо'));
-    assert.equal(c.x, 1.2);
-    store.reply(c.id, { author: 'агент', text: 'Готово' } as never);
-    store.updateComment(c.id, { status: 'done' });
-    assert.equal(store.comments('games/chess')[0].replies.length, 1);
-    assert.equal(store.comments('games/belot').length, 0);
-    store.deleteComment(c.id);
-    store.reply(c.id, { author: 'x', text: 'y' } as never);
-    store.updateComment(c.id, { status: 'open' });
-    assert.equal(store.comment(c.id), null);
-});
-
 test('an unsaved draft survives closing the page, on top of what changed in the repo meanwhile', async () => {
     const first = await loaded();
-    first.addComment(comment('чернова'));
+    write(first, 'чернова');
     const other = emptyDoc();
-    other.comments.push({ id: 'agent', status: 'open', frame: 'games/belot', text: 'от друг', replies: [] } as never);
+    other.changes['games/belot'] = edit('от друг');
     site = other;
     const store = await loaded();
-    assert.deepEqual(store.current.comments.map((c) => c.text).sort(), ['от друг', 'чернова']);
+    assert.deepEqual(texts(store.current), { 'games/belot': 'от друг', 'games/chess': 'чернова' });
     assert.ok(store.isDirty);
     store.discard();
-    assert.deepEqual(store.current.comments.map((c) => c.text), ['от друг']);
+    assert.deepEqual(texts(store.current), { 'games/belot': 'от друг' });
     assert.ok(!(await loaded()).isDirty);
     localStorage.setItem('design.draft.2', '{broken');
     assert.ok(!(await loaded()).isDirty);
@@ -120,29 +107,29 @@ test('an unsaved draft survives closing the page, on top of what changed in the 
 test('saving over a commit made meanwhile keeps both', async () => {
     setToken(' token ');
     const start = emptyDoc();
-    start.comments.push({ id: 'a', status: 'open', frame: 'games/chess', text: 'А', replies: [] } as never);
+    start.changes['games/belot'] = edit('А');
     put(start, 'v1');
     const store = await loaded();
     assert.equal(store.source, 'github');
-    store.addComment(comment('ново от мен'));
+    write(store, 'ново от мен');
     race = () => {
         const theirs = structuredClone(start);
-        theirs.comments[0].status = 'done';
-        theirs.comments[0].replies.push({ author: 'агент', text: 'Готово', at: '' } as never);
+        delete theirs.changes['games/belot'];
+        theirs.changes['games/tabla'] = edit('от друг');
         put(theirs, 'v2');
     };
     await store.save(store.summary());
-    assert.deepEqual(saved().comments.map((c) => [c.text, c.status, c.replies.length]), [['А', 'done', 1], ['ново от мен', 'open', 0]]);
+    assert.deepEqual(texts(saved()), { 'games/chess': 'ново от мен', 'games/tabla': 'от друг' });
     assert.equal(writes.length, 1);
     assert.equal(writes[0].auth, 'Bearer token');
-    assert.match(writes[0].message, /1 comment/);
+    assert.match(writes[0].message, /1 part change/);
     assert.ok(!store.isDirty);
     assert.equal(localStorage.getItem('design.draft.2'), null);
 });
 
 test('a failed save says why and keeps the edits', async () => {
     const store = await loaded();
-    store.addComment(comment('важно'));
+    write(store, 'важно');
     await assert.rejects(store.save('x'), /токен/i);
     setToken('t');
     for (const [code, words] of [[401, /401/], [403, /достъп/], [500, /500/]] as const) {
@@ -151,22 +138,21 @@ test('a failed save says why and keeps the edits', async () => {
         assert.ok(store.isDirty);
     }
     status = null;
-    assert.deepEqual((await loaded()).current.comments.map((c) => c.text), ['важно']);
+    assert.deepEqual(texts((await loaded()).current), { 'games/chess': 'важно' });
 });
 
-test('a paused moment is saved as a picture file, and goes with its comments and changes', async () => {
+test('a paused moment is saved as a picture file, and goes with its changes', async () => {
     setToken('t');
     const store = await loaded();
     const scene = store.addScene('games/chess', 'Шах', { value: 'play', tags: [] }, `data:image/webp;base64,${base64('picture')}`);
     const frame = sceneFrameId(scene);
     assert.equal(scene.name, 'Шах · сцена 1');
-    store.addComment({ ...(comment('тук') as object), frame } as never);
     store.changeConfig(frame, 'Button[0]', 'x', { width: 1 });
     await store.save('scene');
     assert.equal(repo[`design/data/scenes/${scene.id}.webp`].text, 'picture');
     assert.deepEqual([saved().scenes[0].image, saved().scenes[0].imageData], [`scenes/${scene.id}.webp`, undefined]);
     store.deleteScene(scene.id);
-    assert.deepEqual([store.current.scenes, store.current.comments, store.current.changes], [[], [], {}]);
+    assert.deepEqual([store.current.scenes, store.current.changes], [[], {}]);
 });
 
 test('merge: mine where I changed it, theirs elsewhere, a deletion on one side stays a deletion', () => {

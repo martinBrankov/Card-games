@@ -1,24 +1,29 @@
 #!/usr/bin/env bash
-# GPT's original pictures (ai-team/data/assets/gpt/<game>/<name>.png, ~2 MB each) are only needed once:
+# GPT's original pictures (docs/gpt-assets/delivered/<game>/<name>.png, ~2 MB each) are only needed once:
 # app/scripts/*/import.py turns them into the small webp files the game and the lobby use. Kept in main they
 # made every checkout (CI, cloud sessions) download ~2 GB. After an import they live in the branch
 # `gpt-originals` instead (same paths, README.md files included); main keeps only the README.md lists.
 #
-#   ai-team/scripts/archive-gpt-originals.sh                     archive every original main still holds,
+#   app/scripts/archive-gpt-originals.sh                     archive every original main still holds,
 #                                                                then remove them from main (staged – commit it)
-#   ai-team/scripts/archive-gpt-originals.sh --restore <folder>  put ai-team/data/assets/gpt/<folder> back into
+#   app/scripts/archive-gpt-originals.sh --restore <folder>  put docs/gpt-assets/delivered/<folder> back into
 #                                                                the working tree (untracked) for a re-import
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
 BRANCH=gpt-originals
-DIR=ai-team/data/assets/gpt
+REFSPEC="+refs/heads/$BRANCH:refs/remotes/origin/$BRANCH"   # spelled out: a single-branch clone has no rule for it
+DIR=docs/gpt-assets/delivered
+OLD_DIR=ai-team/data/assets/gpt   # where they were until 2.1.2027: the branch keeps those paths
 IMAGES='\.(png|webp|jpe?g)$'
 
 if [ "${1:-}" = --restore ]; then
     folder="${2:?usage: --restore <folder under $DIR, e.g. runner or lobby>}"
-    git fetch --quiet origin "$BRANCH"
-    git archive "origin/$BRANCH" "$DIR/$folder" | tar -x
+    git fetch --quiet origin "$REFSPEC"
+    from="$DIR"
+    git cat-file -e "origin/$BRANCH:$DIR/$folder" 2>/dev/null || from="$OLD_DIR"
+    mkdir -p "$DIR/$folder"
+    git archive "origin/$BRANCH:$from/$folder" | tar -x -C "$DIR/$folder"
     echo "✓ $DIR/$folder restored from $BRANCH (untracked) – run the importer, then delete the folder's pictures again"
     exit 0
 fi
@@ -31,7 +36,7 @@ fi
 
 git fetch --quiet origin main
 parent=""
-if git fetch --quiet origin "$BRANCH" 2>/dev/null; then parent=$(git rev-parse "origin/$BRANCH"); fi
+if git fetch --quiet origin "$REFSPEC" 2>/dev/null; then parent=$(git rev-parse "origin/$BRANCH"); fi
 
 # Build the archive commit in a separate index: the branch so far + everything under $DIR in HEAD.
 # Its parents are the branch so far and origin/main: with main as a parent git knows that GitHub already has every

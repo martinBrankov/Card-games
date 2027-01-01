@@ -46,7 +46,6 @@ else
 fi
 node --test tools/meshy/test.mjs
 node mcp/check.mjs
-node ai-team/check.mjs
 node server/associations/test.mjs
 node server/flight/test.mjs
 # The clients as the operators and the mobile apps get them: one game per build. They need Vite (`npm ci` in app/), CI has it.
@@ -57,4 +56,4 @@ fi
 "$PY" server/platform/test.py ${WEB:+--web} ${POSTGRES:+--casino}
 [ -n "${WEB:-}" ] || echo "– left out: the clients of single games (no app/node_modules/vite)"
 [ -n "${POSTGRES:-}" ] || echo "– left out: the platform's database and wallet (no PostgreSQL or no server/platform/node_modules)"
-echo "✓ app + design + lobby + backoffice + ai-team + servers: all checks passed – look at app/tools/check/.shots, design/.shots, lobby/.shots and ai-team/tests/.shots"
+echo "✓ app + design + lobby + backoffice + servers: all checks passed – look at app/tools/check/.shots, design/.shots and lobby/.shots"

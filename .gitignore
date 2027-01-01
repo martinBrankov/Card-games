@@ -15,8 +15,6 @@ lobby/.shots/
 lobby/.cache/
 __pycache__/
 
-# AI Team Manager test screenshots
-ai-team/tests/.shots/
 
 # generated game registry (app/scripts/games.mjs)
 *.generated.ts

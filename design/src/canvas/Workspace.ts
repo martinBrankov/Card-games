@@ -1,32 +1,24 @@
-import { Container, Graphics, Rectangle, Text } from 'pixi.js';
+import { Container, Graphics, Rectangle } from 'pixi.js';
 import * as clock from './clock';
 import { toolTimeout } from './clock';
 import { BehaviorSubject, Subject, type Observable } from 'rxjs';
 import type { Stage } from '@app/core/Stage';
 import type { Injector } from '@app/core/di/Injector';
 import type { DesignStore } from '../model/DesignStore';
-import { sceneFrameId, type DesignComment, type DesignDoc, type DesignScene } from '../model/types';
+import { sceneFrameId, type DesignDoc, type DesignScene } from '../model/types';
 import { PAGES, entry as libraryEntry, pageOf, sceneEntry, type GoldKit, type LibraryEntry } from '../library';
 import { Frame, TITLE_HEIGHT } from './Frame';
 import { partChildren, partUnder, pathOf, type Part } from './parts';
 
 /**
  * select: tap selects, drag only pans (nothing moves by accident) · move: dragging the selected part or a
- * frame's title moves it · play: the parts react like in the app · comment: tap pins a comment.
+ * frame's title moves it · play: the parts react like in the app.
  */
-export type Mode = 'select' | 'move' | 'play' | 'comment';
+export type Mode = 'select' | 'move' | 'play';
 
 export interface Selection {
     frame: Frame;
     part: Part | null;
-}
-
-/** A tap in comment mode: where the new comment goes. */
-export interface CommentSpot {
-    frame: Frame;
-    part: Part | null;
-    x: number;
-    y: number;
 }
 
 const GRID_WIDTH = 1700;
@@ -36,7 +28,6 @@ const ROW_GAP = 110;
 const MIN_ZOOM = 0.05;
 const MAX_ZOOM = 6;
 const TAP_SLOP = 8;
-const PIN_RADIUS = 13;
 const SELECT_COLOR = 0x4f9dff;
 /** Camera per page: `design.view.<page>`. */
 const VIEW_KEY = 'design.view';
@@ -55,15 +46,14 @@ type Drag =
 
 /**
  * The canvas (like a Figma page): every library entry in its frame, grouped by level, on an
- * endless world you pan and zoom with fingers or mouse. Selection, moving parts and frames,
- * and comment pins live here; the panels talk to it through its observables and methods.
+ * endless world you pan and zoom with fingers or mouse. Selection and moving parts and frames
+ * live here; the panels talk to it through its observables and methods.
  */
 export class Workspace {
     readonly frames: Frame[] = [];
     private readonly world = new Container({ label: 'world' });
     private readonly overlay = new Container({ label: 'design-overlay' });
     private readonly selectionBox = new Graphics();
-    private readonly pins = new Container({ label: 'pins' });
     private readonly pointers = new Map<number, Pointer>();
     private drag: Drag | null = null;
     private moved = false;
@@ -72,17 +62,12 @@ export class Workspace {
     private readonly selection = new BehaviorSubject<Selection | null>(null);
     private readonly modeState = new BehaviorSubject<Mode>('select');
     private readonly pageState = new BehaviorSubject<string>(PAGES[0].id);
-    private readonly commentSpot = new Subject<CommentSpot>();
-    private readonly pinTap = new Subject<DesignComment>();
     private readonly partMoved = new Subject<{ frame: Frame; part: Part }>();
 
     readonly selection$: Observable<Selection | null> = this.selection.asObservable();
     readonly mode$: Observable<Mode> = this.modeState.asObservable();
     /** The page shown (one package, or one game). */
     readonly page$: Observable<string> = this.pageState.asObservable();
-    /** Comment mode: the user tapped a spot for a new comment. */
-    readonly commentSpot$: Observable<CommentSpot> = this.commentSpot.asObservable();
-    readonly pinTap$: Observable<DesignComment> = this.pinTap.asObservable();
     /** A part was dragged to a new place (already saved in the store). */
     readonly partMoved$: Observable<{ frame: Frame; part: Part }> = this.partMoved.asObservable();
     private readonly pausedState = new BehaviorSubject(false);
@@ -93,9 +78,6 @@ export class Workspace {
      * changed meanwhile go back to how they were on resume (the changes belong to the scene).
      */
     private session: { game: Frame; scene: DesignScene; originals: Map<Part, { x: number; y: number; settings: unknown }> } | null = null;
-    /** The comment highlighted on the canvas (opened in the panel). */
-    activeComment: string | null = null;
-    showDone = false;
 
     constructor(
         private readonly stage: Stage,
@@ -104,7 +86,7 @@ export class Workspace {
         entries: LibraryEntry[],
         private readonly gold: () => GoldKit | null,
     ) {
-        this.overlay.addChild(this.selectionBox, this.pins);
+        this.overlay.addChild(this.selectionBox);
         stage.root.addChild(this.world);
         stage.app.stage.addChild(this.overlay);
         for (const entry of entries) this.frames.push(new Frame(entry, injector, gold));
@@ -377,16 +359,6 @@ export class Workspace {
         return frame.entry.level === 'games' ? { width: 390, height: 796 } : { width: 400, height: 330 };
     }
 
-    /** Center a comment's pin on screen. */
-    focusComment(comment: DesignComment, bottomInset = 0): void {
-        const frame = this.frame(comment.frame);
-        if (!frame) return;
-        const zoom = Math.max(this.zoom, Math.min(1.2, (this.stage.width - 40) / frame.width));
-        const x = frame.view.x + comment.x;
-        const y = frame.view.y + comment.y;
-        this.setCamera(zoom, this.stage.width / 2 - x * zoom, (this.stage.height - bottomInset) / 2 - y * zoom);
-    }
-
     zoomBy(factor: number): void {
         this.zoomAt(this.stage.width / 2, this.stage.height / 2, this.zoom * factor);
     }
@@ -547,13 +519,8 @@ export class Workspace {
         else this.setCamera(this.zoom, this.world.x - e.deltaX, this.world.y - e.deltaY);
     }
 
-    /** Tap: a pin opens its comment; comment mode places one; edit mode selects (again = one level deeper). */
+    /** Tap: selects (again = one level deeper). */
     private tap(p: Pointer): void {
-        const pin = this.pinAt(p);
-        if (pin) {
-            this.pinTap.next(pin);
-            return;
-        }
         const frame = this.frameAt(p, true);
         if (!frame) {
             if (this.mode === 'select' || this.mode === 'move') this.select(null);
@@ -563,13 +530,7 @@ export class Workspace {
             this.select(frame, null);
             return;
         }
-        const part = this.pickPart(frame, p);
-        if (this.mode === 'comment') {
-            const local = frame.view.toLocal(p);
-            this.commentSpot.next({ frame, part, x: local.x, y: local.y });
-            return;
-        }
-        this.select(frame, part);
+        this.select(frame, this.pickPart(frame, p));
     }
 
     /**
@@ -617,17 +578,7 @@ export class Workspace {
 
     // ---------------------------------------------------------------- overlay
 
-    private pinSpots: { comment: DesignComment; x: number; y: number }[] = [];
-
-    private pinAt(p: Pointer): DesignComment | null {
-        for (let i = this.pinSpots.length - 1; i >= 0; i--) {
-            const s = this.pinSpots[i];
-            if (Math.hypot(p.x - s.x, p.y - (s.y - PIN_RADIUS)) <= PIN_RADIUS + 6) return s.comment;
-        }
-        return null;
-    }
-
-    /** Selection outline and comment pins, in screen space (same size at any zoom). */
+    /** Selection outline, in screen space (same size at any zoom). */
     private drawOverlay(): void {
         const g = this.selectionBox.clear();
         const sel = this.selected;
@@ -642,75 +593,8 @@ export class Workspace {
                 for (const [cx, cy] of [[b.x, b.y], [b.x + b.width, b.y], [b.x, b.y + b.height], [b.x + b.width, b.y + b.height]]) g.rect(cx - 3, cy - 3, 6, 6).fill(0xffffff).stroke({ color: SELECT_COLOR, width: 1 });
             }
         }
-        this.drawPins();
     }
 
-    /** Where a comment's pin is in its frame: on its part (it follows the part as the game moves it), else where it was put. */
-    private pinSpot(frame: Frame, c: DesignComment): { x: number; y: number } {
-        if (!c.anchor || !c.target || frame.isScene) return c;
-        const part = frame.part(c.target);
-        if (!part || part.destroyed || !part.visible) return c;
-        const b = part.getBounds();
-        const corner = frame.view.toLocal({ x: b.x, y: b.y });
-        return { x: corner.x + c.anchor.dx, y: corner.y + c.anchor.dy };
-    }
-
-    /** The anchor of a new comment on `part`: the spot relative to the part's top-left corner. */
-    anchorFor(frame: Frame, part: Part | null, x: number, y: number): { dx: number; dy: number } | undefined {
-        if (!part || frame.isScene) return undefined;
-        const b = part.getBounds();
-        const corner = frame.view.toLocal({ x: b.x, y: b.y });
-        return { dx: x - corner.x, dy: y - corner.y };
-    }
-
-    private drawPins(): void {
-        const shown = new Set(this.pageFrames.map((f) => f.entry.id));
-        const comments = this.store.current.comments.filter((c) => shown.has(c.frame) && (this.showDone || c.status === 'open' || c.id === this.activeComment));
-        while (this.pins.children.length < comments.length) this.pins.addChild(makePin());
-        this.pinSpots = [];
-        this.pins.children.forEach((pin, i) => {
-            const c = comments[i];
-            const frame = c && this.frame(c.frame);
-            pin.visible = !!frame;
-            if (!c || !frame) return;
-            const spot = this.pinSpot(frame, c);
-            const x = this.world.x + (frame.view.x + spot.x) * this.zoom;
-            const y = this.world.y + (frame.view.y + spot.y) * this.zoom;
-            pin.position.set(x, y);
-            const label = pin.children[1] as Text;
-            const number = String(this.store.current.comments.indexOf(c) + 1);
-            if (label.text !== number) label.text = number;
-            const look = c.id === this.activeComment ? 'active' : c.status;
-            if ((pin as Container & { look?: string }).look !== look) {
-                (pin as Container & { look?: string }).look = look;
-                drawPinShape(pin.children[0] as Graphics, look === 'active' ? 0x4f9dff : look === 'done' ? 0x4caf72 : 0xf0b429);
-            }
-            this.pinSpots.push({ comment: c, x, y });
-        });
-    }
-}
-
-function makePin(): Container {
-    const pin = new Container({ label: 'pin' });
-    const shape = new Graphics();
-    const label = new Text({ text: '', style: { fontFamily: 'system-ui, sans-serif', fontSize: 12, fontWeight: '700', fill: 0x111111 } });
-    label.anchor.set(0.5);
-    label.position.set(0, -PIN_RADIUS - 2);
-    pin.addChild(shape, label);
-    return pin;
-}
-
-/** A round pin with a point at the bottom (the spot the comment is about). */
-function drawPinShape(g: Graphics, color: number): void {
-    g.clear()
-        .moveTo(0, 0)
-        .lineTo(-6, -PIN_RADIUS + 2)
-        .lineTo(6, -PIN_RADIUS + 2)
-        .closePath()
-        .fill(color)
-        .circle(0, -PIN_RADIUS - 2, PIN_RADIUS)
-        .fill(color)
-        .stroke({ color: 0x111111, width: 1.5, alpha: 0.6 });
 }
 
 function clamp(v: number, min: number, max: number): number {

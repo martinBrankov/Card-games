@@ -55,12 +55,6 @@
       "permanent": false
     },
     {
-      "source": "/team/(.*)",
-      "missing": [{ "type": "host", "value": "docs\\.gamuko\\.com" }],
-      "destination": "https://docs.gamuko.com/team/$1",
-      "permanent": false
-    },
-    {
       "source": "/lobby/backoffice/(.*)",
       "missing": [{ "type": "host", "value": "(docs|admin)\\.gamuko\\.com" }],
       "destination": "https://admin.gamuko.com/lobby/backoffice/$1",
@@ -69,7 +63,6 @@
     { "source": "/design", "destination": "/design/", "permanent": true },
     { "source": "/lobby", "destination": "/lobby/", "permanent": true },
     { "source": "/lobby/backoffice", "destination": "/lobby/backoffice/", "permanent": true },
-    { "source": "/team", "destination": "/team/", "permanent": true },
     { "source": "/za-nas", "destination": "/za-nas/", "permanent": true },
     { "source": "/kontakti", "destination": "/kontakti/", "permanent": true },
     { "source": "/igri", "destination": "/igri/", "permanent": true },

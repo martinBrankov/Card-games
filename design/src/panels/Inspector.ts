@@ -21,7 +21,7 @@ export class Inspector {
     constructor(
         private readonly store: DesignStore,
         private readonly workspace: Workspace,
-        private readonly actions: { addComment(frame: Frame, part: Part | null): void; focus(frame: Frame): void },
+        private readonly actions: { focus(frame: Frame): void },
     ) {}
 
     render(selection: Selection | null): void {
@@ -45,7 +45,6 @@ export class Inspector {
                 'div',
                 { class: 'row-buttons' },
                 h('button', { onclick: () => this.actions.focus(frame) }, '⌖ Покажи'),
-                h('button', { onclick: () => this.actions.addComment(frame, part) }, '💬 Коментар'),
                 part && partParent(part, frame.root) ? h('button', { onclick: () => this.workspace.select(frame, partParent(part, frame.root)) }, '↑ Родител') : null,
                 change ? h('button', { class: 'danger', onclick: () => void this.reset(frame, path) }, '↺ Върни') : null,
             ),
@@ -55,12 +54,11 @@ export class Inspector {
     private frameBody(frame: Frame): HTMLElement {
         if (frame.isScene) return this.sceneBody(frame);
         const changes = Object.entries(this.store.partChanges(frame.entry.id));
-        const comments = this.store.comments(frame.entry.id).filter((c) => c.status === 'open').length;
         return h(
             'div',
             { class: 'pad' },
             frame.state === 'error' ? h('p', { class: 'error' }, `Грешка: ${frame.error}`) : null,
-            h('p', { class: 'muted small' }, `${Math.round(frame.width)} × ${Math.round(frame.height)} · ${walkParts(frame.root).length} части · ${comments} отворени коментара`),
+            h('p', { class: 'muted small' }, `${Math.round(frame.width)} × ${Math.round(frame.height)} · ${walkParts(frame.root).length} части`),
             changes.length ? h('h4', {}, 'Променени части') : h('p', { class: 'muted small' }, 'Няма промени. Избери част, за да я промениш.'),
             ...changes.map(([path, change]) =>
                 h('button', { class: 'list-item', onclick: () => this.workspace.select(frame, frame.part(path)) }, h('b', {}, change.label), h('div', { class: 'mono small muted' }, path), h('div', { class: 'small' }, describeChange(change))),
@@ -68,22 +66,19 @@ export class Inspector {
         );
     }
 
-    /** A scene: which moment, what was changed and said about it, delete. */
+    /** A scene: which moment, what was changed in it, delete. */
     private sceneBody(frame: Frame): HTMLElement {
         const sceneId = frame.entry.id.split('@')[1];
         const scene = this.store.scene(sceneId);
         const changes = Object.entries(this.store.partChanges(frame.entry.id));
-        const comments = this.store.comments(frame.entry.id);
         return h(
             'div',
             { class: 'pad' },
-            h('p', { class: 'small' }, 'Сцена: моментът от играта, когато беше на пауза. Промените и коментарите тук са само за този момент и агентът ги прави по-късно.'),
+            h('p', { class: 'small' }, 'Сцена: моментът от играта, когато беше на пауза. Промените тук са само за този момент и агентът ги прави по-късно.'),
             scene?.state ? h('p', { class: 'mono small muted' }, `състояние: ${JSON.stringify(scene.state.value)}${scene.state.tags.length ? ` · ${scene.state.tags.join(', ')}` : ''}`) : null,
             h('h4', {}, `Промени (${changes.length})`),
             ...changes.map(([path, change]) => h('div', { class: 'list-item' }, h('b', {}, change.label), h('div', { class: 'mono small muted' }, path), h('div', { class: 'small' }, describeChange(change)))),
-            h('h4', {}, `Коментари (${comments.length})`),
-            ...comments.map((c) => h('div', { class: 'list-item small' }, c.text || '…')),
-            h('div', { class: 'row-buttons' }, h('button', { class: 'danger', onclick: () => confirm('Да изтрия ли сцената с промените и коментарите ѝ?') && this.store.deleteScene(sceneId) }, 'Изтрий сцената')),
+            h('div', { class: 'row-buttons' }, h('button', { class: 'danger', onclick: () => confirm('Да изтрия ли сцената с промените ѝ?') && this.store.deleteScene(sceneId) }, 'Изтрий сцената')),
         );
     }
 

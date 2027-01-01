@@ -106,7 +106,7 @@ function docsGuide(): Plugin {
 /**
  * The game registry from the game folders (every `src/game/<folder>/game.json` + `entry.ts`, see scripts/games.mjs):
  * regenerated at start and whenever a game.json is added or changed; `dist/games.json` lists the games
- * for tools outside the app (the AI Team panel).
+ * for tools outside the app.
  */
 function gameRegistry(): Plugin {
     return {

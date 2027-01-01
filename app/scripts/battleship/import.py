@@ -9,9 +9,9 @@ phone and saved as WebP (`@2x`) in `app/public/asset-packs/battleship/`.
   - ships: cut to the hull, `SHIP_CELL` px per cell (the board draws them N cells × 0.9 cell);
   - frame and fire button: cut to the visible part (the 9-slice edges are set in `BattleshipFactory`).
 
-The source is the delivery folder of GPT (`ai-team/data/assets/gpt/battleship/<name>.png`).
+The source is the delivery folder of GPT (`docs/gpt-assets/delivered/battleship/<name>.png`).
 
-    python3 -I app/scripts/battleship/import.py ai-team/data/assets/gpt/battleship
+    python3 -I app/scripts/battleship/import.py docs/gpt-assets/delivered/battleship
 """
 import sys
 from pathlib import Path
@@ -89,4 +89,4 @@ def main(source: Path) -> None:
 
 
 if __name__ == '__main__':
-    main(Path(sys.argv[1] if len(sys.argv) > 1 else ROOT.parent / 'ai-team' / 'data' / 'assets' / 'gpt' / 'battleship'))
+    main(Path(sys.argv[1] if len(sys.argv) > 1 else ROOT.parent / 'docs' / 'gpt-assets' / 'delivered' / 'battleship'))

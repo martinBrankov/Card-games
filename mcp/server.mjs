@@ -3,7 +3,7 @@
  * MCP server of the Card Games repo (stdio, JSON-RPC 2.0, no dependencies).
  *
  * Gives an agent what Martin does in the design tool and what the app really is:
- *   - comments, part changes and scenes from design/data/design.json (read, reply, close, clear)
+ *   - part changes and scenes from design/data/design.json (read, clear)
  *   - every frame of the design tool (elements, components, games, scenes) inspected live in a
  *     headless browser: parts tree with paths, positions, bounds and full config; pictures
  *   - asset packs: roles, files, which game uses which pack
@@ -26,7 +26,6 @@ const SITE = join(ROOT, 'design/.site');
 const PACKS = join(ROOT, 'app/public/asset-packs');
 const CATALOG = join(ROOT, 'app/src/core/game/catalog.ts');
 const PROTOCOL = '2025-06-18';
-const AGENT = 'агент';
 const LOAD_TIMEOUT = 120_000;
 
 // ---------------------------------------------------------------- design.json
@@ -35,7 +34,6 @@ function readDoc() {
     const doc = JSON.parse(readFileSync(DOC, 'utf8'));
     doc.frames ??= {};
     doc.changes ??= {};
-    doc.comments ??= [];
     doc.scenes ??= [];
     return doc;
 }
@@ -43,13 +41,6 @@ function readDoc() {
 function writeDoc(doc) {
     doc.updatedAt = new Date().toISOString();
     writeFileSync(DOC, `${JSON.stringify(doc, null, 2)}\n`);
-}
-
-function findComment(doc, id) {
-    const byNumber = /^#?\d+$/.test(String(id)) ? doc.comments[Number(String(id).replace('#', '')) - 1] : null;
-    const comment = byNumber ?? doc.comments.find((c) => c.id === id);
-    if (!comment) throw new Error(`No comment „${id}“ (use an id or the number #1, #2…)`);
-    return comment;
 }
 
 function frameName(doc, id) {
@@ -156,7 +147,7 @@ const BLENDER_TOOLS = {
 const TOOLS = process.argv.includes('--blender-only') ? BLENDER_TOOLS : {
     ...BLENDER_TOOLS,
     design_overview: {
-        description: 'What waits in the design tool: open comments, part changes per frame, scenes. Optionally `git pull` first to get what Martin saved.',
+        description: 'What waits in the design tool: part changes per frame, scenes. Optionally `git pull` first to get what Martin saved.',
         input: { pull: { type: 'boolean', description: 'git pull --ff-only before reading (default false)' } },
         run({ pull }) {
             let pulled = '';
@@ -166,51 +157,10 @@ const TOOLS = process.argv.includes('--blender-only') ? BLENDER_TOOLS : {
             return text({
                 pulled: pulled || undefined,
                 updatedAt: doc.updatedAt,
-                openComments: doc.comments.filter((c) => c.status === 'open').length,
-                comments: doc.comments.length,
                 changesPerFrame: changes,
                 scenes: doc.scenes.map((s) => ({ id: s.id, frame: `${s.game}@${s.id}`, name: s.name, state: s.state })),
-                next: 'list_comments, list_changes, inspect_frame <frame>, screenshot <frame>; then carry the changes into app/src (docs/agents/recipes.md „Apply design changes“)',
+                next: 'list_changes, inspect_frame <frame>, screenshot <frame>; then carry the changes into app/src (docs/agents/recipes.md „Apply design changes“)',
             });
-        },
-    },
-    list_comments: {
-        description: 'Comments from the design tool with their number (#), frame, target part path, pin position and replies.',
-        input: { status: { type: 'string', enum: ['open', 'done', 'all'], description: 'default open' }, frame: { type: 'string', description: 'only this frame, e.g. games/belot' } },
-        run({ status = 'open', frame }) {
-            const doc = readDoc();
-            const list = doc.comments
-                .map((c, i) => ({ number: i + 1, ...c, frameName: frameName(doc, c.frame) }))
-                .filter((c) => (status === 'all' || c.status === status) && (!frame || c.frame === frame));
-            return text(list);
-        },
-    },
-    reply_comment: {
-        description: 'Answer a comment (Bulgarian, what was done) and optionally close it. Writes design/data/design.json – commit it.',
-        input: { id: { type: 'string', description: 'comment id or number (#2)' }, text: { type: 'string' }, close: { type: 'boolean', description: 'set status done (default true)' } },
-        required: ['id', 'text'],
-        run({ id, text: reply, close = true }) {
-            const doc = readDoc();
-            const c = findComment(doc, id);
-            const at = new Date().toISOString();
-            c.replies = [...(c.replies ?? []), { author: AGENT, text: reply, at }];
-            if (close) c.status = 'done';
-            c.updatedAt = at;
-            writeDoc(doc);
-            return text(`#${doc.comments.indexOf(c) + 1} ${close ? 'closed' : 'answered'}`);
-        },
-    },
-    set_comment_status: {
-        description: 'Open or close a comment without a reply.',
-        input: { id: { type: 'string' }, status: { type: 'string', enum: ['open', 'done'] } },
-        required: ['id', 'status'],
-        run({ id, status }) {
-            const doc = readDoc();
-            const c = findComment(doc, id);
-            c.status = status;
-            c.updatedAt = new Date().toISOString();
-            writeDoc(doc);
-            return text(`#${doc.comments.indexOf(c) + 1} → ${status}`);
         },
     },
     list_changes: {
@@ -237,7 +187,7 @@ const TOOLS = process.argv.includes('--blender-only') ? BLENDER_TOOLS : {
         },
     },
     get_scene: {
-        description: 'A scene (paused game moment): its state, changes, comments and picture.',
+        description: 'A scene (paused game moment): its state, changes and picture.',
         input: { id: { type: 'string', description: 'scene id (s…) or frame id games/<id>@<scene>' } },
         required: ['id'],
         run({ id }) {
@@ -246,7 +196,7 @@ const TOOLS = process.argv.includes('--blender-only') ? BLENDER_TOOLS : {
             const scene = doc.scenes.find((s) => s.id === sceneId);
             if (!scene) throw new Error(`No scene „${id}“`);
             const frame = `${scene.game}@${scene.id}`;
-            const info = { ...scene, frame, changes: doc.changes[frame] ?? {}, comments: doc.comments.filter((c) => c.frame === frame) };
+            const info = { ...scene, frame, changes: doc.changes[frame] ?? {} };
             const file = scene.image ? join(DATA, scene.image) : null;
             if (!file || !existsSync(file)) return text(info);
             return image(`data:image/webp;base64,${readFileSync(file).toString('base64')}`, JSON.stringify(info, null, 2));

@@ -17,9 +17,9 @@ their full-screen landscapes in `build-fullscreen/`).
     play area must fall on the game's).
 
 The 9-slice edges of buttons, plates, fields and panels are set in the factories (measured on these
-outputs). The source is the delivery folder of GPT (`ai-team/data/assets/gpt/<game>/<name>.png`).
+outputs). The source is the delivery folder of GPT (`docs/gpt-assets/delivered/<game>/<name>.png`).
 
-    python3 -I app/scripts/game-packs/import.py ai-team/data/assets/gpt [code prefix, e.g. runes/]
+    python3 -I app/scripts/game-packs/import.py docs/gpt-assets/delivered [code prefix, e.g. runes/]
 """
 import sys
 from pathlib import Path
@@ -462,4 +462,4 @@ def main(source: Path, only: str = '') -> None:
 
 
 if __name__ == '__main__':
-    main(Path(sys.argv[1] if len(sys.argv) > 1 else ROOT.parent / 'ai-team' / 'data' / 'assets' / 'gpt'), sys.argv[2] if len(sys.argv) > 2 else '')
+    main(Path(sys.argv[1] if len(sys.argv) > 1 else ROOT.parent / 'docs' / 'gpt-assets' / 'delivered'), sys.argv[2] if len(sys.argv) > 2 else '')

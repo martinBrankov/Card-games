@@ -4,10 +4,9 @@
 
 | инструмент | какво дава |
 |---|---|
-| `design_overview` | какво чака: отворени коментари, промени по рамки, сцени (`pull: true` първо прави `git pull`) |
-| `list_comments`, `reply_comment`, `set_comment_status` | коментарите (с номер #1, #2…), отговор от агента, затваряне |
+| `design_overview` | какво чака: промени по рамки, сцени (`pull: true` първо прави `git pull`) |
 | `list_changes`, `clear_changes` | промените по частите (настройки, позиции и къде ги слага кодът); махане на пренесените |
-| `get_scene` | сцена: състоянието на играта, промените, коментарите и снимката |
+| `get_scene` | сцена: състоянието на играта, промените и снимката |
 | `list_frames` | всички рамки: елементи, компоненти, игри, сцени, с файла на кода |
 | `inspect_frame` | живото дърво на частите на рамка: път, позиция, кутия в px, всички настройки (`config`) |
 | `screenshot` | снимка на рамка или на една част в нея |
@@ -17,4 +16,4 @@
 - Пуска се сам в Claude Code от [`.mcp.json`](../.mcp.json) (`node mcp/server.mjs`); няма зависимости.
 - Пише само в `design/data/design.json`; агентът прави commit.
 - „Живите“ инструменти отварят дизайн тула в браузър без екран (Playwright за Node + Chrome) – виждат точно кода в `app/src` с твоите промени.
-- Без MCP (или за проба): `node mcp/check.mjs <инструмент> '<json>'`, напр. `node mcp/check.mjs list_comments '{"status":"all"}'`. Само `node mcp/check.mjs` е проверката (влиза в `./check.sh`).
+- Без MCP (или за проба): `node mcp/check.mjs <инструмент> '<json>'`, напр. `node mcp/check.mjs list_changes '{"frame":"games/belot"}'`. Само `node mcp/check.mjs` е проверката (влиза в `./check.sh`).

@@ -1,7 +1,6 @@
 name: Build & deploy to GitHub Pages
 
-# One site: the app (app/) at the root, the design tool (design/) under /design/, the lobby (lobby/) under /lobby/,
-# the AI Team panel (ai-team/web) under /team/.
+# One site: the app (app/) at the root, the design tool (design/) under /design/, the lobby (lobby/) under /lobby/.
 
 on:
   push:
@@ -48,14 +47,6 @@ jobs:
 
       - name: Keep the code of the earlier deploys for the games that are open now
         run: node app/scripts/keep-old.mjs app/dist https://martinbrankov.github.io/Card-games/
-
-      - name: Test the AI Team model
-        run: node --test ai-team/tests/model.test.mjs
-
-      - name: Add the AI Team panel (static PWA, no build)
-        run: |
-          cp -r ai-team/web app/dist/team
-          sed -i "s/__VERSION__/${GITHUB_SHA::12}/" app/dist/team/sw.js
 
       - name: Upload Pages artifact
         if: github.ref == 'refs/heads/main'

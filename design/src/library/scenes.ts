@@ -8,7 +8,7 @@ const SCENE_DIR = 'design/data/';
 
 /**
  * A scene on the canvas: the picture of a paused game moment, next to its game. It has no
- * live parts; comments and changes made while paused are kept for it (frame id `<game>@<scene>`).
+ * live parts; changes made while paused are kept for it (frame id `<game>@<scene>`).
  */
 export function sceneEntry(scene: DesignScene, game: LibraryEntry): LibraryEntry {
     return {

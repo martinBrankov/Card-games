@@ -11,21 +11,18 @@ import { loadGold } from './library/gold';
 import { install as installClock } from './canvas/clock';
 import { installAutomation } from './automation';
 import { Workspace, type Mode } from './canvas/Workspace';
-import type { Frame } from './canvas/Frame';
-import { pathOf, type Part } from './canvas/parts';
 import { Inspector } from './panels/Inspector';
 import { Layers } from './panels/Layers';
-import { Comments, author } from './panels/Comments';
 import { openSettings } from './panels/Settings';
 import { h, toast } from './panels/dom';
 
 /**
  * The design tool: the app's elements, components and games on one canvas (like Figma).
- * Move and edit them, pin comments; „Запази“ commits design/data/design.json to the repo,
+ * Move and edit them; „Запази“ commits design/data/design.json to the repo,
  * and an agent carries the changes into app/src.
  */
 
-type Tab = 'props' | 'layers' | 'comments';
+type Tab = 'props' | 'layers';
 
 const SHEET_KEY = 'design.sheet';
 const PAGE_KEY = 'design.page';
@@ -37,7 +34,6 @@ async function main(): Promise<void> {
         select: h('button', { title: 'Избор: докосни част (влаченето само мести платното)' }, '➤'),
         move: h('button', { title: 'Местене: влачи избраната част или рамка за името ѝ' }, '✥'),
         play: h('button', { title: 'Игра: частите реагират' }, '▶'),
-        comment: h('button', { title: 'Нов коментар: докосни място' }, '💬'),
     };
     const pageSelect = h('select', { class: 'jump', 'aria-label': 'Страница' });
     const saveButton = h('button', { class: 'save' }, 'Запази');
@@ -47,20 +43,19 @@ async function main(): Promise<void> {
     const tabs: Record<Tab, HTMLButtonElement> = {
         props: h('button', {}, 'Свойства'),
         layers: h('button', {}, 'Слоеве'),
-        comments: h('button', {}, 'Коментари'),
     };
     const sheetToggle = h('button', { class: 'sheet-toggle', title: 'Скрий / покажи панела' }, '▾');
     const sheetBody = h('div', { class: 'sheet-body' });
-    const sheet = h('div', { class: 'sheet' }, h('div', { class: 'sheet-tabs' }, tabs.props, tabs.layers, tabs.comments, sheetToggle), sheetBody);
+    const sheet = h('div', { class: 'sheet' }, h('div', { class: 'sheet-tabs' }, tabs.props, tabs.layers, sheetToggle), sheetBody);
     const zoomIn = h('button', {}, '+');
     const zoomOut = h('button', {}, '−');
     const fitAll = h('button', { title: 'Всичко' }, '⤢');
-    const pauseButton = h('button', { class: 'pause', title: 'Пауза: замразява играта; промяна или коментар тогава става отделна сцена' }, '⏸');
+    const pauseButton = h('button', { class: 'pause', title: 'Пауза: замразява играта; промяна тогава става отделна сцена' }, '⏸');
     const undoButton = h('button', { title: 'Отмени (ctrl+z)', disabled: true }, '↶');
     const redoButton = h('button', { title: 'Върни отмененото (ctrl+shift+z)', disabled: true }, '↷');
     const app = document.getElementById('app')!;
     app.append(
-        h('header', { class: 'bar' }, h('span', { class: 'logo' }, '◆'), pageSelect, h('div', { class: 'modes' }, modeButtons.select, modeButtons.move, modeButtons.play, modeButtons.comment), saveButton, settingsButton),
+        h('header', { class: 'bar' }, h('span', { class: 'logo' }, '◆'), pageSelect, h('div', { class: 'modes' }, modeButtons.select, modeButtons.move, modeButtons.play), saveButton, settingsButton),
         h('main', { class: 'workarea' }, stageHost, sheet),
     );
 
@@ -111,27 +106,18 @@ async function main(): Promise<void> {
         workspace.select(frame, null);
         workspace.focusFrame(frame, bottomInset());
     };
-    const inspector = new Inspector(store, workspace, { addComment: (frame, part) => newComment(frame, part), focus: (frame) => workspace.focusFrame(frame, bottomInset()) });
+    const inspector = new Inspector(store, workspace, { focus: (frame) => workspace.focusFrame(frame, bottomInset()) });
     const layers = new Layers(store, workspace, (id) => void goTo(id));
-    const comments = new Comments(store, workspace, (c) => {
-        const page = pageOfId(c.frame);
-        const focus = () => workspace.focusComment(c, bottomInset());
-        if (page && page !== workspace.page) void openPage(page).then(focus);
-        else focus();
-    });
-
     const showTab = (next: Tab) => {
         tab = next;
         for (const [key, button] of Object.entries(tabs)) button.classList.toggle('on', key === tab);
-        if (tab !== 'comments') comments.open(null);
-        sheetBody.replaceChildren(tab === 'props' ? inspector.el : tab === 'layers' ? layers.el : comments.el);
+        sheetBody.replaceChildren(tab === 'props' ? inspector.el : layers.el);
         renderPanels();
         setCollapsed(false);
     };
     const renderPanels = () => {
         if (tab === 'props') inspector.render(workspace.selected);
-        else if (tab === 'layers') layers.render(workspace.selected);
-        else comments.render();
+        else layers.render(workspace.selected);
     };
     const setCollapsed = (value: boolean) => {
         collapsed = value;
@@ -142,44 +128,18 @@ async function main(): Promise<void> {
     for (const [key, button] of Object.entries(tabs)) button.addEventListener('click', () => showTab(key as Tab));
     sheetToggle.addEventListener('click', () => setCollapsed(!collapsed));
 
-    /** A comment on a part (or the frame) at the middle of it. */
-    function newComment(frame: Frame, part: Part | null, at?: { x: number; y: number }): void {
-        let x = at?.x;
-        let y = at?.y;
-        if (x === undefined || y === undefined) {
-            const b = part ? part.getBounds() : null;
-            const local = b ? frame.view.toLocal({ x: b.x + b.width / 2, y: b.y + b.height / 2 }) : { x: frame.width / 2, y: 0 };
-            x = local.x;
-            y = local.y;
-        }
-        const key = workspace.editTarget(frame, null);
-        const comment = store.addComment({ frame: key, target: part ? pathOf(part, frame.root) : '', targetLabel: part ? String(part.label) : '', x, y, anchor: workspace.anchorFor(frame, part, x, y), text: '', author: author() });
-        showTab('comments');
-        comments.open(comment.id);
-        workspace.setMode('select');
-    }
-
     // ---------------------------------------------------------------- wiring
     for (const [mode, button] of Object.entries(modeButtons)) button.addEventListener('click', () => workspace.setMode(mode as Mode));
     workspace.mode$.subscribe((mode) => {
         for (const [key, button] of Object.entries(modeButtons)) button.classList.toggle('on', key === mode);
         stageHost.dataset.mode = mode;
-        if (mode === 'comment') toast('Докосни мястото на платното, за което е коментарът.');
         if (mode === 'move') toast(workspace.selected?.part ? 'Влачи избраната част. Рамка се мести за името ѝ.' : 'Първо избери част (или влачи рамка за името ѝ).');
     });
-    workspace.selection$.subscribe(() => {
-        if (tab === 'comments') return;
-        renderPanels();
-    });
-    workspace.commentSpot$.subscribe(({ frame, part, x, y }) => newComment(frame, part, { x, y }));
-    workspace.pinTap$.subscribe((c) => {
-        showTab('comments');
-        comments.open(c.id);
-    });
+    workspace.selection$.subscribe(() => renderPanels());
     workspace.partMoved$.subscribe(() => tab === 'props' && renderPanels());
     store.changes$.subscribe((change) => {
         if (change.kind === 'all') workspace.placeFrames();
-        if (tab !== 'comments' || change.kind === 'comments' || change.kind === 'all') renderPanels();
+        renderPanels();
     });
     store.dirty$.subscribe((dirty) => {
         saveButton.classList.toggle('dirty', dirty);
@@ -201,7 +161,7 @@ async function main(): Promise<void> {
         pauseButton.textContent = paused ? '⏵' : '⏸';
         pauseButton.classList.toggle('on', paused);
         stageHost.classList.toggle('paused', paused);
-        if (paused) toast('Пауза. Промяна или коментар по играта сега става отделна сцена.');
+        if (paused) toast('Пауза. Промяна по играта сега става отделна сцена.');
     });
     const undo = () => store.undo() || toast('Няма какво да се отмени.');
     const redo = () => store.redo() || toast('Няма какво да се върне.');

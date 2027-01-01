@@ -230,14 +230,14 @@ Reply to each code with the image only.
 
 **Внасяне (Claude):**
 
-1. `python3 -I lobby/scripts/import_art.py header ai-team/data/assets/gpt/lobby` – прави `header-<сцена>-panorama.webp` / `-front.webp` (2:1; задната картина и предметите се режат еднакво), `lobby-spark.webp` и `lobby-divider.webp`.
+1. `python3 -I lobby/scripts/import_art.py header docs/gpt-assets/delivered/lobby` – прави `header-<сцена>-panorama.webp` / `-front.webp` (2:1; задната картина и предметите се режат еднакво), `lobby-spark.webp` и `lobby-divider.webp`.
 2. `python3 lobby/scripts/small.py`.
 3. В `lobby.json` → `header` махни `fallback` на сцените, които вече имат свои картини. Ако трябва, нагласи `focus`.
 
 ### Текст за Codex
 
 ```text
-Нарисувай картините на шапката на лобито по lobby/banners/PROMPT.md → „Шапката на лобито – поръчка“: 14 картини – по една сцена за всяка секция на лобито (cards = Карти, casino = Казино, board = Настолни, puzzles = Пъзели, quest = Други) и обща сцена hall, всяка от 2 слоя (back и front), плюс искра и орнамент. Сцената на секцията трябва веднага да казва коя е секцията. Ползвай английския блок „Header style“ от същия раздел и описанията на сцените в него. Рисувай истински картини с ImageGen, не фигури с код. Всеки front е на същото платно и в същия кадър като своя back, с истински прозрачен фон, и съдържа само предметите, описани за него. Шестте сцени са една серия: еднаква светлина отгоре вляво, едно и също качество, златни детайли. Запиши ги като ai-team/data/assets/gpt/lobby/<файл> (header-hall-back.png, header-hall-front.png, …, spark.png, divider.png) и добави README.md със списък: код, размер в px, какво е. Не пипай други файлове и не прави commit.
+Нарисувай картините на шапката на лобито по lobby/banners/PROMPT.md → „Шапката на лобито – поръчка“: 14 картини – по една сцена за всяка секция на лобито (cards = Карти, casino = Казино, board = Настолни, puzzles = Пъзели, quest = Други) и обща сцена hall, всяка от 2 слоя (back и front), плюс искра и орнамент. Сцената на секцията трябва веднага да казва коя е секцията. Ползвай английския блок „Header style“ от същия раздел и описанията на сцените в него. Рисувай истински картини с ImageGen, не фигури с код. Всеки front е на същото платно и в същия кадър като своя back, с истински прозрачен фон, и съдържа само предметите, описани за него. Шестте сцени са една серия: еднаква светлина отгоре вляво, едно и също качество, златни детайли. Запиши ги като docs/gpt-assets/delivered/lobby/<файл> (header-hall-back.png, header-hall-front.png, …, spark.png, divider.png) и добави README.md със списък: код, размер в px, какво е. Не пипай други файлове и не прави commit.
 ```
 
 ### Header style (за GPT – постави веднъж, после кодовете един по един)

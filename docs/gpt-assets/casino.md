@@ -10,7 +10,7 @@
 
 ✅ **GPT:** маса, 4 портрета, бутони, табелки за статус („малък блинд“, „пас“).
 
-✅ **В играта (Codex, AT-24):** `ai-team/data/assets/AT-24/dealer.png`, `small-blind.png`, `big-blind.png` – кръгли знаци с латински „D“, „SB“, „BB“.
+✅ **В играта (Codex, AT-24):** `53a12f7d:ai-team/data/assets/AT-24/dealer.png`, `small-blind.png`, `big-blind.png` – кръгли знаци с латински „D“, „SB“, „BB“.
 
 ❌ **Липсва:**
 
@@ -126,7 +126,7 @@
 
 ## Седемте нови (8.12.2026) · пакет `gold`
 
-Нарисувани от GPT (ImageGen) и вкарани в игрите (`app/scripts/game-packs/import.py` → `gold/games/<игра>/`). Папките на доставката: `ai-team/data/assets/gpt/<папка>/` (Полет е в `plane-multiplayer/`).
+Нарисувани от GPT (ImageGen) и вкарани в игрите (`app/scripts/game-packs/import.py` → `gold/games/<игра>/`). Папките на доставката: `docs/gpt-assets/delivered/<папка>/` (Полет е в `plane-multiplayer/`).
 
 | игра | id | ✅ GPT (роли) |
 |---|---|---|

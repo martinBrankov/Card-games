@@ -85,7 +85,7 @@ export function readGames(app = APP) {
 /** What a page needs to know of a game: without what only the build scripts use. */
 const catalogData = ({ dir: _dir, order: _order, packFiles: _packFiles, ...info }) => info;
 
-/** The catalog as the site publishes it (`games.json`): what the AI Team panel and other tools read. */
+/** The catalog as the site publishes it (`games.json`): read by tools outside the app, e.g. the tests of the mobile app. */
 export function gamesJson(games = readGames()) {
     return JSON.stringify(games.map(catalogData), null, 2);
 }

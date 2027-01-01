@@ -12,7 +12,7 @@
 
 Заглавията („БИЛЯРД“…) са на табела като при Шашки и Маджонг: тъмен орех, месинг, златни букви, на кирилица точно както е написано, „3:2 широко“ с прозрачен фон.
 
-Всичко отива в `ai-team/data/assets/gpt/<игра>/<име>.png` (кодът без игра + `.png`: `billiards/ball-1` → `ai-team/data/assets/gpt/billiards/ball-1.png`).
+Всичко отива в `docs/gpt-assets/delivered/<игра>/<име>.png` (кодът без игра + `.png`: `billiards/ball-1` → `docs/gpt-assets/delivered/billiards/ball-1.png`).
 
 **Къде отиват в играта (Claude):** игрите стоят на екрана на пъзелите в скина „Злато“, затова картините им влизат в пакета `gold` като незадължителни роли – в `app/public/asset-packs/gold/games/<игра>/`, ролите `<игра><Име>` (`plinko/peg` → `plinkoPeg`, `plinko/slot-high` → `plinkoSlotHigh`), фонът – `background<Игра>`. Докато ги няма, полето рисува всичко само. Заглавията засега са табелите на „Злато“ с текста.
 
@@ -94,7 +94,7 @@
 | `mini-golf/background` | фон | 2:3 | цял | A sunny garden around a mini golf course for a phone screen: hedges, flowers, a small pond, stone paths; the middle calm (the course lies there) |
 | `mini-golf/title` | заглавие „МИНИ ГОЛФ“ | 3:2 широко | прозрачен | The title plate with the words „МИНИ ГОЛФ“ |
 
-## Прашка (`slingshot`) · пакет `gold` (`gold/games/slingshot/`) – ✅ готово (камъкът и стъклената плоча на 8.12.2026). `jar-gold` е дадена (в `ai-team/data/assets/gpt/slingshot/`), но не е вкарана: играта още няма златна амфора
+## Прашка (`slingshot`) · пакет `gold` (`gold/games/slingshot/`) – ✅ готово (камъкът и стъклената плоча на 8.12.2026). `jar-gold` е дадена (в `docs/gpt-assets/delivered/slingshot/`), но не е вкарана: играта още няма златна амфора
 
 Свят: тракийски хълмове по залез. С прашка събаряш кули от дърво, камък и стъкло и чупиш керамичните амфори по тях. Всичко е **отстрани**, без перспектива.
 
@@ -343,4 +343,4 @@
 
 ## Лобито
 
-Банерите и логата на седемте игри, сцената на шапката и фонът на секцията „Физика“: `lobby/banners/PROMPT.md` (номера 33–39, `header-physics`, `section-physics`). Към 8.12.2026 са вкарани и петте формата (`wide`, `tall`, `square`, `panorama`, `tower`) и логото за всяка от седемте игри, двата слоя на шапката и фонът на секцията. Оригиналните PNG файлове са описани в `ai-team/data/assets/gpt/lobby/README.md` (папката с доставките на GPT е само на компютъра на Мартин, не е в git).
+Банерите и логата на седемте игри, сцената на шапката и фонът на секцията „Физика“: `lobby/banners/PROMPT.md` (номера 33–39, `header-physics`, `section-physics`). Към 8.12.2026 са вкарани и петте формата (`wide`, `tall`, `square`, `panorama`, `tower`) и логото за всяка от седемте игри, двата слоя на шапката и фонът на секцията. Оригиналните PNG файлове са описани в `docs/gpt-assets/delivered/lobby/README.md` (папката с доставките на GPT е само на компютъра на Мартин, не е в git).

@@ -22,13 +22,6 @@ export function fill(el: HTMLElement, ...children: Child[]): void {
     el.replaceChildren(...children.filter((c): c is Node | string | number => c !== null && c !== undefined && c !== false).map((c) => (c instanceof Node ? c : String(c))));
 }
 
-/** Short Bulgarian date: „30.11 14:05“. */
-export function when(iso: string): string {
-    const d = new Date(iso);
-    const pad = (n: number) => String(n).padStart(2, '0');
-    return `${pad(d.getDate())}.${pad(d.getMonth() + 1)} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
-
 /** A small message at the top of the screen. */
 export function toast(text: string, kind: 'info' | 'error' = 'info'): void {
     const el = h('div', { class: `toast ${kind}` }, text);

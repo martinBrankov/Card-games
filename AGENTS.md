@@ -1,18 +1,20 @@
 # AGENTS.md – start here
 
-You are continuing work on **Card Games**: mobile games (Belot, Santase, 3-5-8, Blackjack, chess and tabla) built with PixiJS 8, TypeScript, RxJS 7 and XState 5, plus a docs site and a component showcase, and a Figma-like **design tool** for them. The owner is **Martin**.
+You are continuing work on **Card Games**: 142 mobile games (cards, board games, puzzles, casino, 3D, kids) built with PixiJS 8, TypeScript, RxJS 7 and XState 5, plus a docs site and a component showcase, and a Figma-like **design tool** for them. The owner is **Martin**.
 
-The repo holds **two projects in two top-level folders**:
+Every part is in its own top-level folder:
 
 | folder | project | live |
 |---|---|---|
 | `app/` | the game: `src/` (elements → components → game → core, docs site), `public/asset-packs`, `scripts/`, `tools/check/`, human docs `app/docs/*.md` | `…/Card-games/` |
-| `mcp/` | MCP server for agents (`.mcp.json`): design comments / changes / scenes, live inspection of every frame (parts, positions, config), screenshots, asset packs | – |
-| `design/` | the design tool: renders the real `app/src` classes on a canvas; Martin moves / edits / comments; saves `design/data/design.json`; **you carry those changes into `app/`** | `…/Card-games/design/` |
+| `backoffice/` | the one backoffice (site settings, operators, bots, servers), built into `/lobby/backoffice/` | `https://admin.gamuko.com/` |
+| `mobile/` | the Android / iPhone app (Capacitor): the same lobby and games | – |
+| `shared/` | code and data used by several parts: accounts, friends, flags, site rules | – |
+| `mcp/` | MCP server for agents (`.mcp.json`): design changes / scenes, live inspection of every frame (parts, positions, config), screenshots, asset packs | – |
+| `design/` | the design tool: renders the real `app/src` classes on a canvas; Martin moves / edits; saves `design/data/design.json`; **you carry those changes into `app/`** | `…/Card-games/design/` |
 | `lobby/` | the **lobby**: every game of the catalog as banners, by kind (Карти / Казино / Настолни / Други); kinds and banner shapes in `lobby/data/lobby.json`, pictures in `lobby/banners/`; DOM + CSS grid, no Pixi; reads the app's catalog (`@app/core/game/catalog`) | `…/Card-games/lobby/` |
 | `site/` | static pages with description and rules of every game, for people and search engines (`/igri/<game>/`, `sitemap.xml`); texts in `site/data/`, keywords in `site/README.md`; Node only, no scripts in the pages | `https://gamuko.com/igri/` |
-| `server/` | real game servers (Node, no npm deps): `server/associations/` = WebSocket server of „Съзвучия“ (the same `AssociationsServer` the page runs for the demo), `server/flight/` = the same for „Полет“ (`FlightServer`); each has `start.mjs`, `test.mjs`, README with hosting; `server/deploy/` = setup of the Hetzner server that runs both (Caddy, systemd, auto-deploy of green `main`) | `wss://api.gamuko.com/<game>`; the platform's games in instances, `/s92/games/<game>` … (Hetzner, see `server/deploy/README.md`) |
-| `ai-team/` | **AI Team Manager**: GPT/Codex + Claude working through GitHub issues / PRs / Actions; protocol `ai-team/AGENTS.md`, panel (static PWA) `ai-team/web/`, workflow `.github/workflows/ai-team.yml` | `…/Card-games/team/` |
+| `server/` | real game servers (Node, no npm deps): `server/associations/` = WebSocket server of „Съзвучия“ (the same `AssociationsServer` the page runs for the demo), `server/flight/` = the same for „Полет“ (`FlightServer`); each has `start.mjs`, `test.mjs`, README with hosting; `server/deploy/` = setup of the Hetzner server that runs everything (Caddy, systemd, auto-deploy of green `main`; the platform = a hub and instances of the games) | `wss://api.gamuko.com/<game>`; the platform's games in instances, `/s92/games/<game>` … (Hetzner, see `server/deploy/README.md`) |
 
 Paths below are relative to the repo root. Nothing from earlier sessions is in your context: this file and `docs/agents/` are the memory of the project for agents. Read them before you change anything.
 
@@ -28,7 +30,6 @@ Paths below are relative to the repo root. Nothing from earlier sessions is in y
 | `design/README.md` | the design tool: how it is used, the `design.json` format, structure (Bulgarian) |
 | `app/tools/check/README.md` | how to check your work without npm |
 
-**Working on an AI Team task** (an issue labelled `ai-task` or an `@claude` request): read `ai-team/AGENTS.md` for issue tracking and reporting. The [publication rule below](#publication) applies to every agent.
 
 ## Publication
 
@@ -47,7 +48,7 @@ Paths below are relative to the repo root. Nothing from earlier sessions is in y
 2. `git log --oneline -15` and `docs/agents/status.md` → what happened last.
 3. `app/tools/check/setup.sh` (≈ 5 s: clones the library sources). If npm works in the session, `cd app && npm install` instead/as well (the checks then use `app/node_modules`).
 4. `./check.sh` once, to know the baseline is green (≈ 2 min: the app checks, then the design tool's typecheck, build and smoke screenshot).
-5. Open design work: MCP `design_overview` with `pull: true` (or `node mcp/check.mjs design_overview`) – open comments and `changes` are requests from Martin (recipe „Apply design changes“).
+5. Open design work: MCP `design_overview` with `pull: true` (or `node mcp/check.mjs design_overview`) – the `changes` are requests from Martin (recipe „Apply design changes“).
 
 ## Talking to Martin
 
@@ -60,7 +61,7 @@ Paths below are relative to the repo root. Nothing from earlier sessions is in y
 
 ## Reply format
 
-Всеки агент (GPT/Codex, Claude и други) прилага този формат във **всеки отговор към Мартин** в чата и в GitHub, включително при въпрос, частичен резултат, блокирана задача или работа без комит. Пиши кратко на български. Запази задължителните маркери на AI Team в началото на коментара.
+Всеки агент (GPT/Codex, Claude и други) прилага този формат във **всеки отговор към Мартин** в чата и в GitHub, включително при въпрос, частичен резултат, блокирана задача или работа без комит. Пиши кратко на български.
 
 ```markdown
 **Заявка**
@@ -133,8 +134,8 @@ The script checks static and dynamic (`import('…')`) imports. A page that buil
 
 - It is a consumer of the app, like `core`: it imports `@app/…` (alias of `app/src`) and builds parts with the same `Injector` and services, games with `launchGame`. It never copies app code; the app never imports the tool.
 - Its library (`design/src/library/elements.ts`, `components.ts`, `games.ts`) mirrors the app's packages: one entry per element / component class and per game. **When you add an element, component or game to the app, add its entry there** (samples with the plain look and, where it has one, the gold skin).
-- **Use the MCP server** (`mcp/server.mjs`, tools listed in `mcp/README.md`) to read his comments / changes / scenes, to inspect parts live (`inspect_frame`: paths, positions, bounds, full config) and to see them (`screenshot`); answer and close comments with `reply_comment`, remove carried-over changes with `clear_changes`. If the MCP tools are not loaded in your session, the same calls work as `node mcp/check.mjs <tool> '<json>'`.
-- Martin's edits are data, not code: `design/data/design.json` (`changes` per frame and part path, `comments`). Carry them into the app, then remove them from `changes` and answer / close the comments – see `docs/agents/recipes.md`.
+- **Use the MCP server** (`mcp/server.mjs`, tools listed in `mcp/README.md`) to read his changes / scenes, to inspect parts live (`inspect_frame`: paths, positions, bounds, full config) and to see them (`screenshot`), and to remove carried-over changes with `clear_changes`. If the MCP tools are not loaded in your session, the same calls work as `node mcp/check.mjs <tool> '<json>'`.
+- Martin's edits are data, not code: `design/data/design.json` (`changes` per frame and part path). Carry them into the app, then remove them from `changes` – see `docs/agents/recipes.md`.
 
 ## The lobby (`lobby/`)
 

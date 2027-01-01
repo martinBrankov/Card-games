@@ -5,10 +5,10 @@ Imports the GPT pictures of the gold-skin board games and puzzles (Судоку,
 scaled to the size the game needs (about 3 × the size on a phone) and saved as WebP under
 `app/public/asset-packs/gold/games/<game>/<name>@2x.webp`. The dice of Табла are copied for Змии и стълби.
 
-The source is the delivery folder of GPT (`ai-team/data/assets/gpt/<game>/<name>.png`, codes of
+The source is the delivery folder of GPT (`docs/gpt-assets/delivered/<game>/<name>.png`, codes of
 `docs/gpt-assets/`). Board geometry measured on these pictures is kept in the game factories.
 
-    python3 -I app/scripts/gold-games/import.py ai-team/data/assets/gpt
+    python3 -I app/scripts/gold-games/import.py docs/gpt-assets/delivered
 """
 import shutil
 import sys
@@ -114,4 +114,4 @@ def main(source: Path) -> None:
 
 
 if __name__ == '__main__':
-    main(Path(sys.argv[1] if len(sys.argv) > 1 else ROOT.parent / 'ai-team' / 'data' / 'assets' / 'gpt'))
+    main(Path(sys.argv[1] if len(sys.argv) > 1 else ROOT.parent / 'docs' / 'gpt-assets' / 'delivered'))

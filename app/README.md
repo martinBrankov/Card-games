@@ -1,13 +1,13 @@
 # Card Games
 
-Мобилни игри с карти (Белот, Сантасе, Блекджек) на **PixiJS 8** + **TypeScript** + **Vite** + **RxJS** + **XState 5**. Комуникацията с бекенда минава през **WebSocket**; засега има mock сървър в паметта.
+142 игри за телефон и компютър (карти, настолни, пъзели, казино, 3D, за деца) на **PixiJS 8** + **TypeScript** + **Vite** + **RxJS** + **XState 5**. Комуникацията с бекенда минава през **WebSocket**: онлайн игрите се играят на сървъра в `../server/platform/`. Showcase-ът ползва mock сървър в паметта.
 
 **На живо:** https://martinbrankov.github.io/Card-games/ · дизайн тулът (отделен проект в `../design/`): https://martinbrankov.github.io/Card-games/design/
 
 | страница | какво има |
 |---|---|
 | [`index.html`](https://martinbrankov.github.io/Card-games/) | документацията: схеми, пакети → клас → код, игри, асети, ръководство |
-| [`play.html?game=belot`](https://martinbrankov.github.io/Card-games/play.html?game=belot) | една игра на цял екран (`belot`, `santase`, `blackjack`; `&pack=` сменя асетите) |
+| [`play.html?game=belot`](https://martinbrankov.github.io/Card-games/play.html?game=belot) | една игра на цял екран (всяко `id` от каталога: `belot`, `chess`, `sudoku`…; `&pack=` сменя асетите) |
 | [`showcase.html`](https://martinbrankov.github.io/Card-games/showcase.html) | лаборатория: всеки елемент, компонент и игра на живо |
 
 ## Накратко
@@ -33,6 +33,7 @@ core              ← сглобява приложението: DI, мрежа,
 | [Игри](docs/games.md) | фабрика + логика + игра, `GameHost`, правилата на игрите, нова игра |
 | [Асети и скинове](docs/assets-and-skins.md) | пакети, роли, тестета, лица на картите, скин „Злато“, скриптове за картинки |
 | [Приложението](docs/app.md) | страници, `App`, услуги, мрежа, showcase, обновяване, сайтът с документацията |
+| [Лоби](docs/lobby.md) | вход, профил, приятели, реклами, бекофис, банерите и подреждането им |
 | [Разработка](docs/development.md) | пускане, публикуване, проверки без npm, правила за кода, работа с Claude |
 
 Същите глави са и в сайта, в раздел **Ръководство**.
