@@ -1,5 +1,6 @@
 import { ActionBar, Backdrop, Banner, Hand, Modal, Portrait, TextPlate, TrickArea, deckCards, overlappingSlots, type PlayingCardAssets } from '../../components';
 import { GameFactory } from '../base/GameFactory';
+import { messagePlate } from '../base/messages';
 import { cardFaceRole } from '../base/GameHost';
 import { GOLD, GoldSkin, type GoldAvatar } from '../skins/GoldSkin';
 import { SpadesLogic } from './SpadesLogic';
@@ -14,21 +15,21 @@ export interface SpadesComponents {
     backdrop: Backdrop;
     menu: ActionBar;
     /** „Ръка 3 · Ние 120 · Те 85“ */
-    header: TextPlate;
+    /** What the players are told: the score and what to do now. */
+    message: TextPlate;
     portraits: Record<Seat, Portrait>;
     trick: TrickArea;
-    hint: TextPlate;
     hand: Hand;
     actions: ActionBar;
     banner: Banner;
 }
 
 const DECK = deckCards('full');
-const PORTRAITS: Record<Seat, { avatar: GoldAvatar; size: number; bubbleSide: 'top' | 'bottom' | 'left' | 'right' }> = {
+const PORTRAITS: Record<Seat, { avatar: GoldAvatar; size: number; bubbleSide: 'top' | 'topLeft' | 'topRight' | 'bottom' | 'right' }> = {
     south: { avatar: 'player', size: 44, bubbleSide: 'top' },
-    west: { avatar: 'left', size: 52, bubbleSide: 'right' },
+    west: { avatar: 'left', size: 52, bubbleSide: 'topRight' },
     north: { avatar: 'partner', size: 52, bubbleSide: 'bottom' },
-    east: { avatar: 'right', size: 52, bubbleSide: 'left' },
+    east: { avatar: 'right', size: 52, bubbleSide: 'topLeft' },
 };
 const BACKGROUND = GameFactory.backgroundRole('spades');
 
@@ -45,11 +46,10 @@ export class SpadesFactory extends GameFactory<SpadesConfig, SpadesComponents, S
     createComponents(): SpadesComponents {
         const gold = this.gold;
         const t = this.config.texts;
-        const plate = (width: number, height: number, fontScale: number, color: number) => this.create(TextPlate, { width, height, fontScale, color, texts: { text: '' }, assets: { background: null, icon: null } });
         return {
             backdrop: this.create(Backdrop, gold.cardBackdrop(this.optionalAsset(BACKGROUND), this.hasSkin(GOLD, GoldSkin.wideRoles))),
             menu: this.create(ActionBar, { maxWidth: 44, buttonHeight: 44, actions: [{ id: 'MENU', label: '', assets: gold.pictureButton('menuButton') }] }),
-            header: plate(300, 24, 0.62, gold.cream),
+            message: this.create(TextPlate, messagePlate(gold.glow)).asHint(false),
             portraits: {
                 south: this.portrait('south'),
                 west: this.portrait('west'),
@@ -57,7 +57,6 @@ export class SpadesFactory extends GameFactory<SpadesConfig, SpadesComponents, S
                 east: this.portrait('east'),
             },
             trick: this.create(TrickArea, { cardWidth: TRICK_CARD, slots: overlappingSlots(TRICK_CARD, ['south', 'west', 'north', 'east']), assets: this.cardAssets }),
-            hint: plate(330, 24, 0.62, gold.glow).asHint(),
             hand: this.create(Hand, { maxWidth: 392, cardWidth: 66, fan: 6, arc: 6, selectMode: 'none', reorder: false, playDistance: 0, assets: this.cardAssets }),
             actions: this.create(ActionBar, {
                 maxWidth: 330,

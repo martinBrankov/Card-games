@@ -2,6 +2,7 @@ import type { CardData, Modal, Settings } from '../../components';
 import { cardCode } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
+import { message } from '../base/messages';
 import { WIDE_FRAME, fitFrame, handWidth, isWide } from '../base/FrameLayout';
 import { DEFAULT_SPADES_CONFIG, type SpadesConfig } from './config';
 import { SpadesFactory, type SpadesComponents } from './SpadesFactory';
@@ -41,10 +42,9 @@ interface Spot {
 const TALL = {
     frame: { width: 400, height: 760 },
     menu: { x: 10, y: 8 },
-    header: 22,
+    message: 6,
     portraits: { north: { x: 200, y: 92 }, west: { x: 51, y: 296 }, east: { x: 349, y: 296 }, south: { x: 200, y: 470 } } as Record<Seat, Spot>,
     trick: { x: 200, y: 290 },
-    hint: 412,
     hand: 532,
     actions: 690,
 };
@@ -52,10 +52,9 @@ const TALL = {
 const WIDE = {
     frame: WIDE_FRAME,
     menu: { x: 18, y: 14 },
-    header: 24,
+    message: 8,
     portraits: { north: { x: 600, y: 96 }, west: { x: 380, y: 300 }, east: { x: 820, y: 300 }, south: { x: 326, y: 520 } } as Record<Seat, Spot>,
     trick: { x: 600, y: 300 },
-    hint: 432,
     hand: 454,
     actions: 600,
 };
@@ -128,7 +127,7 @@ export class SpadesGame extends Game<SpadesConfig, SpadesCommands, SpadesOutput>
 
     private sceneOrder() {
         const p = this.parts;
-        return [p.backdrop, p.menu, p.header, p.portraits.north, p.portraits.west, p.portraits.east, p.trick, p.hint, p.hand, p.portraits.south, p.actions, p.banner];
+        return [p.backdrop, p.menu, p.message, p.portraits.north, p.portraits.west, p.portraits.east, p.trick, p.hand, p.portraits.south, p.actions, p.banner];
     }
 
     // ---------------------------------------------------------------- player → logic
@@ -288,7 +287,6 @@ export class SpadesGame extends Game<SpadesConfig, SpadesCommands, SpadesOutput>
         const turn = (phase === 'playing' && ctx.trick.length < 4) || phase === 'bidding' ? ctx.turn : null;
 
         const header = t.header.replace('{hand}', String(ctx.handNumber)).replace('{us}', String(ctx.totals.us)).replace('{them}', String(ctx.totals.them));
-        this.once('header', header, () => p.header.commands.emit('setText', header));
         for (const seat of SEATS) {
             const bid = ctx.bids[seat];
             const label = bid === null ? this.config.names[seat] : t.seatPlaying.replace('{name}', this.config.names[seat]).replace('{tricks}', String(ctx.tricks[seat])).replace('{bid}', bid === 0 ? t.nil : String(bid));
@@ -316,7 +314,8 @@ export class SpadesGame extends Game<SpadesConfig, SpadesCommands, SpadesOutput>
         else if (phase === 'handOver') hint = t.hints.handOver;
         else if (phase === 'gameOver') hint = t.hints.gameOver;
         if (this.note && Date.now() < this.noteUntil) hint = this.note;
-        this.once('hint', hint, () => p.hint.commands.emit('setText', hint));
+        const told = message(header, hint);
+        this.once('message', told, () => p.message.commands.emit('setText', told));
 
         const actions: string[] = myBid ? ['MINUS', 'BID', 'PLUS'] : phase === 'handOver' ? ['NEXT_HAND'] : phase === 'gameOver' ? ['NEW_GAME'] : [];
         this.once('actions', actions.join(), () => p.actions.commands.emit('showOnly', actions));
@@ -373,7 +372,7 @@ export class SpadesGame extends Game<SpadesConfig, SpadesCommands, SpadesOutput>
         const { place, center, scale } = fitFrame(size, L.frame);
         const cx = L.frame.width / 2;
         place(p.menu, L.menu.x, L.menu.y);
-        center(p.header, cx, L.header);
+        center(p.message, cx, L.message);
         for (const seat of SEATS) {
             const { x, y } = L.portraits[seat];
             const offset = this.spectating && L === TALL ? (seat === 'south' ? 100 : seat === 'north' ? 18 : 0) : 0;
@@ -381,7 +380,6 @@ export class SpadesGame extends Game<SpadesConfig, SpadesCommands, SpadesOutput>
         }
         place(p.trick, L.trick.x, L.trick.y);
         place(p.banner, L.trick.x, L.trick.y);
-        center(p.hint, cx, L.hint);
         p.hand.commands.emit('setMaxWidth', handWidth(size, scale));
         center(p.hand, cx, L.hand);
         center(p.actions, cx, L.actions);

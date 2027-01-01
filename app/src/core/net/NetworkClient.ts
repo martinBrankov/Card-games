@@ -24,6 +24,11 @@ export interface NetworkOptions {
     reconnect?: ReconnectOptions;
     /** Default timeout for {@link NetworkClient.request} in ms. Default 10 000. */
     requestTimeout?: number;
+    /**
+     * Notice a dead connection that still looks open (a phone that slept or changed its network): when the server says
+     * nothing at all for this long after a message, connect again. Only with a server that answers every `id`. 0 = off.
+     */
+    silence?: number;
     /** Log traffic to the console. */
     debug?: boolean;
 }
@@ -82,7 +87,7 @@ export class NetworkClient {
     readonly mock: MockTransport | null;
 
     private _state: ConnectionState = 'idle';
-    private readonly opts: Required<Pick<NetworkOptions, 'autoReconnect' | 'requestTimeout' | 'debug'>> & {
+    private readonly opts: Required<Pick<NetworkOptions, 'autoReconnect' | 'requestTimeout' | 'silence' | 'debug'>> & {
         reconnect: Required<ReconnectOptions>;
     };
     private readonly queue: Message[] = [];
@@ -91,6 +96,10 @@ export class NetworkClient {
     private reconnectAttempts = 0;
     private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
     private wantOpen = false;
+    /** Runs from a message until the server says anything. */
+    private silenceTimer: ReturnType<typeof setTimeout> | null = null;
+    /** The server has answered an `id` before: then its silence means something. */
+    private answers = false;
     private nextId = 1;
     private destroyed = false;
 
@@ -98,6 +107,7 @@ export class NetworkClient {
         this.opts = {
             autoReconnect: options.autoReconnect ?? true,
             requestTimeout: options.requestTimeout ?? 10_000,
+            silence: options.silence ?? 0,
             debug: options.debug ?? false,
             reconnect: {
                 baseDelay: options.reconnect?.baseDelay ?? 500,
@@ -120,6 +130,10 @@ export class NetworkClient {
         this.subscriptions.add(t.on('close').subscribe((info) => this.onClose(info.wasClean, `${info.code} ${info.reason}`.trim())));
         this.subscriptions.add(t.on('message').subscribe((msg) => this.onMessage(msg)));
         this.subscriptions.add(t.on('error').subscribe((err) => this.fail(err)));
+        if (this.opts.silence && typeof document !== 'undefined') {
+            document.addEventListener('visibilitychange', this.onVisible);
+            this.subscriptions.add(() => document.removeEventListener('visibilitychange', this.onVisible));
+        }
     }
 
     // ------------------------------------------------------------------ state
@@ -188,6 +202,7 @@ export class NetworkClient {
     destroy(): void {
         if (this.destroyed) return;
         this.disconnect();
+        this.signOfLife();
         this.rejectAll('destroyed', 'Network client destroyed', true);
         this.queue.length = 0;
         this.destroyed = true;
@@ -201,7 +216,9 @@ export class NetworkClient {
     /** Fire-and-forget. Queued if the connection is not open yet. */
     send<T = unknown>(type: string, payload?: T): void {
         this.assertAlive();
-        this.dispatch(this.makeMessage(type, payload));
+        const msg = this.makeMessage(type, payload);
+        if (this.opts.silence) msg.id = `k${this.nextId++}`;
+        this.dispatch(msg);
     }
 
     /**
@@ -244,12 +261,32 @@ export class NetworkClient {
         return msg;
     }
 
+    /** The page is looked at again: is the connection still alive? */
+    private readonly onVisible = (): void => {
+        if (!document.hidden && this.answers && this._state === 'open') this.send('ping');
+    };
+
+    private expectSign(): void {
+        if (!this.opts.silence || !this.answers || this.silenceTimer) return;
+        this.silenceTimer = setTimeout(() => {
+            this.silenceTimer = null;
+            this.log('…', 'the server is silent');
+            this.transport.drop();
+        }, this.opts.silence);
+    }
+
+    private signOfLife(): void {
+        if (this.silenceTimer) clearTimeout(this.silenceTimer);
+        this.silenceTimer = null;
+    }
+
     private dispatch(msg: Message): void {
         if (this._state === 'open' && this.transport.isOpen) {
             try {
                 this.transport.send(msg);
                 this.log('→', msg);
                 this.events.emit('sent', msg);
+                this.expectSign();
                 return;
             } catch (err) {
                 this.fail(err instanceof Error ? err : new Error(String(err)));
@@ -276,6 +313,7 @@ export class NetworkClient {
     }
 
     private onClose(wasClean: boolean, reason: string): void {
+        this.signOfLife();
         this.log('×', `closed (${wasClean ? 'clean' : 'lost'}) ${reason}`);
         // Requests already on the wire can't be answered any more.
         // Requests still in the queue stay and go out after reconnecting.
@@ -296,6 +334,8 @@ export class NetworkClient {
 
     private onMessage(msg: Message): void {
         this.log('←', msg);
+        this.signOfLife();
+        if (msg.replyTo) this.answers = true;
         if (msg.replyTo) this.resolveReply(msg);
         this.events.emit('message', msg);
         if (!msg.replyTo) this.events.emit('push', msg);

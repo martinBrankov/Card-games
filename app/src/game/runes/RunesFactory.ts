@@ -1,5 +1,6 @@
 import { ActionBar, Backdrop, Banner, Modal, PictureHand, PicturePile, PlayerSeat, TextPlate, type PictureCardAssets } from '../../components';
 import { GameFactory } from '../base/GameFactory';
+import { messagePlate } from '../base/messages';
 import { pictureButton, picturePlate, type Slice } from '../skins/pictureLooks';
 import { RunesLogic } from './RunesLogic';
 import type { RunesConfig } from './config';
@@ -14,7 +15,8 @@ export interface RunesComponents {
     /** You (name, count, turn glow). */
     playerSeat: PlayerSeat;
     /** „Твой ход“, „Печат · само …“, „Ехо · …“. */
-    status: TextPlate;
+    /** What the players are told. */
+    message: TextPlate;
     drawPile: PicturePile;
     discard: PicturePile;
     hand: PictureHand;
@@ -77,7 +79,7 @@ export class RunesFactory extends GameFactory<RunesConfig, RunesComponents, Rune
             }),
             seats: [1, 2, 3].map((i) => this.createSeat(names[i], i)),
             playerSeat: this.createSeat(names[0], 0),
-            status: this.create(TextPlate, { width: 290, height: 42, texts: { text: '' }, fontScale: 0.42, color: RUNES_LOOK.text, assets: { background: this.plate(), icon: null } }).asHint(false),
+            message: this.create(TextPlate, messagePlate(RUNES_LOOK.accent)).asHint(false),
             drawPile: this.create(PicturePile, { faceUp: false, cardWidth: PILE_CARD, texts: { label: t.drawPile }, badgeImage: badge, assets: cards }),
             discard: this.create(PicturePile, { faceUp: true, cardWidth: PILE_CARD, texts: { label: t.discard }, showCount: false, badgeImage: badge, assets: cards }),
             hand: this.create(PictureHand, { maxWidth: 380, cardWidth: HAND_CARD, spread: 0.8, lift: 12, outline: RUNES_LOOK.accent, disabled: true, assets: cards }),

@@ -1,5 +1,6 @@
 import { ActionBar, Backdrop, Banner, CardPile, PlayerScore, TextPlate, TrickArea, deckCards } from '../../components';
 import { GameFactory } from '../base/GameFactory';
+import { messagePlate } from '../base/messages';
 import { cardFaceRole } from '../base/GameHost';
 import { GOLD, GoldSkin } from '../skins/GoldSkin';
 import { WarLogic } from './WarLogic';
@@ -20,7 +21,8 @@ export interface WarComponents {
     /** The two open cards, side by side: Георги left, the player right. */
     table: TrickArea;
     banner: Banner;
-    hint: TextPlate;
+    /** What the players are told. */
+    message: TextPlate;
     actions: ActionBar;
 }
 
@@ -59,7 +61,7 @@ export class WarFactory extends GameFactory<WarConfig, WarComponents, WarLogic> 
             youDeck: this.createDeck(),
             table: this.create(TrickArea, { cardWidth: 84, slots: TABLE_SLOTS, assets: { back: this.asset('cardBack'), faces: this.cardFaces(DECK) } }),
             banner: this.create(Banner, { width: 300, height: 76, ...gold?.banner() }),
-            hint: this.createPlate(320, 20, 0.7).asHint(),
+            message: this.create(TextPlate, messagePlate(gold?.glow ?? 0xffd36a)).asHint(false),
             actions: this.createActionBar(gold),
         };
     }
@@ -77,10 +79,6 @@ export class WarFactory extends GameFactory<WarConfig, WarComponents, WarLogic> 
 
     private createPlayer(name: string, image: string | null = null): PlayerScore {
         return this.create(PlayerScore, { width: 152, image, texts: { name } });
-    }
-
-    private createPlate(width: number, height: number, fontScale: number, text = ''): TextPlate {
-        return this.create(TextPlate, { width, height, fontScale, texts: { text }, assets: { background: null, icon: null } });
     }
 
     private createActionBar(gold: GoldSkin | null): ActionBar {

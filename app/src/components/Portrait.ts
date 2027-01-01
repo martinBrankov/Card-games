@@ -2,7 +2,8 @@ import { Container, Graphics } from 'pixi.js';
 import { PlayingCard, halo, Avatar, Label, Panel, ease, tween, type FontKind, type Settings, type SkinAsset } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
 
-export type BubbleSide = 'top' | 'bottom' | 'left' | 'right';
+/** `topRight` / `topLeft`: over the picture; a wide bubble leans that way (a player at the edge of the screen). */
+export type BubbleSide = 'top' | 'topLeft' | 'topRight' | 'bottom' | 'left' | 'right';
 
 export interface PortraitConfig {
     /** Diameter of the picture. */
@@ -204,6 +205,11 @@ export class Portrait extends Component<PortraitConfig, PortraitCommands, Portra
                 return { x: -r - width / 2 - 8, y: -r * 0.3 };
             case 'right':
                 return { x: r + width / 2 + 8, y: -r * 0.3 };
+            case 'topLeft':
+            case 'topRight': {
+                const lean = Math.max(0, width / 2 - r - 10);
+                return { x: this.config.bubbleSide === 'topRight' ? lean : -lean, y: -r - height / 2 - 6 };
+            }
             default:
                 return { x: 0, y: -r - height / 2 - 6 };
         }

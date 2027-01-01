@@ -43,9 +43,9 @@ interface Spot {
 const TALL = {
     frame: { width: 400, height: 760 },
     menu: { x: 10, y: 8 },
-    portraits: { north: { x: 200, y: 78 }, west: { x: 51, y: 296 }, east: { x: 349, y: 296 }, south: { x: 200, y: 470 } } as Record<Seat, Spot>,
+    message: 22,
+    portraits: { north: { x: 200, y: 92 }, west: { x: 51, y: 296 }, east: { x: 349, y: 296 }, south: { x: 200, y: 470 } } as Record<Seat, Spot>,
     trick: { x: 200, y: 290 },
-    hint: 412,
     hand: 532,
     actions: 690,
 };
@@ -53,9 +53,9 @@ const TALL = {
 const WIDE = {
     frame: WIDE_FRAME,
     menu: { x: 18, y: 14 },
-    portraits: { north: { x: 600, y: 82 }, west: { x: 380, y: 300 }, east: { x: 820, y: 300 }, south: { x: 326, y: 520 } } as Record<Seat, Spot>,
+    message: 24,
+    portraits: { north: { x: 600, y: 96 }, west: { x: 380, y: 300 }, east: { x: 820, y: 300 }, south: { x: 326, y: 520 } } as Record<Seat, Spot>,
     trick: { x: 600, y: 300 },
-    hint: 432,
     hand: 454,
     actions: 600,
 };
@@ -128,7 +128,7 @@ export class HeartsGame extends Game<HeartsConfig, HeartsCommands, HeartsOutput>
 
     private sceneOrder() {
         const p = this.parts;
-        return [p.backdrop, p.menu, p.portraits.north, p.portraits.west, p.portraits.east, p.trick, p.hint, p.hand, p.portraits.south, p.actions, p.banner];
+        return [p.backdrop, p.menu, p.message, p.portraits.north, p.portraits.west, p.portraits.east, p.trick, p.hand, p.portraits.south, p.actions, p.banner];
     }
 
     // ---------------------------------------------------------------- player → logic
@@ -329,7 +329,7 @@ export class HeartsGame extends Game<HeartsConfig, HeartsCommands, HeartsOutput>
         else if (phase === 'handOver') hint = t.hints.handOver;
         else if (phase === 'gameOver') hint = t.hints.gameOver;
         if (this.note && Date.now() < this.noteUntil) hint = this.note;
-        this.once('hint', hint, () => p.hint.commands.emit('setText', hint));
+        this.once('hint', hint, () => p.message.commands.emit('setText', hint));
 
         const actions: string[] = phase === 'passing' ? ['PASS'] : phase === 'handOver' ? ['NEXT_HAND'] : phase === 'gameOver' ? ['NEW_GAME'] : [];
         this.once('actions', actions.join(), () => p.actions.commands.emit('showOnly', actions));
@@ -390,7 +390,7 @@ export class HeartsGame extends Game<HeartsConfig, HeartsCommands, HeartsOutput>
         }
         place(p.trick, L.trick.x, L.trick.y);
         place(p.banner, L.trick.x, L.trick.y);
-        center(p.hint, cx, L.hint);
+        center(p.message, cx, L.message);
         p.hand.commands.emit('setMaxWidth', handWidth(size, scale));
         center(p.hand, cx, L.hand);
         center(p.actions, cx, L.actions);

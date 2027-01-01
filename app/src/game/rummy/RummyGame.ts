@@ -2,6 +2,7 @@ import type { CardData, Modal, Settings } from '../../components';
 import { cardCode } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
+import { message } from '../base/messages';
 import { WIDE_FRAME, fitFrame, handWidth, isWide } from '../base/FrameLayout';
 import { DEFAULT_RUMMY_CONFIG, type RummyConfig } from './config';
 import { RummyFactory, type RummyComponents } from './RummyFactory';
@@ -36,8 +37,8 @@ interface Spot {
 }
 
 /** Positions on the 400 × 760 phone frame (piles and portraits: their centre; the rest: centre top). */
-const TALL = { frame: { width: 400, height: 760 }, menu: { x: 10, y: 8 }, header: 22, georgi: { x: 200, y: 92 } as Spot, georgiHand: 150, stock: { x: 130, y: 300 } as Spot, discard: { x: 270, y: 300 } as Spot, hint: 404, you: { x: 200, y: 470 } as Spot, hand: 530, actions: 690 };
-const WIDE = { frame: WIDE_FRAME, menu: { x: 18, y: 14 }, header: 24, georgi: { x: 600, y: 96 } as Spot, georgiHand: 150, stock: { x: 520, y: 300 } as Spot, discard: { x: 680, y: 300 } as Spot, hint: 400, you: { x: 380, y: 520 } as Spot, hand: 450, actions: 600 };
+const TALL = { frame: { width: 400, height: 760 }, menu: { x: 10, y: 8 }, message: 6, georgi: { x: 200, y: 92 } as Spot, georgiHand: 150, stock: { x: 130, y: 300 } as Spot, discard: { x: 270, y: 300 } as Spot, you: { x: 200, y: 470 } as Spot, hand: 530, actions: 690 };
+const WIDE = { frame: WIDE_FRAME, menu: { x: 18, y: 14 }, message: 8, georgi: { x: 600, y: 96 } as Spot, georgiHand: 150, stock: { x: 520, y: 300 } as Spot, discard: { x: 680, y: 300 } as Spot, you: { x: 380, y: 520 } as Spot, hand: 450, actions: 600 };
 
 /**
  * „Руми“ (gin rummy) against Георги: draw a card (the stock or the discard pile's top), throw one; melds are sorted
@@ -104,7 +105,7 @@ export class RummyGame extends Game<RummyConfig, RummyCommands, RummyOutput> {
 
     private sceneOrder() {
         const p = this.parts;
-        return [p.backdrop, p.menu, p.header, p.georgiHand, p.georgi, p.stock, p.discard, p.hint, p.you, p.hand, p.actions, p.banner];
+        return [p.backdrop, p.menu, p.message, p.georgiHand, p.georgi, p.stock, p.discard, p.you, p.hand, p.actions, p.banner];
     }
 
     // ---------------------------------------------------------------- player → logic
@@ -204,7 +205,6 @@ export class RummyGame extends Game<RummyConfig, RummyCommands, RummyOutput> {
         if (this.chosen && !ctx.hands.you.some((c) => same(c, this.chosen!))) this.chosen = null;
 
         const header = t.header.replace('{hand}', String(ctx.handNumber)).replace('{you}', String(ctx.totals.you)).replace('{georgi}', String(ctx.totals.georgi));
-        this.once('header', header, () => p.header.commands.emit('setText', header));
         // the cards: yours sorted (melds first); Георги's backs until the hand is shown
         const handKey = ctx.hands.you.map(cardCode).sort().join();
         this.once('hand', `${ctx.handNumber}:${handKey}`, () => {
@@ -235,7 +235,8 @@ export class RummyGame extends Game<RummyConfig, RummyCommands, RummyOutput> {
         else if (phase === 'handOver') hint = t.hints.handOver;
         else if (phase === 'gameOver') hint = t.hints.gameOver;
         if (this.note && phase === 'playing') hint = this.note;
-        this.once('hint', hint, () => p.hint.commands.emit('setText', hint));
+        const told = message(header, hint);
+        this.once('message', told, () => p.message.commands.emit('setText', told));
 
         const actions = throwing ? ['DISCARD', 'KNOCK'] : phase === 'handOver' ? ['NEXT_HAND'] : phase === 'gameOver' ? ['NEW_GAME'] : [];
         this.once('actions', actions.join(), () => p.actions.commands.emit('showOnly', actions));
@@ -292,13 +293,12 @@ export class RummyGame extends Game<RummyConfig, RummyCommands, RummyOutput> {
         const { place, center, scale } = fitFrame(size, L.frame);
         const cx = L.frame.width / 2;
         place(p.menu, L.menu.x, L.menu.y);
-        center(p.header, cx, L.header);
+        center(p.message, cx, L.message);
         place(p.georgi, L.georgi.x, L.georgi.y);
         center(p.georgiHand, L.georgi.x, L.georgiHand);
         place(p.stock, L.stock.x, L.stock.y);
         place(p.discard, L.discard.x, L.discard.y);
         place(p.banner, cx, L.stock.y);
-        center(p.hint, cx, L.hint);
         place(p.you, L.you.x, L.you.y);
         if (!this.spectating) p.hand.commands.emit('setMaxWidth', handWidth(size, scale));
         center(p.hand, cx, L.hand);

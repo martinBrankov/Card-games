@@ -22,8 +22,7 @@ export interface BridgeConfig {
         /** `{board}`, `{dealer}`, `{zone}`. */
         header: string;
         zones: Record<Vulnerability, string>;
-        pickLevel: string;
-        yourTurn: string;
+        yourCall: string;
         waiting: string;
         passedOut: string;
         /** `{contract}`, `{who}` – who plays: „Разиграваш ти“. */
@@ -69,11 +68,10 @@ export const DEFAULT_BRIDGE_CONFIG: BridgeConfig = {
         dealer: 'Р',
         header: 'Раздаване {board} · Раздава {dealer} · {zone}',
         zones: { none: 'Без зона', ns: 'Зона: Север–Юг', ew: 'Зона: Изток–Запад', both: 'Зона: и двете' },
-        pickLevel: 'Избери ниво и цвят',
-        yourTurn: 'Твой ред',
+        yourCall: 'Твой ред – избери ниво и цвят',
         waiting: 'Наддава {who}…',
         passedOut: 'Всички пас · 0 точки',
-        contract: 'Договор {contract} · {who}',
+        contract: '{contract} · {who}',
         declarerYou: 'Разиграваш ти',
         declarerPartner: 'Разиграва {who}',
         declarerOpponent: 'Разиграва {who}',
@@ -81,7 +79,7 @@ export const DEFAULT_BRIDGE_CONFIG: BridgeConfig = {
         dummyPlayer: 'ти избираш от нея',
         dummyBot: 'избира {who}',
         dummyYours: 'Твоята ръка е открита · избира {who}',
-        tricks: 'Взятки · Ние {us}{ourTarget} · Те {them}{theirTarget}',
+        tricks: 'Ние {us}{ourTarget} · Те {them}{theirTarget}',
         lead: 'Ти водиш · избери карта от {from}',
         follow: 'Следвай {suit} · {from}',
         free: 'Нямаш {suit} · играй коя да е · {from}',

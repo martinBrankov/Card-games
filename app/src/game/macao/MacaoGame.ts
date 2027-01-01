@@ -3,6 +3,7 @@ import { cardCode } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
 import { showTaken } from '../base/emptySeats';
+import { message } from '../base/messages';
 import { WIDE_FRAME, fitFrame, handWidth, isWide } from '../base/FrameLayout';
 import { DEFAULT_MACAO_CONFIG, type MacaoConfig } from './config';
 import { MacaoFactory, type MacaoComponents } from './MacaoFactory';
@@ -33,22 +34,20 @@ interface Spot {
 const TALL = {
     frame: { width: 400, height: 760 },
     menu: { x: 10, y: 8 },
-    header: 22,
+    message: 6,
     portraits: { north: { x: 200, y: 92 }, west: { x: 51, y: 296 }, east: { x: 349, y: 296 }, south: { x: 200, y: 470 } } as Record<Seat, Spot>,
     stock: { x: 146, y: 286 } as Spot,
     pile: { x: 254, y: 286 } as Spot,
-    hint: 404,
     hand: 532,
     actions: 690,
 };
 const WIDE = {
     frame: WIDE_FRAME,
     menu: { x: 18, y: 14 },
-    header: 24,
+    message: 8,
     portraits: { north: { x: 600, y: 96 }, west: { x: 380, y: 300 }, east: { x: 820, y: 300 }, south: { x: 326, y: 520 } } as Record<Seat, Spot>,
     stock: { x: 540, y: 290 } as Spot,
     pile: { x: 660, y: 290 } as Spot,
-    hint: 404,
     hand: 454,
     actions: 600,
 };
@@ -116,7 +115,7 @@ export class MacaoGame extends Game<MacaoConfig, MacaoCommands, MacaoOutput> {
 
     private sceneOrder() {
         const p = this.parts;
-        return [p.backdrop, p.menu, p.header, p.portraits.north, p.portraits.west, p.portraits.east, p.stock, p.pile, p.hint, p.portraits.south, p.hand, p.actions, p.suits, p.ranks, p.banner];
+        return [p.backdrop, p.menu, p.message, p.portraits.north, p.portraits.west, p.portraits.east, p.stock, p.pile, p.portraits.south, p.hand, p.actions, p.suits, p.ranks, p.banner];
     }
 
     // ---------------------------------------------------------------- player → logic
@@ -218,7 +217,6 @@ export class MacaoGame extends Game<MacaoConfig, MacaoCommands, MacaoOutput> {
         const mine = snapshot.matches('playerTurn');
 
         const header = t.header.replace('{round}', String(round)).replace('{wins}', String(wins.south));
-        this.once('header', header, () => p.header.commands.emit('setText', header));
         this.once('empty', table.empty.join(), () => showTaken(table.empty, SEATS.map((seat) => p.portraits[seat])));
         for (const seat of SEATS) {
             const label = seat === 'south' && !this.spectating ? this.config.names.south : t.seatLabel.replace('{name}', this.config.names[seat]).replace('{cards}', String(table.hands[seat].length));
@@ -250,7 +248,8 @@ export class MacaoGame extends Game<MacaoConfig, MacaoCommands, MacaoOutput> {
         else if (mine) hint = t.hints.play;
         else if (phase === 'playing') hint = t.hints.botTurn.replace('{name}', this.config.names[table.turn]);
         else hint = t.hints.roundOver;
-        this.once('hint', hint, () => p.hint.commands.emit('setText', hint));
+        const told = message(header, hint);
+        this.once('message', told, () => p.message.commands.emit('setText', told));
 
         const actions = this.choosing ? [] : mine ? (table.drawn ? ['PASS'] : ['DRAW']) : phase === 'roundOver' ? ['NEXT_ROUND', 'NEW_GAME'] : [];
         this.once('actions', actions.join(), () => p.actions.commands.emit('showOnly', actions));
@@ -308,7 +307,7 @@ export class MacaoGame extends Game<MacaoConfig, MacaoCommands, MacaoOutput> {
         const { place, center, scale } = fitFrame(size, L.frame);
         const cx = L.frame.width / 2;
         place(p.menu, L.menu.x, L.menu.y);
-        center(p.header, cx, L.header);
+        center(p.message, cx, L.message);
         for (const seat of SEATS) {
             const { x, y } = L.portraits[seat];
             const offset = this.spectating && L === TALL ? (seat === 'south' ? 100 : seat === 'north' ? 18 : 0) : 0;
@@ -317,7 +316,6 @@ export class MacaoGame extends Game<MacaoConfig, MacaoCommands, MacaoOutput> {
         place(p.stock, L.stock.x, L.stock.y);
         place(p.pile, L.pile.x, L.pile.y);
         place(p.banner, cx, L.stock.y);
-        center(p.hint, cx, L.hint);
         p.hand.commands.emit('setMaxWidth', handWidth(size, scale));
         center(p.hand, cx, L.hand);
         center(p.actions, cx, L.actions);

@@ -52,7 +52,7 @@ export const DEFAULT_RUMMY_CONFIG: RummyConfig = {
         stock: 'Тесте',
         discard: 'Хвърлени',
         hints: {
-            draw: 'Изтегли: докосни тестето или горната хвърлена карта',
+            draw: 'Изтегли от тестето или хвърлената карта',
             discard: 'Избери карта за хвърляне · неподредени {points}',
             chosen: 'Без нея остават {points} неподредени',
             canKnock: 'Можеш да почукаш – остават {points}',

@@ -1,5 +1,6 @@
 import { ActionBar, Backdrop, Banner, Hand, Portrait, TextPlate, TrickArea, deckCards, overlappingSlots, type PlayingCardAssets } from '../../components';
 import { GameFactory } from '../base/GameFactory';
+import { messagePlate } from '../base/messages';
 import { cardFaceRole } from '../base/GameHost';
 import { GoldSkin, type GoldAvatar } from '../skins/GoldSkin';
 import { BridgeLogic } from './BridgeLogic';
@@ -14,19 +15,14 @@ export interface BridgeComponents {
     backdrop: Backdrop;
     menu: ActionBar;
     /** „Раздаване 1 · Раздава Север · Без зона“ */
-    header: TextPlate;
+    /** What the players are told: the deal or the contract with the tricks, and what to do now. */
+    message: TextPlate;
     portraits: Record<Seat, Portrait>;
     /** One column of the bidding history per seat (the seat's name is written vertically along it). */
     history: Record<Seat, TextPlate>;
     /** The partner's hand: hidden (card backs) until the opening lead, then the open dummy. */
     top: Hand;
-    /** What is going on: whose turn, the contract. */
-    info: TextPlate;
     trick: TrickArea;
-    /** Tricks won against the target. */
-    tricks: TextPlate;
-    /** What to do now. */
-    hint: TextPlate;
     /** The result of the board, with its breakdown. */
     result: TextPlate;
     hand: Hand;
@@ -39,11 +35,11 @@ export interface BridgeComponents {
 /** The 52 cards: their faces come from the pack when it has them. */
 const DECK = deckCards('full');
 
-const PORTRAITS: Record<Seat, { avatar: GoldAvatar; size: number; bubbleSide: 'top' | 'bottom' | 'left' | 'right' }> = {
+const PORTRAITS: Record<Seat, { avatar: GoldAvatar; size: number; bubbleSide: 'top' | 'topLeft' | 'topRight' | 'bottom' | 'right' }> = {
     south: { avatar: 'player', size: 40, bubbleSide: 'top' },
     north: { avatar: 'partner', size: 52, bubbleSide: 'right' },
-    west: { avatar: 'left', size: 52, bubbleSide: 'top' },
-    east: { avatar: 'right', size: 52, bubbleSide: 'top' },
+    west: { avatar: 'left', size: 52, bubbleSide: 'topRight' },
+    east: { avatar: 'right', size: 52, bubbleSide: 'topLeft' },
 };
 
 /** Shared full-screen scene, with the original table as a fallback. */
@@ -64,14 +60,11 @@ export class BridgeFactory extends GameFactory<BridgeConfig, BridgeComponents, B
         return {
             backdrop: this.create(Backdrop, this.gold.cardBackdrop(this.optionalAsset(BACKGROUND), true)),
             menu: this.create(ActionBar, { maxWidth: 44, buttonHeight: 44, actions: [{ id: 'MENU', label: '', assets: this.gold.pictureButton('menuButton') }] }),
-            header: this.plate(300, 24, 0.62),
+            message: this.create(TextPlate, messagePlate(this.gold.glow)).asHint(false),
             portraits: this.createPortraits(),
             history: Object.fromEntries(SEATS.map((seat) => [seat, this.createHistory(seat)])) as Record<Seat, TextPlate>,
             top: this.createHand(48, 380, 59),
-            info: this.plate(320, 24, 0.62, this.gold.cream),
             trick: this.create(TrickArea, { cardWidth: TRICK_CARD, slots: overlappingSlots(TRICK_CARD, ['south', 'east', 'north', 'west'], 0.62), assets: this.cardAssets }),
-            tricks: this.plate(284, 28, 0.55, this.gold.cream, this.gold.plate()),
-            hint: this.plate(330, 22, 0.62, this.gold.glow).asHint(),
             result: this.plate(270, 170, 0.085, this.gold.cream, this.gold.plate(), true),
             hand: this.createHand(48, 392),
             levels: this.createLevels(),

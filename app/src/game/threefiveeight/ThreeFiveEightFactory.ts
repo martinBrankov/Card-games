@@ -1,5 +1,6 @@
-import { ActionBar, Backdrop, Banner, Hand, Portrait, ScoreBoard, TrickArea, deckCards, overlappingSlots, type PlayingCardAssets } from '../../components';
+import { ActionBar, Backdrop, Banner, Hand, Portrait, ScoreBoard, TextPlate, TrickArea, deckCards, overlappingSlots, type PlayingCardAssets } from '../../components';
 import { GameFactory } from '../base/GameFactory';
+import { messagePlate } from '../base/messages';
 import { cardFaceRole } from '../base/GameHost';
 import { GoldSkin, type GoldAvatar } from '../skins/GoldSkin';
 import { ThreeFiveEightLogic } from './ThreeFiveEightLogic';
@@ -10,6 +11,8 @@ import { SEATS, type Seat } from './rules';
 export interface ThreeFiveEightComponents {
     backdrop: Backdrop;
     menu: ActionBar;
+    /** What the players are told. */
+    message: TextPlate;
     portraits: Record<Seat, Portrait>;
     /** The kitty: four cards face down on the table, for everyone to see. */
     kitty: Hand;
@@ -55,6 +58,7 @@ export class ThreeFiveEightFactory extends GameFactory<ThreeFiveEightConfig, Thr
         return {
             backdrop: this.create(Backdrop, this.gold.cardBackdrop(this.optionalAsset(BACKGROUND), true)),
             menu: this.create(ActionBar, { maxWidth: 44, buttonHeight: 44, actions: [{ id: 'MENU', label: '', assets: this.gold.pictureButton('menuButton') }] }),
+            message: this.create(TextPlate, messagePlate(this.gold.glow)).asHint(false),
             portraits: this.createPortraits(),
             kitty: this.create(Hand, { maxWidth: 240, cardWidth: 66, spread: 0.51, fan: 0, arc: 0, faceUp: false, selectMode: 'none', reorder: false, playDistance: 0, disabled: true, assets: this.cardAssets }),
             stage: this.create(Hand, { maxWidth: 300, cardWidth: 70, spread: 0.88, fan: 0, arc: 0, selectMode: 'single', reorder: false, playDistance: 0, assets: this.cardAssets }),

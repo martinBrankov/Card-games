@@ -96,7 +96,7 @@ export class WarGame extends Game<WarConfig, WarCommands, WarOutput> {
 
     private sceneOrder() {
         const p = this.parts;
-        return [p.backdrop, p.georgiPlate, p.georgiDeck, p.banner, p.youDeck, p.youPlate, p.table, p.hint, p.actions];
+        return [p.backdrop, p.georgiPlate, p.georgiDeck, p.banner, p.youDeck, p.youPlate, p.table, p.message, p.actions];
     }
 
     // ---------------------------------------------------------------- player → logic
@@ -209,7 +209,7 @@ export class WarGame extends Game<WarConfig, WarCommands, WarOutput> {
         const snapshot = this.logic.snapshot;
         if (!snapshot) return;
         const phase = this.phaseOf(snapshot);
-        const { actions, hint } = this.parts;
+        const { actions, message } = this.parts;
         const { texts } = this.config;
         const shown: ActionId[] = phase === 'ready' ? ['FLIP'] : phase === 'tie' ? ['WAR'] : phase === 'over' ? ['NEW_GAME'] : [];
         const { downLeft, rules, stake, winner } = snapshot.context;
@@ -222,7 +222,7 @@ export class WarGame extends Game<WarConfig, WarCommands, WarOutput> {
         }
         if (phase === 'busy' && stake.length % 2 && winner === 'georgi') line = texts.hints.busy;
         actions.commands.emit('showOnly', shown);
-        hint.commands.emit('setText', line);
+        message.commands.emit('setText', line);
     }
 
     // ---------------------------------------------------------------- layout
@@ -242,7 +242,7 @@ export class WarGame extends Game<WarConfig, WarCommands, WarOutput> {
         center(p.youPlate, at.youX + at.plateX, at.youPlateY);
         place(p.table, at.centerX, at.tableY);
         place(p.banner, at.centerX, at.bannerY);
-        center(p.hint, at.centerX, at.hintY);
+        center(p.message, at.centerX, at.messageY);
         center(p.actions, at.centerX, at.actionsY);
     }
 }
@@ -259,12 +259,12 @@ interface Spots {
     youPlateY: number;
     tableY: number;
     bannerY: number;
-    hintY: number;
+    messageY: number;
     actionsY: number;
 }
 
 /** Phone: Георги and his deck on top, the two cards in the middle, you and your deck below, the button at the bottom. */
-const TALL: Spots = { centerX: 200, georgiX: 200, youX: 200, plateX: -118, georgiPlateY: 73, georgiDeckY: 106, youDeckY: 517, youPlateY: 484, tableY: 270, bannerY: 406, hintY: 656, actionsY: 606 };
+const TALL: Spots = { centerX: 200, georgiX: 200, youX: 200, plateX: -118, georgiPlateY: 73, georgiDeckY: 106, youDeckY: 517, youPlateY: 484, tableY: 270, bannerY: 406, messageY: 2, actionsY: 606 };
 
 /** Desktop: the decks at the two sides, the cards and the button in the centre. */
-const WIDE: Spots = { centerX: 600, georgiX: 260, youX: 940, plateX: 0, georgiPlateY: 212, georgiDeckY: 340, youDeckY: 340, youPlateY: 212, tableY: 270, bannerY: 390, hintY: 590, actionsY: 520 };
+const WIDE: Spots = { centerX: 600, georgiX: 260, youX: 940, plateX: 0, georgiPlateY: 212, georgiDeckY: 340, youDeckY: 340, youPlateY: 212, tableY: 270, bannerY: 390, messageY: 60, actionsY: 520 };

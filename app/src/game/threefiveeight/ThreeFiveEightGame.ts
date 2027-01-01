@@ -3,6 +3,7 @@ import { cardLayoutMotion, fadeShown, Modal, cardCode, type BannerMessage, type 
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
 import { WIDE_FRAME, fitFrame, isWide } from '../base/FrameLayout';
+import { message } from '../base/messages';
 import type { ThreeFiveEightLogic } from './ThreeFiveEightLogic';
 import { ThreeFiveEightFactory, type ThreeFiveEightComponents } from './ThreeFiveEightFactory';
 import { DEFAULT_THREE_FIVE_EIGHT_CONFIG, type ThreeFiveEightConfig } from './config';
@@ -45,7 +46,6 @@ const PORTRAIT_SPOTS: Record<Seat, { x: number; y: number }> = {
     south: { x: 200, y: 594 },
 };
 const FLASH_MS = 1400;
-const SWAP_MS = 2200;
 
 /** Hand order: suits alternate colours, ranks low → high. */
 const SUIT_ORDER = ['S', 'H', 'C', 'D'];
@@ -127,7 +127,7 @@ export class ThreeFiveEightGame extends Game<ThreeFiveEightConfig, ThreeFiveEigh
 
     private sceneOrder() {
         const p = this.parts;
-        return [p.backdrop, p.menu, p.kitty, p.portraits.west, p.portraits.east, p.trick, p.hand, p.portraits.south, p.stage, p.trumps, p.actions, p.scores, p.banner];
+        return [p.backdrop, p.menu, p.message, p.kitty, p.portraits.west, p.portraits.east, p.trick, p.hand, p.portraits.south, p.stage, p.trumps, p.actions, p.scores, p.banner];
     }
 
     // ---------------------------------------------------------------- player → logic
@@ -264,13 +264,13 @@ export class ThreeFiveEightGame extends Game<ThreeFiveEightConfig, ThreeFiveEigh
             // gave a card: what came back waits above
             this.parts.hand.commands.emit('sync', { cards: sortHand(logicHand.filter((c) => cardCode(c) !== cardCode(swap.returned))), from: this.portraitPoint(swap.to), to: this.portraitPoint(swap.to) });
             this.stage([swap.returned], swap.to);
-            this.showBanner({ title: fill(t.returnedHint.title), subtitle: fill(t.returnedHint.subtitle) });
+            this.explain(fill(t.returnedHint.title), fill(t.returnedHint.subtitle));
         } else if (swap.to === 'south') {
             // got a card: it waits above, the card to give back stays lit in the hand until you confirm
             const before = cardCode(swap.returned) === cardCode(swap.given) ? logicHand : [...logicHand.filter((c) => cardCode(c) !== cardCode(swap.given)), swap.returned];
             this.parts.hand.commands.emit('sync', { cards: sortHand(before), from: this.portraitPoint(swap.from) });
             this.stage([swap.given], swap.from);
-            this.showBanner({ title: fill(t.receiveHint.title), subtitle: fill(t.receiveHint.subtitle) });
+            this.explain(fill(t.receiveHint.title), fill(t.receiveHint.subtitle));
         } else {
             const from = this.portraitPoint(swap.from), to = this.portraitPoint(swap.to);
             this.parts.hand.commands.emit('transfer', { from, to });
@@ -309,7 +309,7 @@ export class ThreeFiveEightGame extends Game<ThreeFiveEightConfig, ThreeFiveEigh
     private onKittyTaken({ seat, cards }: Emitted<'kittyTaken'>): void {
         if (seat === 'south') {
             this.stage(cards, 'kitty');
-            this.showBanner({ ...this.config.texts.kittyHint });
+            this.explain(this.config.texts.kittyHint.title, this.config.texts.kittyHint.subtitle);
         } else for (const [i] of cards.entries()) this.parts.trick.commands.emit('dealTo', { from: this.parts.kitty.cardPoint(), to: this.portraitPoint(seat), delay: i * 80 });
         this.parts.kitty.commands.emit('setCards', []);
     }
@@ -405,13 +405,19 @@ export class ThreeFiveEightGame extends Game<ThreeFiveEightConfig, ThreeFiveEigh
         this.bannerTimer = timer(ms).subscribe(() => this.hideBanner());
     }
 
-    private showBanner(message: BannerMessage): void {
-        this.bannerTimer?.unsubscribe();
-        this.bannerTimer = null;
-        this.parts.banner.commands.emit('show', message);
+    /** What to do now, in the line over the table; it stays until the next message or `hideBanner`. */
+    private explain(...lines: string[]): void {
+        this.hideBanner();
+        this.parts.message.commands.emit('setText', message(...lines));
+    }
+
+    private showBanner(banner: BannerMessage): void {
+        this.hideBanner();
+        this.parts.banner.commands.emit('show', banner);
     }
 
     private hideBanner(): void {
+        this.parts.message.commands.emit('setText', '');
         this.bannerTimer?.unsubscribe();
         this.bannerTimer = null;
         this.parts.banner.commands.emit('hide');
@@ -508,17 +514,17 @@ export class ThreeFiveEightGame extends Game<ThreeFiveEightConfig, ThreeFiveEigh
             this.parts.actions.commands.emit('setEnabled', { id, enabled: !!this.gift });
         }
         const title = this.gift ? texts.chooseRecipient.replace('{card}', this.gift.rank + texts.suits[this.gift.suit]) : texts.giveHint;
-        this.showBanner({ title, subtitle: texts.drawing.replace('{players}', players.join(' · ')) });
+        this.explain(texts.drawing.replace('{players}', players.join(' · ')), title);
     }
 
     private showHint(hint: string | null): void {
         if (!hint) return;
         const t = this.config.texts;
-        if (hint === 'trump') this.flash({ title: t.trumpHint }, SWAP_MS);
+        if (hint === 'trump') this.explain(t.trumpHint);
         else if (hint.startsWith('give:')) this.showRecipients();
         else {
             const { from } = this.logic.snapshot!.context.exchanges[0];
-            this.showBanner({ title: t.taking.replace('{from}', this.config.names[from]) });
+            this.explain(t.taking.replace('{from}', this.config.names[from]));
         }
     }
 
@@ -582,6 +588,7 @@ export class ThreeFiveEightGame extends Game<ThreeFiveEightConfig, ThreeFiveEigh
         };
 
         place(p.menu, 10, 8);
+        place(p.message, (FRAME.width - p.message.layoutWidth) / 2, 14);
         for (const seat of SEATS) place(p.portraits[seat], PORTRAIT_SPOTS[seat].x, PORTRAIT_SPOTS[seat].y);
         place(p.kitty, KITTY_SPOT.x - p.kitty.layoutWidth / 2, KITTY_SPOT.y);
         place(p.stage, (FRAME.width - p.stage.layoutWidth) / 2, STAGE_Y);
@@ -601,6 +608,7 @@ export class ThreeFiveEightGame extends Game<ThreeFiveEightConfig, ThreeFiveEigh
         const p = this.parts;
         const { place, center } = fitFrame(size, WIDE_FRAME);
         place(p.menu, 18, 14);
+        center(p.message, 600, 4);
         const portraits: Record<Seat, { x: number; y: number }> = { west: { x: 250, y: 200 }, east: { x: 950, y: 200 }, south: { x: 330, y: 462 } };
         for (const seat of SEATS) place(p.portraits[seat], portraits[seat].x, portraits[seat].y);
         center(p.kitty, 600, 36);

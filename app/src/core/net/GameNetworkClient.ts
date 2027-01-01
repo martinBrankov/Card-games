@@ -5,6 +5,9 @@ import { TableShare } from './TableShare';
 import { roster } from './tableFriends';
 import { NetworkClient, RequestError } from './NetworkClient';
 
+/** Our servers answer every message at once; this long without a word and the connection is dead. */
+const SILENCE_MS = 5_000;
+
 /**
  * Core's side of `GameNetwork` (game/base): a NetworkClient to the real server (`url`) or, without one,
  * to the game's own server run in the page through the mock transport. Server errors come back as
@@ -22,7 +25,7 @@ export class GameNetworkClient implements GameNetwork {
 
     constructor(options: GameNetworkOptions) {
         this.client = options.url
-            ? new NetworkClient({ url: options.url, requestTimeout: options.requestTimeout, reconnect: { maxDelay: 5_000 } })
+            ? new NetworkClient({ url: options.url, requestTimeout: options.requestTimeout, reconnect: { maxDelay: 5_000 }, silence: SILENCE_MS })
             : new NetworkClient({ mock: { server: options.localServer ?? null, latency: [15, 45], connectDelay: 120 }, requestTimeout: options.requestTimeout });
         this.kind = this.client.transport.kind;
         this.client.events.on('state').subscribe((s) => this.state.next(s));

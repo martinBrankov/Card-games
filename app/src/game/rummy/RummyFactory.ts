@@ -1,5 +1,6 @@
 import { ActionBar, Backdrop, Banner, CardPile, Hand, Modal, Portrait, TextPlate, deckCards, type PlayingCardAssets } from '../../components';
 import { GameFactory } from '../base/GameFactory';
+import { messagePlate } from '../base/messages';
 import { cardFaceRole } from '../base/GameHost';
 import { GOLD, GoldSkin } from '../skins/GoldSkin';
 import { RummyLogic } from './RummyLogic';
@@ -10,13 +11,13 @@ export interface RummyComponents {
     backdrop: Backdrop;
     menu: ActionBar;
     /** „Ръка 2 · Ти 34 · Георги 12“ */
-    header: TextPlate;
+    /** What the players are told: the score and what to do now. */
+    message: TextPlate;
     georgi: Portrait;
     /** Георги's cards: backs until the hand is shown. */
     georgiHand: Hand;
     stock: CardPile;
     discard: CardPile;
-    hint: TextPlate;
     hand: Hand;
     you: Portrait;
     actions: ActionBar;
@@ -39,18 +40,16 @@ export class RummyFactory extends GameFactory<RummyConfig, RummyComponents, Rumm
     createComponents(): RummyComponents {
         const gold = this.gold;
         const t = this.config.texts;
-        const plate = (width: number, height: number, fontScale: number, color: number) => this.create(TextPlate, { width, height, fontScale, color, texts: { text: '' }, assets: { background: null, icon: null } });
         const portrait = (avatar: 'player' | 'left', name: string, size: number) =>
             this.create(Portrait, { size, image: gold.avatar(avatar), texts: { name }, labelWidth: 96, labelHeight: 24, bubbleSide: 'right', textColor: gold.cream, assets: { label: gold.namePlate(), glow: gold.glow } });
         return {
             backdrop: this.create(Backdrop, gold.cardBackdrop(this.optionalAsset(BACKGROUND), this.hasSkin(GOLD, GoldSkin.wideRoles))),
             menu: this.create(ActionBar, { maxWidth: 44, buttonHeight: 44, actions: [{ id: 'MENU', label: '', assets: gold.pictureButton('menuButton') }] }),
-            header: plate(300, 24, 0.62, gold.cream),
+            message: this.create(TextPlate, messagePlate(gold.glow)).asHint(false),
             georgi: portrait('left', this.config.names.georgi, 52),
             georgiHand: this.create(Hand, { maxWidth: 300, cardWidth: 40, fan: 0, arc: 0, faceUp: false, spread: 0.28, selectMode: 'none', reorder: false, playDistance: 0, assets: this.cardAssets }),
             stock: this.create(CardPile, { faceUp: false, cardWidth: 84, texts: { label: t.stock }, showCount: true, assets: this.cardAssets }),
             discard: this.create(CardPile, { faceUp: true, cardWidth: 84, texts: { label: t.discard }, showCount: false, assets: this.cardAssets }),
-            hint: plate(360, 24, 0.6, gold.glow).asHint(),
             hand: this.create(Hand, { maxWidth: 392, cardWidth: 60, fan: 5, arc: 5, selectMode: 'single', reorder: false, playDistance: 0, assets: this.cardAssets }),
             you: portrait('player', this.config.names.you, 40),
             actions: this.create(ActionBar, {

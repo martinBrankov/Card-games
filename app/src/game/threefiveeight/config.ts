@@ -58,7 +58,7 @@ export const DEFAULT_THREE_FIVE_EIGHT_CONFIG: ThreeFiveEightConfig = {
         drawing: 'Теглиш от {players}',
         taking: '{from} тегли от теб',
         trumpHint: 'Вие раздавате: изберете коз',
-        kittyHint: { title: 'Талонът', subtitle: 'Карта горе + карта от ръката = размяна. После „Потвърди“' },
+        kittyHint: { title: 'Талонът', subtitle: 'Размени с карти от ръката, после „Потвърди“' },
         receiveHint: { title: '{from} тегли от теб', subtitle: 'Получаваш {given} · Връщаш {returned}' },
         returnedHint: { title: 'Теглиш от {to}', subtitle: 'Даваш {given} · Получаваш {returned}' },
         playHint: 'Карта се играе с 2 докосвания',

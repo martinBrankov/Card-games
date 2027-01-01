@@ -111,7 +111,7 @@ export class BlackPeterGame extends Game<BlackPeterConfig, BlackPeterCommands, B
 
     private sceneOrder() {
         const p = this.parts;
-        return [p.backdrop, ...p.seats, p.playerSeat, p.status, p.discard, p.row, p.hand, p.reveal, p.actions, p.banner];
+        return [p.backdrop, ...p.seats, p.playerSeat, p.message, p.discard, p.row, p.hand, p.reveal, p.actions, p.banner];
     }
 
     private seatPart(seat: Seat) {
@@ -239,18 +239,18 @@ export class BlackPeterGame extends Game<BlackPeterConfig, BlackPeterCommands, B
         const over = phase === 'gameOver';
         fadeShown(this.parts.actions, over);
         for (const seat of SEATS) this.tell(this.seatPart(seat), 'setActive', { active: !over && seat === turn });
-        const { status, banner, reveal } = this.parts;
+        const { message, banner, reveal } = this.parts;
         const t = this.config.texts;
         if (over && loser !== null) {
             const text = loser === HUMAN ? t.loserYou : fill(t.loser, { name: this.name(loser) });
-            this.tell(status, 'setText', text);
+            this.tell(message, 'setText', text);
             this.tell(banner, 'show', { title: text, result: true, tone: loser === HUMAN ? 'danger' : 'success' });
             this.tell(reveal, 'sync', { cards: [PETER], from: this.parts.hand.cardPoint() });
             fadeShown(reveal, true);
         } else if (phase === 'humanTurn' && donor !== null) {
-            this.tell(status, 'setText', fill(t.drawFrom, { name: this.name(donor) }));
+            this.tell(message, 'setText', fill(t.drawFrom, { name: this.name(donor) }));
         } else if (phase === 'botTurn' && donor !== null && hands[donor]) {
-            this.tell(status, 'setText', fill(t.botDraws, { name: this.name(turn), from: this.name(donor) }));
+            this.tell(message, 'setText', fill(t.botDraws, { name: this.name(turn), from: this.name(donor) }));
         }
     }
 
@@ -263,7 +263,7 @@ export class BlackPeterGame extends Game<BlackPeterConfig, BlackPeterCommands, B
         if (isWide(size)) return this.layoutWide(size);
         const { place, center } = fitFrame(size, FRAME);
         p.seats.forEach((seat, i) => place(seat, 70 + i * 130 - seat.layoutWidth / 2, 62));
-        place(p.status, (FRAME.width - p.status.layoutWidth) / 2, 192);
+        center(p.message, FRAME.width / 2, 14);
         center(p.row, FRAME.width / 2, 244);
         center(p.reveal, FRAME.width / 2, 240);
         place(p.banner, FRAME.width / 2, 500);
@@ -278,7 +278,7 @@ export class BlackPeterGame extends Game<BlackPeterConfig, BlackPeterCommands, B
         const p = this.parts;
         const { place, center } = fitFrame(size, WIDE_FRAME);
         p.seats.forEach((seat, i) => place(seat, 300 + i * 300 - seat.layoutWidth / 2, 70));
-        place(p.status, 600 - p.status.layoutWidth / 2, 196);
+        center(p.message, WIDE_FRAME.width / 2, 22);
         center(p.row, 600, 232);
         center(p.reveal, 600, 220);
         place(p.banner, 600, 480);

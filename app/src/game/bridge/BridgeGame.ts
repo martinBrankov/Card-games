@@ -2,6 +2,7 @@ import { timer, type Subscription } from 'rxjs';
 import { cardLayoutMotion, fadeShown, isShown, Modal, cardCode, type BannerMessage, type CardData, type Settings } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
+import { message } from '../base/messages';
 import { WIDE_FRAME, fitFrame, handWidth, isWide } from '../base/FrameLayout';
 import type { BridgeLogic } from './BridgeLogic';
 import { BridgeFactory, type BridgeComponents } from './BridgeFactory';
@@ -74,17 +75,13 @@ const WIDE: TableLayout = { frame: WIDE_FRAME, cx: 500, k: 0.84, menu: { x: 18, 
 
 /** Positions inside the 400 × 750 phone column. */
 const COL = {
-    header: 44,
+    message: 14,
     portraits: { north: { x: 200, y: 114 }, west: { x: 42, y: 362 }, east: { x: 358, y: 362 }, south: { x: 26, y: 451 } } as Record<Seat, Spot>,
     top: 177,
-    info: 266,
     trick: 382,
-    tricks: 466,
-    hintPlaying: 643,
     levels: 436,
     strains: 480,
     calls: 526,
-    hintBidding: 576,
     hand: 602,
 };
 const HISTORY_COLUMN = { width: 56, gap: 4 };
@@ -170,7 +167,7 @@ export class BridgeGame extends Game<BridgeConfig, BridgeCommands, BridgeOutput>
     private sceneOrder() {
         const p = this.parts;
         const history = SEATS.map((seat) => p.history[seat]);
-        return [p.backdrop, p.header, p.menu, ...history, p.result, p.portraits.north, p.portraits.west, p.portraits.east, p.top, p.info, p.trick, p.tricks, p.hint, p.portraits.south, p.levels, p.strains, p.calls, p.hand, p.banner];
+        return [p.backdrop, p.menu, p.message, ...history, p.result, p.portraits.north, p.portraits.west, p.portraits.east, p.top, p.trick, p.portraits.south, p.levels, p.strains, p.calls, p.hand, p.banner];
     }
 
     // ---------------------------------------------------------------- player → logic
@@ -481,7 +478,6 @@ export class BridgeGame extends Game<BridgeConfig, BridgeCommands, BridgeOutput>
         const legal = myCall ? legalCalls(ctx.dealer, ctx.calls, 'south') : [];
 
         const t = this.config.texts;
-        this.text(p.header, this.fmt(t.header, { board: ctx.board, dealer: t.seats[ctx.dealer], zone: t.zones[ctx.vulnerability] }));
 
         for (const part of [p.history.north, p.history.east, p.history.south, p.history.west]) this.visible(part, bidding);
         for (const part of [p.levels, p.strains]) this.visible(part, bidding);
@@ -492,7 +488,6 @@ export class BridgeGame extends Game<BridgeConfig, BridgeCommands, BridgeOutput>
         this.visible(p.top, playing && dummy !== null && (this.spectating || dummy !== 'south'));
         if (this.spectating) p.portraits.south.commands.emit('setBacks', dummy === 'south' ? 0 : ctx.hands.south.length);
         this.visible(p.trick, !bidding);
-        this.visible(p.tricks, playing);
         this.visible(p.result, over && !this.tableMotion);
 
         if (bidding || (!playing && !over)) this.showHistory(ctx, bidding);
@@ -556,28 +551,22 @@ export class BridgeGame extends Game<BridgeConfig, BridgeCommands, BridgeOutput>
         this.once('bidLabel', label, () => p.calls.commands.emit('setLabel', { id: 'BID', label }));
     }
 
-    /** The two lines under / over the table: whose turn or the contract, and what to do now. */
+    /** The message over the table: the deal or the contract with its tricks, and what to do now. */
     private showInfo(snapshot: Snapshot, myCall: boolean, myMove: boolean): void {
         const { context: ctx } = snapshot;
         const t = this.config.texts;
-        let info = '';
+        let state = this.fmt(t.header, { board: ctx.board, dealer: t.seats[ctx.dealer], zone: t.zones[ctx.vulnerability] });
         let hint = '';
         if (snapshot.hasTag('bidding')) {
             const caller = callerAfter(ctx.dealer, ctx.calls);
-            info = myCall ? t.yourTurn : this.fmt(t.waiting, { who: t.seats[caller] });
-            const picked = this.level !== null || this.strain !== null ? ` · ${this.level ?? '?'}${this.strain ? t.strains[this.strain] : '?'}` : '';
-            hint = myCall ? t.pickLevel + picked : '';
+            hint = myCall ? t.yourCall : this.fmt(t.waiting, { who: t.seats[caller] });
         } else if (snapshot.hasTag('playing') && ctx.contract) {
             const c = ctx.contract;
             const who = c.declarer === 'south' ? t.declarerYou : this.fmt(c.declarer === 'north' ? t.declarerPartner : t.declarerOpponent, { who: t.seats[c.declarer] });
-            info = this.fmt(t.contract, { contract: this.contractText(c), who });
+            state = `${this.fmt(t.contract, { contract: this.contractText(c), who })} · ${this.tricksText(ctx)}`;
             hint = this.playHint(ctx, c, myMove);
         }
-        this.text(this.parts.info, info);
-        this.text(this.parts.hint, hint);
-        this.visible(this.parts.info, info !== '');
-        this.visible(this.parts.hint, hint !== '');
-        if (ctx.contract && snapshot.hasTag('playing')) this.text(this.parts.tricks, this.tricksText(ctx));
+        this.text(this.parts.message, message(state, hint));
     }
 
     private playHint(ctx: Snapshot['context'], contract: Contract, myMove: boolean): string {
@@ -684,7 +673,7 @@ export class BridgeGame extends Game<BridgeConfig, BridgeCommands, BridgeOutput>
         };
 
         put(p.menu, L.menu, 1);
-        putCentered(p.header, 206, COL.header - 12);
+        putCentered(p.message, 200, COL.message);
         const summary = !!this.tableMotion && this.phase === 'handOver';
         const passed = summary && !this.logic.snapshot?.context.contract;
         for (const seat of SEATS) {
@@ -697,12 +686,9 @@ export class BridgeGame extends Game<BridgeConfig, BridgeCommands, BridgeOutput>
         p.hand.commands.emit('setMaxWidth', fanWidth);
         p.top.commands.emit('setMaxWidth', fanWidth);
         putCentered(p.top, 200, this.tableMotion ? 165 : COL.top);
-        putCentered(p.info, 200, this.phase === 'playing' ? (this.tableMotion ? 279 : COL.info) : 238);
         put(p.trick, col(200, COL.trick));
         put(p.banner, col(200, summary ? 354 : COL.trick));
-        putCentered(p.tricks, 200, COL.tricks);
         const bidding = this.phase === 'bidding';
-        putCentered(p.hint, 200, bidding || this.phase === 'handOver' ? COL.hintBidding : COL.hintPlaying);
         putCentered(p.levels, 200, COL.levels);
         putCentered(p.strains, 200, COL.strains);
         putCentered(p.calls, 200, summary ? 548 : COL.calls);

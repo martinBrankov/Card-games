@@ -1,5 +1,6 @@
 import { ActionBar, Backdrop, Banner, CardPile, Hand, MeldRow, Modal, Portrait, TextPlate, deckCards, type PlayingCardAssets } from '../../components';
 import { GameFactory } from '../base/GameFactory';
+import { messagePlate } from '../base/messages';
 import { cardFaceRole } from '../base/GameHost';
 import { GOLD, GoldSkin } from '../skins/GoldSkin';
 import { CanastaLogic } from './CanastaLogic';
@@ -9,14 +10,15 @@ import type { CanastaConfig } from './config';
 export interface CanastaComponents {
     backdrop: Backdrop;
     menu: ActionBar;
-    header: TextPlate;
+    /** What the players are told: the score and what to do now. */
+    message: TextPlate;
     georgi: Portrait;
-    hostSeat?: Portrait;
+    /** You, at your cards. */
+    you: Portrait;
     georgiMelds: MeldRow;
     stock: CardPile;
     pile: CardPile;
     myMelds: MeldRow;
-    hint: TextPlate;
     hand: Hand;
     actions: ActionBar;
     banner: Banner;
@@ -38,22 +40,20 @@ export class CanastaFactory extends GameFactory<CanastaConfig, CanastaComponents
     createComponents(spectating = false): CanastaComponents {
         const gold = this.gold;
         const t = this.config.texts;
-        const plate = (width: number, height: number, fontScale: number, color: number) => this.create(TextPlate, { width, height, fontScale, color, texts: { text: '' }, assets: { background: null, icon: null } });
         const melds = (width: number) => this.create(MeldRow, { width, cardWidth: 32, step: 9, rows: 2, assets: { ...this.cardAssets, glow: gold.glow, label: gold.cream } });
         return {
             backdrop: this.create(Backdrop, gold.cardBackdrop(this.optionalAsset(BACKGROUND), this.hasSkin(GOLD, GoldSkin.wideRoles))),
             menu: this.create(ActionBar, { maxWidth: 44, buttonHeight: 44, actions: [{ id: 'MENU', label: '', assets: gold.pictureButton('menuButton') }] }),
-            header: plate(300, 24, 0.56, gold.cream),
+            message: this.create(TextPlate, messagePlate(gold.glow)).asHint(false),
             georgi: this.create(Portrait, { size: 44, image: gold.avatar('left'), texts: { name: this.config.names.georgi }, labelWidth: 96, labelHeight: 22, bubbleSide: 'bottom', textColor: gold.cream, assets: { label: gold.namePlate(), glow: gold.glow } }),
-            hostSeat: spectating ? this.create(Portrait, { size: 44, image: gold.avatar('player'), texts: { name: this.config.names.you }, labelWidth: 120, labelHeight: 22, textColor: gold.cream, assets: { label: gold.namePlate(), glow: gold.glow } }) : undefined,
+            you: this.create(Portrait, { size: 44, image: gold.avatar('player'), texts: { name: this.config.names.you }, labelWidth: spectating ? 120 : 76, labelHeight: 22, textColor: gold.cream, assets: { label: gold.namePlate(), glow: gold.glow } }),
             georgiMelds: melds(282),
             stock: this.create(CardPile, { faceUp: false, cardWidth: 72, texts: { label: t.stock }, showCount: true, assets: this.cardAssets }),
             pile: this.create(CardPile, { faceUp: true, cardWidth: 72, texts: { label: t.pile }, showCount: true, assets: this.cardAssets }),
             myMelds: melds(380),
-            hint: plate(380, 24, 0.55, gold.glow).asHint(),
             hand: this.create(Hand, { maxWidth: 392, cardWidth: 56, fanLimit: 76, fan: 4, arc: 4, selectMode: 'multi', reorder: false, playDistance: 0, assets: this.cardAssets }),
             actions: this.create(ActionBar, {
-                maxWidth: 360,
+                maxWidth: 306,
                 buttonHeight: 46,
                 font: 'serif',
                 fontSize: 16,

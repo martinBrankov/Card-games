@@ -24,6 +24,8 @@ export interface TextPlateConfig {
     align: 'left' | 'center';
     /** Several lines (separated by \n), centered and hanging from the top of the plate (a history, a score breakdown). */
     multiline: boolean;
+    /** With `multiline`: the plate is as tall as its lines (`height` only gives the font size), which are centred in it. */
+    fitHeight: boolean;
     /** With `multiline`: long lines wrap at the plate's width, the font gets smaller until the text fits the height, and the text is centred (a speech bubble). */
     wrap: boolean;
     /** Space at the left / right (px); multiline plates also start the text twice this far from the top. null = a part of the height (one line) or of the font size (multiline). */
@@ -56,6 +58,8 @@ export interface TextPlateOutput {
 }
 
 const PAD = 0.32;
+/** Over and under the lines of a plate with `fitHeight`, together. */
+const FIT_PAD = 6;
 /** The smallest font a wrapping plate shrinks to. */
 const MIN_WRAP_FONT = 9;
 /** Default padding of a multiline plate, as a part of the font size (its text then starts one font size below the top). */
@@ -74,6 +78,7 @@ const DEFAULTS: TextPlateConfig = {
     align: 'center',
     multiline: false,
     wrap: false,
+    fitHeight: false,
     padding: null,
     tappable: false,
     assets: { background: null, icon: null },
@@ -92,6 +97,8 @@ export class TextPlate extends Component<TextPlateConfig, TextPlateCommands, Tex
     private temporary?: boolean | string;
     private lastHint?: string;
     private helping = false;
+    /** The height drawn now (`fitHeight`). */
+    private shownHeight = 0;
 
     /** Pass a string if only that instruction is temporary and the same line also displays live data. */
     asHint(temporary: boolean | string = true): this {
@@ -128,18 +135,18 @@ export class TextPlate extends Component<TextPlateConfig, TextPlateCommands, Tex
         this.shade.visible = !!text;
         const caption = this.caption;
         const withIcon = this.icon.visible && this.config.align === 'center' && !this.config.multiline && !this.bank;
-        const prefix = withIcon ? this.icon.width + this.config.height * 0.2 : 0;
+        const prefix = withIcon ? this.icon.width + this.shownHeight * 0.2 : 0;
         if (withIcon) this.icon.x = caption.x - caption.width / 2 - prefix + this.icon.width / 2;
         if (this.uiLook.glass) {
             const w = Math.min(this.config.width, caption.width + prefix + 26);
             const x = Math.max(0, Math.min(this.config.width - w, caption.x - (prefix + w) / 2));
-            glassFace(this.shade.clear(), this.frost, x, 0, w, this.config.height);
+            glassFace(this.shade.clear(), this.frost, x, 0, w, this.shownHeight);
         } else if (this.uiLook.table) {
             const w = Math.min(this.config.width, caption.width + prefix + 24);
             const x = Math.max(0, Math.min(this.config.width - w, caption.x - (prefix + w) / 2));
-            this.shade.clear().roundRect(x, 0, w, this.config.height, 14)
+            this.shade.clear().roundRect(x, 0, w, this.shownHeight, 14)
                 .fill({ color: this.uiLook.table.palette.panel, alpha: .86 }).stroke({ color: 0xefbb5f, alpha: this.uiLook.table.adventure ? .85 : .3, width: 1.2 });
-        } else shadeHint(this.shade, caption.x - prefix / 2, this.config.height / 2, caption.width + prefix, caption.height);
+        } else shadeHint(this.shade, caption.x - prefix / 2, this.shownHeight / 2, caption.width + prefix, caption.height);
         if (this.lastHint === text) return;
         this.lastHint = text;
         this.alpha = 1;
@@ -193,11 +200,11 @@ export class TextPlate extends Component<TextPlateConfig, TextPlateCommands, Tex
     }
 
     get layoutHeight(): number {
-        return this.config.height;
+        return this.shownHeight;
     }
 
     protected render(): void {
-        const { width, height, texts, fontScale, color, align, assets, multiline, wrap, padding, tappable } = this.config;
+        const { width, height, texts, fontScale, color, align, assets, multiline, wrap, fitHeight, padding, tappable } = this.config;
         this.eventMode = tappable ? 'static' : 'none';
         if (this.uiLook.glass) {
             this.caption.alpha = tappable ? this.frost.preset.textAlpha / 100 : 1;
@@ -241,6 +248,12 @@ export class TextPlate extends Component<TextPlateConfig, TextPlateCommands, Tex
         const room = width - left - pad;
         if (this.caption.width > room) this.caption.scale.set(room / this.caption.width);
         if (align === 'left') this.caption.x = left + this.caption.width / 2;
+        this.shownHeight = height;
+        if (multiline && fitHeight) {
+            this.shownHeight = Math.max(height, Math.ceil(this.caption.height) + FIT_PAD);
+            this.caption.y = (this.shownHeight - this.caption.height) / 2;
+            this.tell(this.plate, 'setSize', { width, height: this.shownHeight });
+        }
         this.renderHint(texts.text);
     }
 }

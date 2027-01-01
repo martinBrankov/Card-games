@@ -2,6 +2,7 @@ import type { FaceDown } from '../online/hiding';
 import type { CardData, MeldView, Modal, Settings } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
+import { message } from '../base/messages';
 import { WIDE_FRAME, fitFrame, handWidth, isWide } from '../base/FrameLayout';
 import { DEFAULT_CANASTA_CONFIG, type CanastaConfig } from './config';
 import { CanastaFactory, type CanastaComponents } from './CanastaFactory';
@@ -34,8 +35,8 @@ interface Spot {
 }
 
 /** Positions on the 400 × 700 phone frame (portrait, piles: their centre; melds: top-left; the rest: centre top). */
-const TALL = { frame: { width: 400, height: 700 }, menu: { x: 10, y: 8 }, header: 22, georgi: { x: 54, y: 100 } as Spot, georgiMelds: { x: 108, y: 58 } as Spot, stock: { x: 144, y: 246 } as Spot, pile: { x: 256, y: 246 } as Spot, myMelds: { x: 10, y: 324 } as Spot, hint: 448, hand: 482, actions: 630 };
-const WIDE = { frame: WIDE_FRAME, menu: { x: 18, y: 14 }, header: 24, georgi: { x: 420, y: 100 } as Spot, georgiMelds: { x: 480, y: 60 } as Spot, stock: { x: 540, y: 250 } as Spot, pile: { x: 660, y: 250 } as Spot, myMelds: { x: 410, y: 328 } as Spot, hint: 452, hand: 482, actions: 620 };
+const TALL = { frame: { width: 400, height: 700 }, menu: { x: 10, y: 8 }, message: 6, georgi: { x: 54, y: 100 } as Spot, georgiMelds: { x: 108, y: 58 } as Spot, stock: { x: 144, y: 246 } as Spot, pile: { x: 256, y: 246 } as Spot, myMelds: { x: 10, y: 324 } as Spot, hand: 482, you: { x: 44, y: 640 } as Spot, actions: { x: 236, y: 622 } as Spot };
+const WIDE = { frame: WIDE_FRAME, menu: { x: 18, y: 14 }, message: 8, georgi: { x: 420, y: 100 } as Spot, georgiMelds: { x: 480, y: 60 } as Spot, stock: { x: 540, y: 250 } as Spot, pile: { x: 660, y: 250 } as Spot, myMelds: { x: 410, y: 328 } as Spot, hand: 482, you: { x: 340, y: 528 } as Spot, actions: { x: 600, y: 620 } as Spot };
 
 /**
  * „Канаста“ for two: you against Георги. Draw two cards (tap the stock) or take the pile (tap it), lay melds (choose
@@ -103,7 +104,7 @@ export class CanastaGame extends Game<CanastaConfig, CanastaCommands, CanastaOut
 
     private sceneOrder() {
         const p = this.parts;
-        return [p.backdrop, p.menu, p.header, p.georgi, p.georgiMelds, p.stock, p.pile, p.myMelds, p.hint, p.hand, ...(p.hostSeat ? [p.hostSeat] : []), p.actions, p.banner];
+        return [p.backdrop, p.menu, p.message, p.georgi, p.georgiMelds, p.stock, p.pile, p.myMelds, p.hand, p.you, p.actions, p.banner];
     }
 
     private get ctx(): CanastaContext | null {
@@ -243,11 +244,9 @@ export class CanastaGame extends Game<CanastaConfig, CanastaCommands, CanastaOut
         const playing = mine && table.step === 'play';
 
         const header = t.header.replace('{hand}', String(ctx.handNumber)).replace('{you}', String(ctx.totals.you)).replace('{georgi}', String(ctx.totals.georgi)).replace('{target}', String(ctx.rules.target));
-        this.once('header', header, () => p.header.commands.emit('setText', header));
-        if (p.hostSeat) {
-            p.hostSeat.commands.emit('setName', t.seatLabel.replace('{name}', this.config.names.you).replace('{cards}', String(table.hands.you.length)));
-            p.hostSeat.commands.emit('setActive', phase === 'playing' && table.turn === 'you');
-        }
+        const you = this.spectating ? t.seatLabel.replace('{name}', this.config.names.you).replace('{cards}', String(table.hands.you.length)) : this.config.names.you;
+        this.once('you', you, () => p.you.commands.emit('setName', you));
+        p.you.commands.emit('setActive', phase === 'playing' && table.turn === 'you');
         const label = t.seatLabel.replace('{name}', this.config.names.georgi).replace('{cards}', String(table.hands.georgi.length));
         this.once('georgiLabel', label, () => p.georgi.commands.emit('setName', label));
         this.once('georgiTurn', String(phase === 'playing' && table.turn === 'georgi'), () => p.georgi.commands.emit('setActive', phase === 'playing' && table.turn === 'georgi'));
@@ -286,7 +285,8 @@ export class CanastaGame extends Game<CanastaConfig, CanastaCommands, CanastaOut
         else if (phase === 'handOver') hint = t.hints.handOver;
         else if (phase === 'gameOver') hint = t.hints.gameOver;
         if (this.note && phase === 'playing') hint = this.note;
-        this.once('hint', hint, () => p.hint.commands.emit('setText', hint));
+        const told = message(header, hint);
+        this.once('message', told, () => p.message.commands.emit('setText', told));
 
         const actions = playing ? ['MELD', 'DISCARD'] : phase === 'handOver' ? ['NEXT_HAND'] : phase === 'gameOver' ? ['NEW_GAME'] : [];
         this.once('actions', actions.join(), () => p.actions.commands.emit('showOnly', actions));
@@ -341,17 +341,17 @@ export class CanastaGame extends Game<CanastaConfig, CanastaCommands, CanastaOut
         const { place, center, scale } = fitFrame(size, L.frame);
         const cx = L.frame.width / 2;
         place(p.menu, L.menu.x, L.menu.y);
-        center(p.header, cx + 26, L.header);
+        center(p.message, cx, L.message);
         place(p.georgi, L.georgi.x, L.georgi.y);
         place(p.georgiMelds, L.georgiMelds.x, L.georgiMelds.y);
         place(p.stock, L.stock.x, L.stock.y);
         place(p.pile, L.pile.x, L.pile.y);
         place(p.myMelds, L.myMelds.x, L.myMelds.y);
         place(p.banner, cx, L.stock.y + 40);
-        center(p.hint, cx, L.hint);
         p.hand.commands.emit('setMaxWidth', handWidth(size, scale));
         center(p.hand, cx, L.hand);
-        if (p.hostSeat) place(p.hostSeat, cx, L.hand + 52);
-        center(p.actions, cx, L.actions);
+        if (this.spectating) place(p.you, cx, L.hand + 52);
+        else place(p.you, L.you.x, L.you.y);
+        center(p.actions, L.actions.x, L.actions.y);
     }
 }

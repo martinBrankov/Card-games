@@ -56,6 +56,26 @@ test('what is sent before the connection opens goes out after it, in order', asy
     assert.deepEqual(got, [1, 2, 3]);
 });
 
+test('a connection that only looks open: the server`s silence after a message connects again, its answers do not', async () => {
+    const { net, server, states } = mocked({ silence: 40 });
+    const got: unknown[] = [];
+    server.handle('move', (p) => void got.push(p));
+    await net.connect();
+    net.send('move', 1);
+    await sleep(80);
+    assert.deepEqual(states, ['connecting', 'open'], 'an answer came');
+    const real = server.send;
+    server.send = () => undefined; // the phone slept: what is sent goes nowhere
+    net.send('move', 2);
+    await until(() => states.includes('reconnecting'));
+    server.send = real;
+    await until(() => states.length === 4);
+    net.send('move', 3);
+    await until(() => got.length === 2);
+    assert.deepEqual(got, [1, 3]);
+    assert.deepEqual(states, ['connecting', 'open', 'reconnecting', 'open']);
+});
+
 test('a lost connection: requests on the way fail, then it connects again by itself and sends the rest', async () => {
     const { net, server, states } = mocked();
     server.handle('never', () => new Promise(() => {})).handle('late', () => 'ok');

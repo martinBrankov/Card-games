@@ -99,7 +99,7 @@ export class RunesGame extends Game<RunesConfig, RunesCommands, RunesOutput> {
 
     private sceneOrder() {
         const p = this.parts;
-        return [p.backdrop, ...p.seats, p.playerSeat, p.status, p.drawPile, p.discard, p.hand, p.actions, p.menu, p.banner];
+        return [p.backdrop, ...p.seats, p.playerSeat, p.message, p.drawPile, p.discard, p.hand, p.actions, p.menu, p.banner];
     }
 
     private seatPart(seat: RuneSeat) {
@@ -295,7 +295,7 @@ export class RunesGame extends Game<RunesConfig, RunesCommands, RunesOutput> {
         else if (ctx.seal) text = fill(t.seal, { color: this.config.colors[ctx.seal] }) + (phase === 'humanTurn' && canDraw(ctx, HUMAN) ? ` · ${t.drawHint}` : '');
         else if (phase === 'humanTurn') text = canDraw(ctx, HUMAN) ? t.noMove : ctx.hands[HUMAN].length === 1 ? `${t.yourTurn} · ${t.lastCard}` : t.yourTurn;
         else text = fill(t.botTurn, { name: this.config.names[ctx.turn] });
-        this.parts.status.commands.emit('setText', text);
+        this.parts.message.commands.emit('setText', text);
     }
 
     // ---------------------------------------------------------------- layout
@@ -310,7 +310,7 @@ export class RunesGame extends Game<RunesConfig, RunesCommands, RunesOutput> {
         const { place, center } = fitFrame(size, FRAME);
         p.hand.commands.emit('setMaxWidth', 384);
         p.seats.forEach((seat, i) => place(seat, 70 + i * 130 - seat.layoutWidth / 2, 72));
-        place(p.status, size.topInset ? (FRAME.width - p.status.layoutWidth) / 2 : 10, 214);
+        center(p.message, FRAME.width / 2, 20);
         place(p.menu, FRAME.width - p.menu.layoutWidth - 8, 217);
         place(p.drawPile, 125, 350);
         place(p.discard, 275, 350);
@@ -328,8 +328,8 @@ export class RunesGame extends Game<RunesConfig, RunesCommands, RunesOutput> {
         const mid = WIDE_FRAME.width / 2;
         p.hand.commands.emit('setMaxWidth', 860);
         p.seats.forEach((seat, i) => place(seat, mid - 300 + i * 300 - seat.layoutWidth / 2, 70));
-        place(p.status, mid - p.status.layoutWidth / 2 - (size.topInset ? 0 : 50), 196);
-        place(p.menu, mid + p.status.layoutWidth / 2 - 42, 199);
+        center(p.message, WIDE_FRAME.width / 2, 22);
+        place(p.menu, mid + p.message.layoutWidth / 2 - 42, 199);
         place(p.drawPile, mid - 90, 330);
         place(p.discard, mid + 90, 330);
         place(p.banner, mid, 330);

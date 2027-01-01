@@ -99,6 +99,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- 2027-01-01 · **One message place in the card games** (Martin: „само едно поле … горе под логото над аватарите … златния вариант“): `messagePlate` / `message` (`game/base/messages.ts`) in Bridge, 3-5-8, War, Hearts, Spades, Rummy, Macao, Canasta, Black Peter, Runes; state and hint on two lines, never a second plate. Bubbles of the side players stand over the avatar (`bubbleSide` `topLeft` / `topRight`). Canasta has the player's own portrait, bottom left. Not done: the hidden casino card games (poker, holdem, omaha).
+- 2027-01-01 · **Dead connections are noticed** (Martin in Macao: „Не мога да изтегля нищо“; not reproduced in 85 draws, but a socket that died without a close – a phone that slept or went to another app – swallowed every tap while the clock ran on). `NetworkClient` `silence`: every message to a real server has an `id`; 5 s without a word after one, also after a `ping` when the page is looked at again, and it connects anew (`table:join` with `resume`). Checked with a proxy that swallows the first connection.
 - 2027-01-01 · **Hearts: one line of explanations** (Martin): the plate on top is gone, the hand and the direction are in the line above your portrait.
 - 2027-01-01 · **Svara: „Залагане“ and „Твой ход“ removed** (Martin), the pot is in the middle of the freed room; the glowing portrait and the buttons show whose turn it is. He also reported that no bot-players sit at svara: that is the rule for games with stakes (`STAKES` in `server/platform/games.mjs`), he was asked.
 - 2027-01-01 · **War: four plates removed** (Martin): the names over the cards, the score line and „На масата“. The two cards are bigger in the freed room.
