@@ -183,6 +183,8 @@ async def check(playwright, name: str, slots) -> list[str]:
             # A player's browser, not a program's: the ads would show here.
             await page.add_init_script("Object.defineProperty(navigator, 'webdriver', { get: () => false })")
             await page.add_init_script("Object.defineProperty(navigator, 'onLine', { get: () => !!sessionStorage.internet })")
+            # a full-screen ad was just now: none comes before a game
+            await page.add_init_script("sessionStorage.setItem('gamuko.adAt', String(Date.now()))")
             await page.route('**/*', phone.route)
             if name == 'lobby':
                 await lobby(page, phone)
