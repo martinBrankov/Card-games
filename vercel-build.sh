@@ -8,6 +8,7 @@ export GITHUB_SHA="${VERCEL_GIT_COMMIT_SHA:-local}"   # the builds take the vers
 node design/build.mjs app/dist/design
 PLATFORM_API=/v1/ node lobby/build.mjs app/dist/lobby
 node site/build.mjs app/dist
+node app/scripts/keep-old.mjs app/dist https://gamuko.com/   # the code of the earlier deploys, for the games that are open now
 rm -rf app/dist/team
 cp -r ai-team/web app/dist/team
 sed -i "s/__VERSION__/$(printf '%.12s' "$GITHUB_SHA")/" app/dist/team/sw.js

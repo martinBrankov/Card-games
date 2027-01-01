@@ -44,7 +44,7 @@ test('the backoffice on admin.gamuko.com has the content policy of our own serve
 
 // The script itself, on a pretended server: a clone of a small repository, and commands that only note what they were asked.
 const sh = process.platform === 'win32' ? ['C:/Program Files/Git/bin/sh.exe'].find(existsSync) : '/bin/sh';
-test('update.sh: a new commit restarts the platform if one of its files changed, and only then', { skip: sh ? false : 'no sh' }, (t) => {
+test('update.sh: a new commit asks the platform to start anew, when nobody plays, if one of its files changed, and only then', { skip: sh ? false : 'no sh' }, (t) => {
     const dir = folder(t);
     const [origin, server, bin] = ['origin', 'server', 'bin'].map((name) => join(dir, name));
     const git = (cwd, ...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'core.autocrlf=false', ...args], { cwd, encoding: 'utf8' }).trim();
@@ -69,7 +69,7 @@ test('update.sh: a new commit restarts the platform if one of its files changed,
     for (const [name, text] of Object.entries({
         curl: `echo "  \\"head_sha\\": \\"$(cat '${path(dir)}/green')\\","`,
         runuser: 'shift 3; exec "$@"', // -u games --
-        systemctl: `echo "$@" >> '${path(log)}'`,
+        systemctl: `[ "$1" = is-active ] || echo "$@" >> '${path(log)}'`,
         node: ':', // the builds: nothing new
         npm: ':',
     })) {
@@ -87,6 +87,6 @@ test('update.sh: a new commit restarts the platform if one of its files changed,
         return readFileSync(log, 'utf8').trim();
     };
     for (const file of ['server/platform/policy.mjs', 'server/platform/bots/main.mjs', 'shared/siteRules.ts', 'app/src/game/chess/game.json'])
-        assert.equal(update({ [file]: '2' }), 'restart card-platform', file);
+        assert.equal(update({ [file]: '2' }), 'kill --kill-whom=main --signal=USR2 card-platform', file);
     assert.equal(update({ 'app/src/game/chess/ChessGame.ts': '2' }), '', 'a file the platform does not run from');
 });

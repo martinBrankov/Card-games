@@ -1,6 +1,7 @@
 // The common tables (app/src/game/online) behind the real gateway: many games in one process, people and bots at them.
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { whenQuiet } from '../../quiet.mjs';
 import { bundle, fake, freePort, key, service, sleep, until } from './service.mjs';
 
 /** Starts the process of these games. `bots`: what the operators allow. */
@@ -22,7 +23,7 @@ async function tables(t, name, games, bots) {
         return typeof bots === 'function' ? bots(path, body) : bots;
     });
     const port = await freePort();
-    await service(t, bundle(t, name, games), port, {
+    const { child } = await service(t, bundle(t, name, games), port, {
         GAME_PORT: port, AUTH_PORT: auth.port, POLICY_PORT: policy.port, BOT_PORT: seats.port,
         SERVICE_KEY: key('s'), BOT_KEY: key('b'), PERSONA_SEARCH_MS: '0-1', SESSION_CHECK_MS: 500, CLIENT_URL: 'http://127.0.0.1:5173/', PUBLIC_URL: '',
     });
@@ -75,8 +76,47 @@ async function tables(t, name, games, bots) {
     sit.trouble = (answer) => (trouble = answer);
     /** What the bots' service was told, by path. */
     sit.told = (path) => seats.asked.filter((a) => a.path === path).map((a) => a.body);
+    /** What serve.mjs hears before a new version starts. */
+    sit.people = () => new Promise((done) => (child.once('message', done), child.send('people')));
     return sit;
 }
+
+test('a new version waits while anybody is here, also for a lost connection in the middle of a game', async (t) => {
+    const sit = await tables(t, 'tables', ['tic-tac-toe'], { enabled: false, delay: 10 });
+    assert.equal(await sit.people(), 0);
+    let ended = 0, over = false;
+    const [ann, eve] = [await sit('ann', 'tic-tac-toe'), await sit('eve', 'tic-tac-toe')];
+    const restart = whenQuiet(() => (over ? 0 : sit.people()), () => ended++, { every: 30, rounds: 3, log: () => {} });
+    restart();
+    restart();
+    for (const player of [ann, eve]) player.send('table:join');
+    await until(() => ann.last('table:view') && eve.last('table:view'));
+    assert.equal(await sit.people(), 2);
+    for (const player of [ann, eve]) player.close();
+    await until(() => ann.state() === 'closed' && eve.state() === 'closed');
+    await sleep(300);
+    assert.equal(await sit.people(), 1, 'the unfinished table waits for them');
+    assert.equal(ended, 0);
+    const back = await sit('ann', 'tic-tac-toe');
+    back.send('table:join');
+    await until(() => back.last('table:start'));
+    assert.equal(back.last('table:closed'), undefined);
+    assert.equal(ended, 0);
+    over = true;
+    await until(() => ended);
+    assert.equal(ended, 1);
+});
+
+test('whenQuiet: only after several quiet checks in a row, once, and not without an answer', async () => {
+    const answers = [2, 0, 0, 1, null, 0, 0, 0, 0];
+    let asked = 0, ended = 0;
+    const restart = whenQuiet(() => { const n = answers[asked++]; if (n === null) throw Error('no answer'); return n; }, () => ended++, { every: 1, rounds: 3, log: () => {} });
+    restart();
+    restart();
+    await until(() => ended);
+    await sleep(30);
+    assert.deepEqual([asked, ended], [8, 1]);
+});
 
 test('two people meet at a table, each game apart, and the game goes on after a lost connection', async (t) => {
     const sit = await tables(t, 'tables', ['tic-tac-toe', 'santase'], { enabled: false, delay: 10 });

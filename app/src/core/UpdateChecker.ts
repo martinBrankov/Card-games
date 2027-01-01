@@ -14,7 +14,8 @@ export interface UpdateCheckerOptions {
 }
 
 /**
- * Watches for a newer deploy and reloads the page when one is live.
+ * Watches for a newer deploy and reloads the page when one is live. Only for the docs and the showcase: a game is never
+ * interrupted (Martin, 1.1.2027), it has the new version the next time it is opened.
  *
  * The build writes version.json; the app knows its own version (__APP_VERSION__).
  * When they differ, the page reloads with ?v=<new version> so no cached HTML is reused.

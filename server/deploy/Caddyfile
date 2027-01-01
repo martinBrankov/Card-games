@@ -5,17 +5,20 @@
 #                                   through Vercel's /v1/ proxy); /platform/v1/launch = tickets for operators
 #   /games/<game>, …/enter          the platform's game servers (ticket page, WebSocket with the session cookie)
 #   /site/<lobby|flags>.json        the site's live settings (public, read by the lobby and the game pages)
+# stream_close_delay: who plays keeps the connection when this file changes.
 # The platform's services answer only to Host 127.0.0.1:<port>, so the proxy sets it.
 (platform-game) {
 	handle /games/{args[0]}/enter {
 		rewrite * /enter
 		reverse_proxy 127.0.0.1:{args[1]} {
 			header_up Host 127.0.0.1:{args[1]}
+			stream_close_delay 1h
 		}
 	}
 	handle /games/{args[0]} {
 		reverse_proxy 127.0.0.1:{args[1]} {
 			header_up Host 127.0.0.1:{args[1]}
+			stream_close_delay 1h
 		}
 	}
 }
@@ -25,16 +28,21 @@
 	handle /games/{args[0]}* {
 		reverse_proxy 127.0.0.1:{args[1]} {
 			header_up Host 127.0.0.1:{args[1]}
+			stream_close_delay 1h
 		}
 	}
 }
 
 api.gamuko.com {
 	handle_path /associations* {
-		reverse_proxy 127.0.0.1:8787
+		reverse_proxy 127.0.0.1:8787 {
+			stream_close_delay 1h
+		}
 	}
 	handle_path /flight* {
-		reverse_proxy 127.0.0.1:8788
+		reverse_proxy 127.0.0.1:8788 {
+			stream_close_delay 1h
+		}
 	}
 	handle /site/* {
 		reverse_proxy 127.0.0.1:9120 {
@@ -67,6 +75,7 @@ api.gamuko.com {
 	handle /games/* {
 		reverse_proxy 127.0.0.1:9133 {
 			header_up Host 127.0.0.1:9133
+			stream_close_delay 1h
 		}
 	}
 	handle /health {

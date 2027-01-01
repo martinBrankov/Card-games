@@ -13,6 +13,7 @@ import { createServer as createHttp, type IncomingMessage, type ServerResponse }
 import { createServer as createHttps } from 'node:https';
 import type { WireMessage } from '../../app/src/game/base/GameNetwork';
 import { FlightServer } from '../../app/src/game/flight/server';
+import { whenQuiet } from '../quiet.mjs';
 import { acceptUpgrade } from '../associations/ws';
 
 const PORT = Number(process.env.PORT ?? 8788);
@@ -55,6 +56,7 @@ function onRequest(req: IncomingMessage, res: ServerResponse): void {
 const tls = process.env.TLS_CERT && process.env.TLS_KEY ? { cert: readFileSync(process.env.TLS_CERT), key: readFileSync(process.env.TLS_KEY) } : null;
 const http = tls ? createHttps(tls, onRequest) : createHttp(onRequest);
 
+let people = 0;
 http.on('upgrade', (req, socket) => {
     if (!originAllowed(req.headers.origin)) {
         log(`refused origin ${req.headers.origin}`);
@@ -63,6 +65,7 @@ http.on('upgrade', (req, socket) => {
     }
     const ws = acceptUpgrade(req, socket, { maxMessage: 4 * 1024, heartbeat: 25_000 });
     if (!ws) return;
+    people++;
     const session = game.connect({ send: (msg) => ws.send(JSON.stringify(msg)) });
     let windowStart = Date.now();
     let count = 0;
@@ -76,16 +79,20 @@ http.on('upgrade', (req, socket) => {
         const msg = parse(text);
         if (msg) session.receive(msg);
     });
-    ws.onClose(() => session.close());
+    ws.onClose(() => {
+        people--;
+        session.close();
+    });
 });
 
 http.listen(PORT, HOST, () => log(`Полет: ${tls ? 'wss' : 'ws'}://${HOST}:${PORT} (origins: ${ORIGINS.join(' ')})`));
 
-for (const signal of ['SIGINT', 'SIGTERM'] as const) {
-    process.on(signal, () => {
-        log('stopping');
-        game.dispose();
-        http.close();
-        process.exit(0);
-    });
+function stop(): void {
+    log('stopping');
+    game.dispose();
+    http.close();
+    process.exit(0);
 }
+for (const signal of ['SIGINT', 'SIGTERM'] as const) process.on(signal, stop);
+// A new version (server/deploy/update.sh). A minute: whoever lost the connection comes back to the room.
+process.on('SIGUSR2', whenQuiet(() => people, stop, { rounds: 12, log }));

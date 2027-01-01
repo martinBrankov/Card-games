@@ -93,7 +93,6 @@ export class App {
         this.stage.root.addChild(launched.host.view);
         this.stage.onResize((w, h) => launched.host.resize(w, h, topInset?.(),
             controls ? controlRightInset(controls, this.stage, look) : undefined));
-        this.startUpdateChecker();
         exposeForChecks({ app: this, stage: this.stage, game: launched.game, bus: this.injector.get(APP_BUS) });
         await preroll;
         await launched.game.start();
@@ -197,7 +196,7 @@ export class App {
         exposeForChecks({ app: this, showcase, stage: this.stage, network: this.injector.get(NETWORK), bus: this.injector.get(APP_BUS) });
     }
 
-    /** Reload when a newer build is deployed (not while typing). */
+    /** The showcase reloads when a newer build is deployed (not while typing). A game never does: the next one opened is the new version. */
     private startUpdateChecker(): void {
         const keyboard = this.injector.get(KEYBOARD);
         const updater = new UpdateChecker({

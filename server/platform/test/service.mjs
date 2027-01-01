@@ -68,7 +68,7 @@ export async function fake(t, answer) {
 
 /** Starts `file` (relative to server/platform) with `env` and waits until it listens on `port`. */
 export async function service(t, file, port, env) {
-    const child = spawn(process.execPath, [file], { cwd: PLATFORM, env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn(process.execPath, [file], { cwd: PLATFORM, env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'pipe', 'ipc'] });
     let errors = '';
     child.stderr.on('data', (chunk) => (errors += chunk));
     t.after(async () => {
@@ -80,7 +80,7 @@ export async function service(t, file, port, env) {
         child.once('exit', (code) => failed(Error(file + ' ended with ' + code + ': ' + errors)));
     });
     /** POST (or `method`) `path`: `{ status, body }`. */
-    return async (path, auth, body, method = 'POST') => {
+    const ask = async (path, auth, body, method = 'POST') => {
         const res = await fetch('http://127.0.0.1:' + port + path, {
             method,
             headers: { ...(auth ? { authorization: 'Bearer ' + auth } : {}), 'content-type': 'application/json' },
@@ -88,4 +88,5 @@ export async function service(t, file, port, env) {
         });
         return { status: res.status, body: await res.json().catch(() => null) };
     };
+    return Object.assign(ask, { child });
 }

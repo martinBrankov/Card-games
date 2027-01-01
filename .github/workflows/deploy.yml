@@ -46,6 +46,9 @@ jobs:
       - name: Build the pages about the games (descriptions, rules, sitemap)
         run: node --test site/tests/site.test.mjs && node site/build.mjs app/dist
 
+      - name: Keep the code of the earlier deploys for the games that are open now
+        run: node app/scripts/keep-old.mjs app/dist https://martinbrankov.github.io/Card-games/
+
       - name: Test the AI Team model
         run: node --test ai-team/tests/model.test.mjs
 

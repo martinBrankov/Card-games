@@ -321,6 +321,10 @@ server.on('upgrade', async (req, socket, head) => {
     }
 });
 
+/** For serve.mjs, before a new version starts: the connected players, and the tables that wait for somebody to come back. */
+const people = () => [...played.values()].flatMap(({ pools }) => [...pools.values()]).reduce((sum, { connections, engine }) => sum + (connections || engine.roomCount), 0);
+process.on('message', (message) => message === 'people' && process.send(people()));
+
 setInterval(() => {
     for (const { pools } of played.values())
         for (const [pool, group] of pools) {

@@ -13,6 +13,7 @@
 // (site-store.mjs) live in the project's database once an admin gave its password in the backoffice (the login made with
 // it: $PLATFORM_STATE/database.json; the settings the database gave last: settings.json).
 import { engineRegistry, processes, withBots } from './games.mjs';
+import { whenQuiet } from '../quiet.mjs';
 import { spawn, execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -35,10 +36,11 @@ const { admin } = JSON.parse(readFileSync(keysFile, 'utf8'));
 execFileSync(process.execPath, ['build.mjs', '--no-site', ...games], { stdio: 'inherit' });
 
 const children = [];
-function run(file, env) {
-    const child = spawn(process.execPath, [file], { cwd, env: { ...process.env, ...env }, stdio: 'inherit' });
+function run(file, env, stdio = 'inherit') {
+    const child = spawn(process.execPath, [file], { cwd, env: { ...process.env, ...env }, stdio });
     children.push(child);
     child.once('exit', (code) => shutdown(code ?? 1));
+    return child;
 }
 function shutdown(code) {
     for (const child of children) child.kill();
@@ -46,6 +48,15 @@ function shutdown(code) {
 }
 process.on('SIGTERM', () => shutdown(0));
 process.on('SIGINT', () => shutdown(0));
+/** The game servers: they answer `people` with how many are there. */
+const gameServers = [];
+const people = (child) =>
+    new Promise((resolve, reject) => {
+        setTimeout(reject, 3000, Error('no answer')).unref();
+        child.once('message', resolve);
+        child.send('people');
+    });
+process.on('SIGUSR2', whenQuiet(async () => (await Promise.all(gameServers.map(people))).reduce((a, b) => a + b, 0), () => shutdown(0)));
 
 const common = { SERVICE_KEY: key(), AUTH_PORT: base + 1, POLICY_PORT: base };
 // Test sessions of the backoffice (only admins reach them).
@@ -84,5 +95,6 @@ run('policy.mjs', {
     OPERATORS: operators,
 });
 run('auth.mjs', { ...common, ...preview, GAMES: games.join(','), OPERATOR_KEYS: '{}' });
-for (const { name, port } of processes(games)) run('.build/' + name + '.mjs', { ...(name === 'flight' ? {} : bots), ...common, GAME_PORT: base + port });
+for (const { name, port } of processes(games))
+    gameServers.push(run('.build/' + name + '.mjs', { ...(name === 'flight' ? {} : bots), ...common, GAME_PORT: base + port }, ['inherit', 'inherit', 'inherit', 'ipc']));
 console.log('Platform on 127.0.0.1:' + base + ' · public ' + process.env.PUBLIC_URL + ' · state ' + state);

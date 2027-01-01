@@ -21,8 +21,14 @@ SITE="https://gamuko.com/"          # play.html of the platform's games
 SPARSE="server app/src app/scripts lobby/data shared"
 
 export DEBIAN_FRONTEND=noninteractive
+export NEEDRESTART_SUSPEND=1   # new system packages restart none of our services here
 APT="apt-get -y -qq -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold"
 
+# A running service gets its new version when nobody plays (server/quiet.mjs).
+new_version() {
+    systemctl enable --quiet "$1"
+    if systemctl is-active --quiet "$1"; then systemctl kill --kill-whom=main --signal=USR2 "$1"; else systemctl restart "$1"; fi
+}
 as_games() { runuser -u games -- env HOME="$DIR" "$@"; }
 
 echo "== packages (Node 24 from NodeSource, Caddy from its own repository)"
@@ -90,17 +96,18 @@ done
 printf 'PLATFORM_STATE=/var/lib/card-platform\nPUBLIC_URL=https://%s/\nCLIENT_URL=%s\nBASE_PORT=9120\n' "$DOMAIN" "$SITE" > /etc/card-games/platform.env
 install -m 0644 "$SRC/card-game@.service" "$SRC/card-platform.service" "$SRC/card-games-update.service" "$SRC/card-games-update.timer" /etc/systemd/system/
 install -m 0755 "$SRC/update.sh" /usr/local/bin/card-games-update
-sed "s/api\.gamuko\.com/$DOMAIN/" "$SRC/Caddyfile" > /etc/caddy/Caddyfile
+sed "s/api\.gamuko\.com/$DOMAIN/" "$SRC/Caddyfile" > /etc/caddy/Caddyfile.new
+proxy_changed=$(cmp -s /etc/caddy/Caddyfile.new /etc/caddy/Caddyfile || echo 1)
+mv /etc/caddy/Caddyfile.new /etc/caddy/Caddyfile
 caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null 2>&1
 systemctl daemon-reload
 for entry in $GAMES; do
-    systemctl enable --quiet "card-game@${entry%%:*}"
-    systemctl restart "card-game@${entry%%:*}"
+    new_version "card-game@${entry%%:*}"
 done
-systemctl enable --quiet card-platform
-systemctl restart card-platform
+new_version card-platform
 systemctl enable --quiet --now card-games-update.timer
 systemctl enable --quiet caddy
-systemctl reload caddy 2>/dev/null || systemctl restart caddy
+# a reload without a change would still cut the connections of whoever plays
+[ -z "$proxy_changed" ] && systemctl is-active --quiet caddy || systemctl reload caddy 2>/dev/null || systemctl restart caddy
 
 echo "== done: https://$DOMAIN/associations, /flight and /platform/v1/ (once DNS points here)"
