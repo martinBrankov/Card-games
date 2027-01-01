@@ -10,8 +10,8 @@ export interface SvaraConfig {
         /** Chips: „190 чипа“. */
         chips: (amount: number) => string;
         pot: string;
-        stages: { bet: string; showdown: string; svara: string };
-        hints: { yourBet: string; botTurn: (name: string) => string; won: string; lost: string; folded: string; svara: string; rules: string };
+        /** Under the seats that play again for the pot. */
+        svara: string;
         actions: { check: string; bet: (amount: number) => string; call: (amount: number) => string; raise: (to: number) => string; fold: string; next: string; svara: string; newGame: string };
         /** Short speech under a seat. */
         says: { check: string; bet: (amount: number) => string; call: string; raise: (to: number) => string; fold: string };
@@ -33,16 +33,7 @@ export const DEFAULT_SVARA_CONFIG: SvaraConfig = {
         subtitle: 'Три карти · най-много точки',
         chips: (n) => `${n.toLocaleString('bg-BG')} чипа`,
         pot: 'Пот',
-        stages: { bet: 'Залагане', showdown: 'Разкриване', svara: 'Свара!' },
-        hints: {
-            yourBet: 'Твой ход',
-            botTurn: (name) => `${name} мисли…`,
-            won: 'Ти взе пота',
-            lost: 'Потът отива при друг',
-            folded: 'Ти се отказа',
-            svara: 'Равни точки – свара за целия пот',
-            rules: 'Боя: сбор · 2 аса 22 · 7♣ е жокер 11 · 3 седмици 34',
-        },
+        svara: 'Свара!',
         actions: {
             check: 'Пас',
             bet: (n) => `Заложи ${n}`,

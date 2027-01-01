@@ -1,4 +1,4 @@
-import { ActionBar, Backdrop, Banner, ChipStack, Hand, PlayerSeat, TextPlate, deckCards } from '../../components';
+import { ActionBar, Backdrop, Banner, ChipStack, Hand, PlayerSeat, deckCards } from '../../components';
 import { GameFactory } from '../base/GameFactory';
 import { cardFaceRole } from '../base/GameHost';
 import { GOLD, GoldSkin, type GoldAvatar } from '../skins/GoldSkin';
@@ -17,8 +17,6 @@ export interface SvaraComponents {
     opponentHands: Record<Exclude<Seat, 'you'>, Hand>;
     playerHand: Hand;
     pot: ChipStack;
-    stage: TextPlate;
-    hint: TextPlate;
     actions: ActionBar;
     banner: Banner;
 }
@@ -56,8 +54,6 @@ export class SvaraFactory extends GameFactory<SvaraConfig, SvaraComponents, Svar
             opponentHands: { georgi: this.createHand(OPPONENT_CARD_WIDTH, 130, false), maria: this.createHand(OPPONENT_CARD_WIDTH, 130, false) },
             playerHand: this.createHand(OPPONENT_CARD_WIDTH, 300, true),
             pot: this.create(ChipStack, { amount: 0, showZero: true, chipSize: 30, format: (n: number) => `${this.config.texts.pot} ${this.config.texts.chips(n)}` }),
-            stage: this.createPlate(240, 34, 0.6, gold),
-            hint: this.createPlate(300, 26, 0.55, null).asHint(),
             actions: this.createActionBar(gold),
             banner: this.create(Banner, { width: 300, height: 92, ...gold?.banner() }),
         };
@@ -96,10 +92,6 @@ export class SvaraFactory extends GameFactory<SvaraConfig, SvaraComponents, Svar
             playDistance: 0,
             assets: { back: this.asset('cardBack'), faces: this.cardFaces(DECK) },
         });
-    }
-
-    private createPlate(width: number, height: number, fontScale: number, gold: GoldSkin | null): TextPlate {
-        return this.create(TextPlate, { width, height, fontScale, texts: { text: '' }, assets: { background: gold && height > 30 ? gold.plate() : null, icon: null } });
     }
 
     private createActionBar(gold: GoldSkin | null): ActionBar {

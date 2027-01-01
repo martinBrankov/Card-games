@@ -51,8 +51,6 @@ export class SvaraGame extends Game<SvaraConfig, SvaraCommands, SvaraOutput> {
     private parts!: SvaraComponents;
     private logic!: SvaraLogic;
     private size: SceneSize = { width: 390, height: 844 };
-    /** The hand being played is a svara. */
-    private svaraHand = false;
 
     constructor(settings: Settings<SvaraConfig> | undefined, host: GameHost) {
         super('Svara', DEFAULT_SVARA_CONFIG, settings, host);
@@ -106,7 +104,7 @@ export class SvaraGame extends Game<SvaraConfig, SvaraCommands, SvaraOutput> {
     /** Back to front: the backdrop first, the banner on top. */
     private sceneOrder() {
         const p = this.parts;
-        return [p.backdrop, p.opponentHands.georgi, p.opponentHands.maria, p.seats.georgi, p.seats.maria, p.pot, p.stage, p.hint, p.playerHand, p.seats.you, p.actions, p.banner];
+        return [p.backdrop, p.opponentHands.georgi, p.opponentHands.maria, p.seats.georgi, p.seats.maria, p.pot, p.playerHand, p.seats.you, p.actions, p.banner];
     }
 
     // ---------------------------------------------------------------- player → logic
@@ -157,12 +155,11 @@ export class SvaraGame extends Game<SvaraConfig, SvaraCommands, SvaraOutput> {
             if (seat === 'you') p.playerHand.commands.emit('sync', { cards: hands.you, from: p.pot.topPoint() });
             else p.opponentHands[seat].commands.emit('sync', { cards: hands[seat], from: p.pot.topPoint() });
         }
-        if (svara) for (const seat of seats) p.seats[seat].commands.emit('setStatus', this.config.texts.stages.svara);
+        if (svara) for (const seat of seats) p.seats[seat].commands.emit('setStatus', this.config.texts.svara);
         else p.seats[dealer].commands.emit('setStatus', this.config.texts.dealer);
         if (!svara) for (const seat of seats) p.seats[seat].commands.emit('wager', { amount: pot / seats.length, to: p.pot.topPoint() });
         p.pot.commands.emit('setAmount', pot);
         this.showBalances(balances);
-        this.svaraHand = svara;
         this.notify('handStarted');
         this.notify('stage', 'bet');
     }
@@ -252,7 +249,7 @@ export class SvaraGame extends Game<SvaraConfig, SvaraCommands, SvaraOutput> {
         return 'none';
     }
 
-    /** Changes when the buttons, the texts or the highlighted seat must be updated. */
+    /** Changes when the buttons or the highlighted seat must be updated. */
     private viewKey(snapshot: Snapshot): string {
         const { stage, pending, betting, handNumber, gameWinner } = snapshot.context;
         return [this.modeOf(snapshot), stage, pending[0], betting.currentBet, betting.committed.you, handNumber, gameWinner, snapshot.matches('dealing')].join('|');
@@ -263,25 +260,12 @@ export class SvaraGame extends Game<SvaraConfig, SvaraCommands, SvaraOutput> {
         if (!snapshot) return;
         const mode = this.modeOf(snapshot);
         this.showTurn(snapshot, mode);
-        this.showTexts(snapshot, mode);
         this.refreshActions();
     }
 
     private showTurn(snapshot: Snapshot, mode: Mode): void {
         const turn = mode === 'next' || mode === 'newGame' ? null : snapshot.context.pending[0] ?? null;
         for (const seat of SEATS) this.parts.seats[seat].commands.emit('setActive', { active: seat === turn });
-    }
-
-    private showTexts(snapshot: Snapshot, mode: Mode): void {
-        const { pending, result, active } = snapshot.context;
-        const texts = this.config.texts;
-        let hint = texts.hints.rules;
-        if (mode === 'bet') hint = this.svaraHand ? texts.hints.svara : texts.hints.yourBet;
-        else if (mode === 'next') hint = result?.svara ? texts.hints.svara : !active.includes('you') ? texts.hints.folded : result?.winners.includes('you') ? texts.hints.won : texts.hints.lost;
-        else if (pending[0] && pending[0] !== 'you') hint = texts.hints.botTurn(this.config.names[pending[0]]);
-        const stage = mode === 'next' || mode === 'newGame' ? (result?.svara ? 'svara' : 'showdown') : this.svaraHand ? 'svara' : 'bet';
-        this.parts.stage.commands.emit('setText', texts.stages[stage]);
-        this.parts.hint.commands.emit('setText', hint);
     }
 
     /** Shows the buttons of the mode („Играй сварата“ after a tie). */
@@ -330,8 +314,6 @@ export class SvaraGame extends Game<SvaraConfig, SvaraCommands, SvaraOutput> {
         center(p.opponentHands.maria, right, at.opponentHandY);
         place(p.banner, at.centerX, at.bannerY);
         place(p.pot, at.centerX, at.potY);
-        center(p.stage, at.centerX, at.stageY);
-        center(p.hint, at.centerX, at.hintY);
         center(p.playerHand, at.centerX, at.handY);
         place(p.seats.you, at.youX - 52, at.youY);
         center(p.actions, at.centerX, at.actionsY);
@@ -345,16 +327,14 @@ interface Spots {
     opponentHandY: number;
     bannerY: number;
     potY: number;
-    stageY: number;
-    hintY: number;
     handY: number;
     youX: number;
     youY: number;
     actionsY: number;
 }
 
-/** Phone: the opponents on top, pot and stage in the middle, your cards, balance and buttons below. */
-const TALL: Spots = { centerX: 200, opponentX: [100, 300], seatY: 3, opponentHandY: 132, bannerY: 302, potY: 248, stageY: 290, hintY: 325, handY: 351, youX: 200, youY: 500, actionsY: 630 };
+/** Phone: the opponents on top, the pot in the middle, your cards, balance and buttons below. */
+const TALL: Spots = { centerX: 200, opponentX: [100, 300], seatY: 3, opponentHandY: 132, bannerY: 302, potY: 276, handY: 351, youX: 200, youY: 500, actionsY: 630 };
 
 /** Desktop: the table on its side – opponents along the top, you along the bottom. */
-const WIDE: Spots = { centerX: 600, opponentX: [380, 820], seatY: 52, opponentHandY: 184, bannerY: 300, potY: 258, stageY: 300, hintY: 340, handY: 391, youX: 330, youY: 440, actionsY: 590 };
+const WIDE: Spots = { centerX: 600, opponentX: [380, 820], seatY: 52, opponentHandY: 184, bannerY: 300, potY: 290, handY: 391, youX: 330, youY: 440, actionsY: 590 };
