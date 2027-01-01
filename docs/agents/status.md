@@ -99,6 +99,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- 2027-01-01 · **Flappy**. Gold swallow coin (gpt-originals 5fcc81c4) uses the sprite pool and stays visible edge-on. Scoring and pickup bounds unchanged.
+
 - 2027-01-01 · **War online: everybody turns only their own cards** (Martin: „когато натисна обърни карта се обръща карта от неговото тесте“). Cause: `online.ts` had `turns: []` from the time both cards were turned together, so any tap played the leader's card. Now the machine has `rivalReady` / `rivalTie` and the table knows whose turn it is (also its clock). The banner „… взима N карти“ is gone.
 - 2027-01-01 · **Bridge** (Martin): while the cards are played your portrait is under your hand; the names in the bidding history are upright letters one under another (`TextPlate.sideHeading`).
 - 2027-01-01 · **A deploy never interrupts a game** (Martin: „след деплои да не се рефрешват активните игри и да не се прекъсва играта на активните играчи“). Pages: `play.html` has no `UpdateChecker` any more (docs and showcase keep it); `app/scripts/keep-old.mjs` carries the hashed files of earlier deploys for 48 h (both hosts), so an open game still loads its later parts. Servers: `update.sh` / `setup.sh` send SIGUSR2 and the server ends itself when nobody is there (`server/quiet.mjs`; `serve.mjs` asks its game processes `people`). No upper limit on the wait: with somebody always online a new server version would not start – then the next step is two versions side by side. Caddy reloads only when its file changed and keeps open connections an hour (`stream_close_delay`).

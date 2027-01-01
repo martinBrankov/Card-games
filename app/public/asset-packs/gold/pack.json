@@ -513,6 +513,7 @@
     "snakeBody": "games/snake/body@2x.webp",
     "snakeLawn": "games/snake/lawn@2x.webp",
     "flappyBird": "games/flappy/bird@2x.webp",
+    "flappyCoin": "games/flappy/coin@2x.webp",
     "flappySky": "games/flappy/sky@2x.webp",
     "flappyColumn": "games/flappy/column@2x.webp",
     "fishingLake": "games/fishing/lake@2x.webp",

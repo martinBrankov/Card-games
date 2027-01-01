@@ -291,10 +291,11 @@
 
 ## Летящо птиче (`flappy`) · пакет `gold` – ✅ нарисувано и свързано в Gold на 12.12.2026
 
-Небето, колоните и птицата са от кода (наш вид); от GPT са фонът и заглавието.
+В Gold монетата се върти в отвора между колоните. Оригиналът на `flappy/coin` е в `gpt-originals` (5fcc81c4).
 
 | код | роля | какво | форма | фон | описание |
 |---|---|---|---|---|---|
+| `flappy/coin` | `flappyCoin` | златна монета | 1:1 | прозрачен | Gold coin with an embossed flying swallow and a polished rim |
 | `flappy/background` | `backgroundFlappy` | фон | 2:3 | цял | Ruins of an old hilltop fortress at dusk for a phone screen: broken stone columns and walls at the edges, swallows far away, a warm orange-blue sky; calm in the middle (the sky field goes there), no readable words, not the look of any known game |
 | `flappy/title` | `flappyTitle` | заглавие „ЛЕТЯЩО ПТИЧЕ“ | 3:2 широко | прозрачен | The title plate with the words „ЛЕТЯЩО ПТИЧЕ“ in the gold style of the other titles, a small swallow in flight on its side |
 

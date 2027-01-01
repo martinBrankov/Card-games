@@ -17,6 +17,7 @@ export interface FlyerFieldConfig {
         flappySkyImage: string | null;
         flappyColumnImage: string | null;
         flappyBirdImage: string | null;
+        flappyCoinImage: string | null;
         sky: number;
         skyLow: number;
         hills: number;
@@ -65,6 +66,7 @@ const DEFAULTS: FlyerFieldConfig = {
         flappySkyImage: null,
         flappyColumnImage: null,
         flappyBirdImage: null,
+        flappyCoinImage: null,
         sky: 0x5b8fd6,
         skyLow: 0xf3c98b,
         hills: 0x6b7f9e,
@@ -155,6 +157,7 @@ export class FlyerField extends Component<FlyerFieldConfig, FlyerFieldCommands, 
         for (let x = -((s.time * 140) % 28); x < width; x += 28) sc.rect(x, ground + 10, 14, 3).fill({ color: 0x000000, alpha: 0.18 });
         this.sprites.beginFrame();
         const g = this.things.clear();
+        const coin = this.loadedTexture(assets.flappyCoinImage);
         for (const c of s.columns) {
             const top = c.middle - c.gap / 2;
             const bottom = c.middle + c.gap / 2;
@@ -163,7 +166,8 @@ export class FlyerField extends Component<FlyerFieldConfig, FlyerFieldCommands, 
             if (c.coin) {
                 const cx = c.x + columnWidth / 2;
                 const squeeze = Math.abs(Math.cos(s.time * 4));
-                g.ellipse(cx, c.middle, 8 * squeeze + 1, 8).fill(assets.coin).stroke({ color: 0xb8860b, width: 1.5 });
+                if (coin) this.sprites.place(coin, cx, c.middle, 10 + 12 * squeeze, 22);
+                else g.ellipse(cx, c.middle, 8 * squeeze + 1, 8).fill(assets.coin).stroke({ color: 0xb8860b, width: 1.5 });
             }
         }
         // the swallow: tilted by its speed, wings beating

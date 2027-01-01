@@ -76,6 +76,7 @@ ASSOCIATION_CARDS = ('moon-door', 'paper-tide', 'cloud-stairs', 'sun-key', 'lant
 
 # code → (file in the packs folder, how, longest side px)
 PICTURES = {
+    'flappy/coin': ('gold/games/flappy/coin@2x.webp', 'square', 128),
     'ludo/background': ('ludo/background@2x.webp', 'narrow', 0),
     'ludo/board': ('ludo/board@2x.webp', 'full', 1024),
     'ludo/dice-tray': ('ludo/dice-tray@2x.webp', 'square', 512),
