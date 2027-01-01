@@ -1,14 +1,19 @@
+import { BRIDGE, bridgeAt, floorAt } from '../../components/sprintTrack';
+
 export type Action = 'left' | 'right' | 'up' | 'down' | 'start' | 'pause';
 export interface Prop {
     lane: number;
     at: number;
-    kind: 'log' | 'gate' | 'rock' | 'nut' | 'heart';
+    kind: 'log' | 'gate' | 'rock' | 'coin' | 'heart';
     height: number;
 }
 export interface Run {
     phase: 'ready' | 'running' | 'paused' | 'over';
     lane: number;
     x: number;
+    floor: number;
+    cameraFloor: number;
+    /** Height above the current running surface. */
     y: number;
     vy: number;
     slide: number;
@@ -16,10 +21,11 @@ export interface Run {
     distance: number;
     time: number;
     hearts: number;
-    nuts: number;
+    coins: number;
     safe: number;
     seed: number;
     next: number;
+    nextBridge: number;
     objects: Prop[];
 }
 /** Hearts at the start, and the most one can have. */
@@ -33,6 +39,8 @@ export function fresh(seed: number): Run {
         phase: 'ready',
         lane: 0,
         x: 0,
+        floor: 0,
+        cameraFloor: 0,
         y: 0,
         vy: 0,
         slide: 0,
@@ -40,25 +48,45 @@ export function fresh(seed: number): Run {
         distance: 0,
         time: 0,
         hearts: HEARTS,
-        nuts: 0,
+        coins: 0,
         safe: 0,
         seed,
         next: 24,
+        nextBridge: BRIDGE.first,
         objects: [],
     };
-    for (let i = 0; i < 5; i++) s.objects.push({ at: 5 + i * 2.7, lane: 0, kind: 'nut', height: 0.83 });
+    for (let i = 0; i < 5; i++) s.objects.push({ at: 5 + i * 2.7, lane: 0, kind: 'coin', height: 0.83 });
     populate(s);
     return s;
 }
-export const score = (s: Run) => Math.floor(s.distance) + 5 * s.nuts;
+export const score = (s: Run) => Math.floor(s.distance) + 5 * s.coins;
 function populate(s: Run) {
     const roll = (n: number) => {
         s.seed = (Math.imul(s.seed, 1664525) + 1013904223) >>> 0;
         return Math.floor((s.seed / 4294967296) * n);
     };
+    // A continuous line of coins leads from the approach up onto the deck and back down.
+    while (s.nextBridge < s.distance + 105) {
+        const lane = bridgeAt(s.nextBridge)!.lane;
+        for (let i = -3; i <= BRIDGE.length; i += 3) {
+            const at = s.nextBridge + i;
+            s.objects.push({ at, lane, kind: 'coin', height: floorAt(at, lane) + 0.83 });
+        }
+        s.nextBridge += BRIDGE.period;
+    }
     while (s.next < s.distance + 105) {
         const at = s.next,
             free = at === 24 ? 1 : roll(3) - 1;
+        // Keep the approach clear and a route open on the ground alongside each bridge.
+        const bridge = bridgeAt(at) ?? bridgeAt(at + 7) ?? bridgeAt(at - 5);
+        if (bridge) {
+            const kind = (['gate', 'log', 'rock'] as const)[roll(3)];
+            s.objects.push({ at, lane: -bridge.lane, kind, height: 0 });
+            if (at > HEART_FROM && roll(HEART_EVERY) === 0)
+                s.objects.push({ at, lane: 0, kind: 'heart', height: 0.83 });
+            s.next += 17 + roll(6);
+            continue;
+        }
         const blocked = [-1, 0, 1].filter((l) => l !== free);
         if (roll(2)) blocked.reverse();
         if (at === 24) blocked.sort((a, b) => b - a);
@@ -69,10 +97,10 @@ function populate(s: Run) {
         }
         const jump = blocked.find((l) => s.objects.some((o) => o.at === at && o.lane === l && o.kind === 'log'));
         const arc = jump !== undefined && (at === 24 || roll(2) === 0);
-        // a heart takes the place of the middle acorn
+        // a heart takes the place of the middle coin
         const heart = at > HEART_FROM && roll(HEART_EVERY) === 0;
         for (let i = -2; i <= 2; i++)
-            s.objects.push({ at: at + i * 2.1, lane: arc ? jump! : free, kind: heart && !i ? 'heart' : 'nut', height: arc ? 2.45 - i * i * 0.37 : 0.83 });
+            s.objects.push({ at: at + i * 2.1, lane: arc ? jump! : free, kind: heart && !i ? 'heart' : 'coin', height: arc ? 2.45 - i * i * 0.37 : 0.83 });
         s.next += 17 + roll(6);
     }
 }
@@ -102,17 +130,30 @@ export function tick(s: Run, dt: number): Run {
         dt -= h;
         c.time += h;
         c.distance += Math.min(21, 10 + c.distance * 0.014) * h;
+        const previousFloor = c.floor;
+        const oldX = c.x;
         c.x += Math.sign(c.lane - c.x) * Math.min(Math.abs(c.lane - c.x), h * 6.4);
+        c.floor = floorAt(c.distance, c.x);
+        // No climbing a vertical wall from the side. Jumping onto the low part is allowed.
+        if (c.floor > previousFloor + c.y + 0.15) {
+            c.x = oldX;
+            c.lane = Math.round(oldX);
+            c.floor = floorAt(c.distance, oldX);
+        }
+        // Follow a ramp on foot. Keep world height in flight or when stepping off a ledge.
+        if (c.y > 0 || c.vy > 0 || previousFloor - c.floor > 0.08) c.y += previousFloor - c.floor;
         c.vy -= 24 * h;
         c.y = Math.max(0, c.y + h * c.vy);
         if (!c.y) c.vy = 0;
+        // Track the ramps, easing down over the duration of a fall off the deck.
+        c.cameraFloor = Math.max(c.floor, c.cameraFloor - 6.5 * h);
         c.slide = Math.max(0, c.slide - h);
         c.safe = Math.max(0, c.safe - h);
         for (const o of c.objects) {
             if (Math.abs(o.lane - c.x) > 0.48 || Math.abs(o.at - c.distance) > 0.72) continue;
-            if (o.kind === 'nut' || o.kind === 'heart') {
-                if (Math.abs(c.y + 0.78 - o.height) < 1.02) {
-                    if (o.kind === 'nut') c.nuts++;
+            if (o.kind === 'coin' || o.kind === 'heart') {
+                if (Math.abs(c.floor + c.y + 0.78 - o.height) < 1.02) {
+                    if (o.kind === 'coin') c.coins++;
                     else c.hearts = Math.min(MAX_HEARTS, c.hearts + 1);
                     c.objects = c.objects.filter((p) => p !== o);
                 }

@@ -9,7 +9,7 @@ export const SPRINT_TEXTS: SprintTexts = {
     title: 'ГОРСКИ СПРИНТ 3D',
     paused: 'ПАУЗА',
     over: 'КРАЙ НА БЯГАНЕТО',
-    result: '{metres} м   •   {nuts} жълъда   •   {score} т.',
+    result: '{metres} м   •   {coins} монети   •   {score} т.',
     best: 'Рекорд  {n}',
     start: 'СТАРТ',
     resume: 'ПРОДЪЛЖИ',

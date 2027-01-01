@@ -16,13 +16,13 @@ const BEST_KEY = 'forest-sprint.best';
 
 class SprintFactory extends GameFactory<Config, SprintView, SprintLogic> {
     protected readonly assetRoles = [];
-    protected readonly optionalAssetRoles = ['sprintTitle', 'runnerAcorn', 'rabbitHeart'];
+    protected readonly optionalAssetRoles = ['sprintTitle', 'sprintCoin', 'rabbitHeart'];
     createComponents() {
         return this.create(SprintView, {
             lite: this.config.lite,
             models: this.host.packUrl('forest-sprint'),
             title: this.optionalAsset('sprintTitle') ?? '',
-            nut: this.optionalAsset('runnerAcorn') ?? '',
+            coin: this.optionalAsset('sprintCoin') ?? '',
             heart: this.optionalAsset('rabbitHeart') ?? '',
             texts: this.config.texts,
         });
@@ -85,7 +85,7 @@ export class SprintGame extends Game<Config, { restart: void }, { collect: void;
                 if (before.y > 0) this.notify('land');
                 else if (!c.slide && Math.floor(c.time * 4) !== Math.floor(before.time * 4)) this.notify('step');
             }
-            if (c.nuts > previous.nuts) this.notify('collect');
+            if (c.coins > previous.coins) this.notify('collect');
             if (c.hearts > previous.hearts && previous.phase === 'running') this.notify('heart');
             if (c.hearts < previous.hearts) this.notify('hit');
             if (c.phase === 'over' && score(c) > this.best) {

@@ -4,10 +4,10 @@ import { sceneNeeds } from '../elements/base/pending';
 import versions from './forest-assets.json';
 import { SprintFox } from './SprintFox';
 
-type Prop = 'log' | 'rock' | 'sign' | 'acorn' | 'fir' | 'maple';
+type Prop = 'log' | 'rock' | 'sign' | 'fir' | 'maple';
 type Model = Prop | 'fox';
-const capacities: Record<Prop, number> = { log: 24, rock: 100, sign: 24, acorn: 64, fir: 60, maple: 60 };
-const turns: Record<Model, number> = { fox: T.MathUtils.degToRad(150.64), acorn: 0, log: 0, rock: 0, sign: 0, fir: 0, maple: 0 };
+const capacities: Record<Prop, number> = { log: 24, rock: 100, sign: 24, fir: 60, maple: 60 };
+const turns: Record<Model, number> = { fox: T.MathUtils.degToRad(150.64), log: 0, rock: 0, sign: 0, fir: 0, maple: 0 };
 
 function release(mesh: T.Mesh) {
     mesh.geometry.dispose();
@@ -58,7 +58,7 @@ export class ForestModels {
                     mat.metalness = 0;
                     mat.roughness = 0.83;
                     mat.emissiveMap = mat.map;
-                    mat.emissive.setScalar(id === 'acorn' ? 0.56 : 0.13);
+                    mat.emissive.setScalar(0.13);
                 }
                 meshes.push(child);
             });
@@ -102,7 +102,7 @@ export class ForestModels {
         if (!group || group[0].count >= capacities[id]) return false;
         const obj = this.matrix;
         obj.position.set(x, y, z);
-        obj.rotation.set(id === 'acorn' ? -0.32 : 0, angle, 0, 'XYZ');
+        obj.rotation.set(0, angle, 0, 'XYZ');
         obj.scale.set(w, h, d);
         obj.updateMatrix();
         for (const batch of group) batch.setMatrixAt(batch.count++, obj.matrix);

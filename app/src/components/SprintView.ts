@@ -13,13 +13,15 @@ export interface SprintState {
     lane: number;
     y: number;
     vy: number;
+    floor: number;
+    cameraFloor: number;
     time: number;
     distance: number;
     slide: number;
     slideSince: number;
     safe: number;
     hearts: number;
-    nuts: number;
+    coins: number;
     best: number;
     score: number;
     objects: readonly { at: number; lane: number; height: number; kind: string }[];
@@ -45,7 +47,7 @@ export interface SprintViewConfig {
     /** The forest-sprint pack's address for the 3D models (`host.packUrl`); '' = the drawn shapes only. */
     models: string;
     title: string;
-    nut: string;
+    coin: string;
     heart: string;
     texts: SprintTexts;
 }
@@ -54,7 +56,7 @@ type Config = SprintViewConfig;
 const DEFAULTS: Config = {
     models: '',
     title: '',
-    nut: '',
+    coin: '',
     heart: '',
     lite: false,
     texts: { keys: '', starting: '', loading: '', metres: '{n}', title: '', paused: '', over: '', result: '', best: '{n}', start: '', resume: '', again: '' },
@@ -62,7 +64,7 @@ const DEFAULTS: Config = {
 
 /** A picked thing on its way to its counter: where it was picked (px), how big, and how far it is (0…1). */
 interface Flight {
-    kind: 'nut' | 'heart';
+    kind: 'coin' | 'heart';
     x: number;
     y: number;
     size: number;
@@ -89,11 +91,11 @@ export class SprintView extends Component<Config, Commands, Output> {
     private hud = new Graphics();
     private crest = new Sprite();
     private logo = new Sprite();
-    private nut = new Sprite();
+    private coin = new Sprite();
     private readonly heart = new Sprite();
     private readonly flying = new Container();
     private flights: Flight[] = [];
-    private readonly pulse = { nut: 0, heart: 0 };
+    private readonly pulse = { coin: 0, heart: 0 };
     private labels: Text[] = [];
     private readonly help = new Container();
     private readonly helpShade = this.help.addChild(new Graphics());
@@ -109,7 +111,7 @@ export class SprintView extends Component<Config, Commands, Output> {
     declare readonly sceneReady?: Promise<void>;
     constructor(settings?: Settings<Config>, context?: ComponentContext) {
         super('SprintView', DEFAULTS, settings, context);
-        this.addChild(this.terrain, this.hud, this.panes, this.logo, this.nut, this.heart, this.flying, this.help, this.crest);
+        this.addChild(this.terrain, this.hud, this.panes, this.logo, this.coin, this.heart, this.flying, this.help, this.crest);
         this.crest.anchor.set(0.5);
         this.crest.visible = false;
         if (this.context.dialogCrest) this.crest.texture = this.context.dialogCrest;
@@ -117,11 +119,11 @@ export class SprintView extends Component<Config, Commands, Output> {
         shadeHint(this.helpShade, 0, 0, this.keys.width, this.keys.height);
         this.help.visible = false;
         this.logo.texture = this.loadedTexture(this.config.title) ?? Texture.EMPTY;
-        this.nut.texture = this.loadedTexture(this.config.nut) ?? Texture.EMPTY;
+        this.coin.texture = this.loadedTexture(this.config.coin) ?? Texture.EMPTY;
         this.heart.texture = this.loadedTexture(this.config.heart) ?? Texture.EMPTY;
         this.heart.anchor.set(0.5);
         this.logo.anchor.set(0.5);
-        this.nut.anchor.set(0.5);
+        this.coin.anchor.set(0.5);
         this.eventMode = 'static';
         this.onCommand('resize', ({ width, height, topInset = 0 }) => {
             this.topInset = topInset;
@@ -231,11 +233,11 @@ export class SprintView extends Component<Config, Commands, Output> {
     private follow(before: SprintState | undefined, s: SprintState): void {
         if (!before || s.distance < before.distance || s.phase === 'ready') {
             this.flights = [];
-            this.pulse.nut = this.pulse.heart = 0;
+            this.pulse.coin = this.pulse.heart = 0;
             return;
         }
         const dt = s.time - before.time;
-        for (const kind of ['nut', 'heart'] as const) this.pulse[kind] = Math.max(0, this.pulse[kind] - dt / PULSE_S);
+        for (const kind of ['coin', 'heart'] as const) this.pulse[kind] = Math.max(0, this.pulse[kind] - dt / PULSE_S);
         this.flights = this.flights.filter((flight) => {
             flight.age += dt / FLIGHT_S;
             if (flight.age < 1) return true;
@@ -245,7 +247,7 @@ export class SprintView extends Component<Config, Commands, Output> {
         if (!this.world || s.objects === before.objects) return;
         const left = new Set(s.objects);
         for (const o of before.objects) {
-            if ((o.kind !== 'nut' && o.kind !== 'heart') || left.has(o) || o.at < s.distance - 2) continue;
+            if ((o.kind !== 'coin' && o.kind !== 'heart') || left.has(o) || o.at < s.distance - 2) continue;
             const { x, y, unit } = this.world.project(before, o.at, o.lane, o.height);
             this.flights.push({ kind: o.kind, x: x * this.w, y: y * (this.h + this.topInset) - this.topInset, size: unit * this.w * 0.9, age: 0 });
         }
@@ -256,12 +258,12 @@ export class SprintView extends Component<Config, Commands, Output> {
             const sprite = (this.flying.children[i] as Sprite | undefined) ?? this.flying.addChild(new Sprite({ anchor: 0.5 }));
             const end = to[flight.kind];
             const t = flight.age * flight.age * (3 - 2 * flight.age);
-            const texture = (flight.kind === 'nut' ? this.nut : this.heart).texture;
+            const texture = (flight.kind === 'coin' ? this.coin : this.heart).texture;
             sprite.visible = true;
             sprite.texture = texture;
             sprite.scale.set((flight.size + (end.size - flight.size) * t) / Math.max(1, texture.height));
             sprite.position.set(flight.x + (end.x - flight.x) * t * t, flight.y + (end.y - flight.y) * t);
-            sprite.rotation = flight.kind === 'nut' ? (1 - t) * 0.9 : 0;
+            sprite.rotation = flight.kind === 'coin' ? (1 - t) * 0.9 : 0;
         });
         for (let i = this.flights.length; i < this.flying.children.length; i++) this.flying.children[i].visible = false;
     }
@@ -284,7 +286,7 @@ export class SprintView extends Component<Config, Commands, Output> {
         }
     }
     private useCanvas() {
-        this.attach(new SprintCanvas());
+        this.attach(new SprintCanvas(this.config.models));
     }
     protected render() {
         const s = this.state;
@@ -296,7 +298,7 @@ export class SprintView extends Component<Config, Commands, Output> {
             g = this.hud.clear();
         this.panes.reset();
         for (const label of this.labels) label.visible = false;
-        this.crest.visible = this.nut.visible = this.heart.visible = this.logo.visible = this.flying.visible = false;
+        this.crest.visible = this.coin.visible = this.heart.visible = this.logo.visible = this.flying.visible = false;
         let n = 0;
         const text = (value: string, x: number, y: number, size: number, color = 0xffffff, alpha = 1, caption = false) => {
             const label = this.labels[n] ?? (this.labels[n] = this.addChild(new Text({ style: { fontFamily: 'Arial', fontWeight: '900' } })));
@@ -347,7 +349,7 @@ export class SprintView extends Component<Config, Commands, Output> {
                 const beat = this.pulse[kind];
                 if (beat) g.circle(x, y, (26 - 12 * beat) * ui).stroke({ color, width: 3 * ui, alpha: beat });
             };
-            const heartX = 38 * ui, nutX = w - 113 * ui;
+            const heartX = 38 * ui, coinX = w - 113 * ui;
             ring('heart', heartX, 0xff8d9b);
             this.heart.visible = this.heart.texture !== Texture.EMPTY;
             if (!this.heart.visible) text('♥', heartX, y, 24 * jump('heart'), 0xff6560);
@@ -355,17 +357,17 @@ export class SprintView extends Component<Config, Commands, Output> {
             this.heart.setSize(25 * ui * jump('heart'));
             text(String(Math.max(1, s.hearts - coming('heart'))), 72 * ui, y, 17 * (1 + (jump('heart') - 1) / 2), 0xff9a96);
             this.flying.visible = true;
-            this.drawFlights({ heart: { x: heartX, y, size: 25 * ui }, nut: { x: nutX, y, size: 25 * ui } });
+            this.drawFlights({ heart: { x: heartX, y, size: 25 * ui }, coin: { x: coinX, y, size: 25 * ui } });
             card(mid - 10 * ui, y, 94, 40);
             text(fill(this.config.texts.metres, { n: Math.floor(s.distance) }), mid - 10 * ui, y, 17);
             card(w - 94 * ui, y, 76, 40);
-            ring('nut', nutX, 0xffed91);
-            this.nut.visible = this.nut.texture !== Texture.EMPTY;
-            if (!this.nut.visible) text('◆', w - 113 * ui, y, 17, 0xffe477);
-            this.nut.position.set(nutX, y);
-            this.nut.width = 19 * ui * jump('nut');
-            this.nut.height = 25 * ui * jump('nut');
-            text(String(Math.max(0, s.nuts - coming('nut'))), w - 82 * ui, y, 17 * (1 + (jump('nut') - 1) / 2), 0xffe477);
+            ring('coin', coinX, 0xffed91);
+            this.coin.visible = this.coin.texture !== Texture.EMPTY;
+            if (!this.coin.visible) text('5', w - 113 * ui, y, 17, 0xffe477);
+            this.coin.position.set(coinX, y);
+            this.coin.width = 25 * ui * jump('coin');
+            this.coin.height = 25 * ui * jump('coin');
+            text(String(Math.max(0, s.coins - coming('coin'))), w - 82 * ui, y, 17 * (1 + (jump('coin') - 1) / 2), 0xffe477);
             if (this.uiLook.glass) this.panes.show(w - 48 * ui, y - 20 * ui, 38 * ui, 40 * ui);
             else card(w - 29 * ui, y, 38, 40);
             text('Ⅱ', w - 29 * ui, y, 21, this.uiLook.glass ? this.frost.ink : 0xffffff);
@@ -389,7 +391,7 @@ export class SprintView extends Component<Config, Commands, Output> {
             this.crest.position.set(mid, h * 0.22 - 58 * ui);
             this.crest.setSize(182 * ui, 44.8 * ui);
             text(paused ? this.config.texts.paused : this.config.texts.over, mid, h * 0.22 - 25 * ui, 23, 0xffdc65);
-            text(fill(this.config.texts.result, { metres: Math.floor(s.distance), nuts: s.nuts, score: s.score }), mid, h * 0.22 + 4 * ui, 16);
+            text(fill(this.config.texts.result, { metres: Math.floor(s.distance), coins: s.coins, score: s.score }), mid, h * 0.22 + 4 * ui, 16);
             text(fill(this.config.texts.best, { n: s.best }), mid, h * 0.22 + 28 * ui, 15, 0x78ffdf);
         }
         const y = h - 82 * ui;

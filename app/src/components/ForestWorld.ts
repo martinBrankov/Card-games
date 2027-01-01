@@ -1,3 +1,4 @@
+import { bridgeAt, floorAt } from './sprintTrack';
 import { ForestModels } from './ForestModels';
 import { slidePose } from './slidePose';
 import * as T from 'three';
@@ -91,7 +92,9 @@ export class ForestWorld {
         this.scene.add(m);
         return m;
     }
-    private box = this.batch(new T.BoxGeometry(), 1850);
+    private readonly mint = new T.MeshBasicMaterial({ transparent: false, alphaTest: 0.45 });
+    private readonly coins = this.batch(new T.CircleGeometry(0.5, 32), 64, this.mint);
+    private box = this.batch(new T.BoxGeometry(), 2350);
     private gem = this.batch(new T.DodecahedronGeometry(0.5), 850);
     private cone = this.batch(new T.ConeGeometry(0.5, 1, 7), 700);
     private tube = this.batch(new T.CylinderGeometry(0.5, 0.5, 1, 14), 480);
@@ -141,6 +144,10 @@ export class ForestWorld {
     }
     /** @param models the forest-sprint pack's address (`host.packUrl`); '' = the drawn shapes only */
     constructor(models = '') {
+        if (models) {
+            this.mint.map = new T.TextureLoader().load(models + '../gold/games/forest-sprint/coin@2x.webp');
+            this.mint.map.colorSpace = T.SRGBColorSpace;
+        }
         this.models = new ForestModels(this.scene, models);
         this.sky.colorSpace = T.SRGBColorSpace;
         this.sky.magFilter = T.LinearFilter;
@@ -192,8 +199,8 @@ export class ForestWorld {
         const p = on(x);
         return { x: (p.x + 1) / 2, y: (1 - p.y) / 2, unit: (on(x + 1).x - p.x) / 2 };
     }
-    private groundShadow(x: number, z: number, w: number, d: number) {
-        this.put(this.shade, 0x44213b, x, 0.025, z, w, d, 1, -Math.PI / 2);
+    private groundShadow(x: number, z: number, w: number, d: number, floor = 0, slope = 0) {
+        this.put(this.shade, 0x44213b, x, floor + 0.035, z, w, d, 1, -Math.PI / 2 + Math.atan(slope));
     }
     private fox(s: SprintState, t: number) {
         const ready = s.phase === 'ready',
@@ -201,13 +208,14 @@ export class ForestWorld {
             air = s.y > 0;
         const stride = s.distance * 1.95,
             run = !ready && !air;
-        this.groundShadow(s.x * lane, 0, 0.94 - s.y * 0.18, 1.32 - s.y * 0.27);
-        this.groundShadow(s.x * lane, 0, 1.55 - s.y * 0.22, 1.87 - s.y * 0.36);
+        const slope = s.floor ? bridgeAt(s.distance)!.slope : 0;
+        this.groundShadow(s.x * lane, 0, 0.94 - s.y * 0.18, 1.32 - s.y * 0.27, s.floor, slope);
+        this.groundShadow(s.x * lane, 0, 1.55 - s.y * 0.22, 1.87 - s.y * 0.36, s.floor, slope);
         const bob = ready ? 0.036 * Math.sin(t * 3) : run ? 0.07 * Math.cos(stride * 2) * (1 - slide) : 0;
-        this.rig.position.set(s.x * lane, s.y + bob, 0);
+        this.rig.position.set(s.x * lane, s.floor + s.y + bob, 0);
         const turn = Math.min(1, s.time * 3);
         this.rig.rotation.set(
-            air ? Math.max(-0.25, Math.min(0.25, s.vy * 0.035)) : 0,
+            air ? Math.max(-0.25, Math.min(0.25, s.vy * 0.035)) : Math.atan(slope),
             Math.PI * (1 - turn) - 0.35 * (s.lane - s.x),
             -0.17 * (s.lane - s.x),
             'YXZ',
@@ -408,8 +416,8 @@ export class ForestWorld {
             aspect = this.camera.aspect;
         const fov = (this.camera.fov * Math.PI) / 180;
         const behind = Math.max(6.65, 3.24 / Math.tan(fov / 2), 2.42 / (aspect * Math.tan(fov / 2)));
-        const high = 4.25 + 0.32 * s.y;
-        this.camera.position.set(s.x * lane * 0.62, high, behind);
+        const high = 4.25 + 0.32 * (s.y + s.floor - s.cameraFloor);
+        this.camera.position.set(s.x * lane * 0.62, high + s.cameraFloor, behind);
         this.camera.rotation.x = -Math.atan2(high - 0.78, behind) + fov * (0.184 - 0.027 * (1 - Math.min(1, s.time * 3)));
         const curve = (d: number) => Math.sin((dist + d * 0.32) * 0.041) * Math.min(1, (d * d) / 1300) * 6;
         const pi = Math.PI;
@@ -527,6 +535,27 @@ export class ForestWorld {
             );
         }
 
+        // Planks, golden stringers, cross-braced supports and painted uphill chevrons.
+        for (let at = Math.floor(dist) - 7; at < dist + 74; at++) {
+            const b = bridgeAt(at + 0.5);
+            if (!b) continue;
+            const d = at + 0.5 - dist, x = curve(d) + b.lane * lane, z = -d;
+            const dx = curve(d + 0.5) - curve(d - 0.5);
+            const yaw = -Math.atan(dx), pitch = Math.atan(b.slope);
+            const length = Math.hypot(1, dx, b.slope);
+            this.put(this.box, at % 2 ? 0xae5727 : 0xc97436, x, b.height - 0.115, z, 2.26, 0.22, length - 0.012, pitch, yaw);
+            for (const sign of [-1, 1]) {
+                const edge = x + sign * 1.05;
+                this.put(this.box, 0xffb523, edge, b.height - 0.05, z, 0.16, 0.2, length + 0.09, pitch, yaw);
+                if (at % 4 === 0 && b.height > 0.6) {
+                    this.put(this.box, 0x713420, edge, b.height / 2, z, 0.21, b.height, 0.23);
+                    this.put(this.box, 0x934724, edge, b.height - 0.64, z, 0.14, 0.16, 1.42, 0.77);
+                    this.put(this.box, 0xffdc77, edge, b.height + 0.07, z, 0.22, 0.1, 0.23);
+                }
+                if (b.slope > 0 && at % 3 === 0)
+                    this.put(this.box, 0xffef88, x + sign * 0.34, b.height + 0.025, z, 0.8, 0.035, 0.16, pitch, -sign * 0.5, -sign * 0.12);
+            }
+        }
         // The title tableau echoes the lobby illustration. Its side logs never enter the simulation.
         if (s.phase === 'ready') {
             for (const side of [-1, 1]) {
@@ -539,7 +568,7 @@ export class ForestWorld {
         for (const o of s.objects) {
             const d = o.at - dist;
             if (d > 73 || d < -1.4) continue;
-            const intro = o.kind === 'nut' && o.at < 18 ? 1 - T.MathUtils.smoothstep(s.time, 0, 0.27) : 0;
+            const intro = o.kind === 'coin' && o.at < 18 ? 1 - T.MathUtils.smoothstep(s.time, 0, 0.27) : 0;
             const x = curve(d) + T.MathUtils.lerp(o.lane, 1, intro) * lane,
                 z = -d;
             if (o.kind === 'heart') {
@@ -550,18 +579,16 @@ export class ForestWorld {
                 this.put(this.heart, 0xff2f4d, x, y, z, size, size, size, 0, 0.5 * Math.sin(t * 2.4));
                 continue;
             }
-            if (o.kind === 'nut') {
+            if (o.kind === 'coin') {
                 const y = o.height + 0.07 * Math.sin(t * 5 + o.at) + intro * (1.3 + 0.82 * Math.sin(d * 0.25 - 0.45));
                 const scale = 1 + intro * 0.25;
                 if (d < 26) this.put(this.halo, 0xffac12, x, y, z, 1.52 * scale, 1.52 * scale, 1, -0.25);
-                this.groundShadow(x, z, 0.49, 0.5);
-                if (!this.models.place('acorn', x, y - 0.46 * scale, z, 0.77 * scale, 1.02 * scale, 0.77 * scale, t * 1.8)) {
-                    this.put(this.crown, 0xffbb00, x, y, z, 0.65, 0.74, 0.65);
-                    this.put(this.crown, 0x00c993, x, y + 0.23, z, 0.71, 0.37, 0.71, 0, t);
-                    this.put(this.tube, 0xffed62, x, y + 0.151, z, 0.7, 0.082, 0.7);
-                    this.put(this.tube, 0x612c18, x + 0.04, y + 0.44, z, 0.084, 0.2, 0.08, 0, 0, -0.4);
-                    this.put(this.glow, 0xfffeae, x - 0.12, y + 0.065, z + 0.25, 0.091, 0.156, 0.085);
-                }
+                const floor = floorAt(o.at, o.lane);
+                this.groundShadow(x, z, 0.55, 0.44, floor, floor ? bridgeAt(o.at)!.slope : 0);
+                const yaw = Math.sin(t * 3 + o.at * 0.21) * 0.85;
+                this.put(this.tube, 0xf19b13, x, y, z, scale, 0.14 * scale, scale, pi / 2, yaw);
+                this.put(this.coins, this.mint.map ? 0xffffff : 0xffdb40, x + Math.sin(yaw) * 0.08 * scale, y,
+                    z + Math.cos(yaw) * 0.08 * scale, scale, scale, 1, 0, yaw);
                 const sparkle = 0.04 + 0.035 * Math.sin(t * 7 + o.at);
                 this.put(this.glow, 0xfffbe0, x + 0.28, y + 0.17, z + 0.08, sparkle, sparkle * 3, sparkle);
                 this.put(this.glow, 0xfffbe0, x + 0.28, y + 0.17, z + 0.08, sparkle * 3, sparkle, sparkle);
@@ -608,6 +635,8 @@ export class ForestWorld {
             m.geometry.dispose();
             m.dispose();
         }
+        this.mint.map?.dispose();
+        this.mint.dispose();
         this.sky.dispose();
         this.material.dispose();
         this.fur.dispose();

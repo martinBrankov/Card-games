@@ -1,3 +1,4 @@
+import { bridgeAt, floorAt } from './sprintTrack';
 import { slidePose } from './slidePose';
 import type { SprintState } from './SprintView';
 
@@ -6,6 +7,10 @@ import type { SprintState } from './SprintView';
 export class SprintCanvas {
     readonly canvas = document.createElement('canvas');
     private g = this.canvas.getContext('2d', { alpha: false })!;
+    private readonly coin = new Image();
+    constructor(models = '') {
+        if (models) this.coin.src = models + '../gold/games/forest-sprint/coin@2x.webp';
+    }
     resize(w: number, h: number) {
         const scale = Math.min(devicePixelRatio, 1.5, Math.sqrt(800000 / (w * h)));
         this.canvas.width = Math.round(w * scale);
@@ -19,7 +24,7 @@ export class SprintCanvas {
         const { width: w, height: h } = this.canvas;
         const d = at - s.distance, k = 8 / (8 + d), u = Math.min(w / 7.8, h / 7.5) * k;
         const x = w / 2 + u * (-s.x * 1.35 + Math.sin((s.distance + d * 0.32) * 0.041) * Math.min(1, (d * d) / 1300) * 6 + lane * 2.35);
-        return { x: x / w, y: 0.31 + 0.46 * k - (height * u) / h, unit: u / w };
+        return { x: x / w, y: 0.31 + 0.46 * k - ((height - s.cameraFloor) * u) / h, unit: u / w };
     }
     draw(s: SprintState, t: number) {
         const g = this.g,
@@ -29,7 +34,7 @@ export class SprintCanvas {
         const scale = (d: number) => 8 / (8 + d);
         const mid = (d: number) =>
             w / 2 + unit * scale(d) * (-s.x * 1.35 + Math.sin((s.distance + d * 0.32) * 0.041) * Math.min(1, (d * d) / 1300) * 6);
-        const ground = (d: number) => horizon + h * 0.46 * scale(d);
+        const ground = (d: number) => horizon + (h * 0.46 + s.cameraFloor * unit) * scale(d);
         const poly = (colour: string, ...a: number[]) => {
             g.fillStyle = colour;
             g.beginPath();
@@ -95,6 +100,19 @@ export class SprintCanvas {
                 oval('#55772c', a + k * u * 4.55, y, u * 0.9, u * 0.51);
             }
         }
+        for (let at = Math.floor(s.distance) + 72; at >= Math.floor(s.distance) - 4; at--) {
+            const b = bridgeAt(at + 0.5);
+            if (!b) continue;
+            const d = at - s.distance, u = unit * scale(d), v = unit * scale(d + 1);
+            const x = mid(d) + b.lane * 2.35 * u, x2 = mid(d + 1) + b.lane * 2.35 * v;
+            const y = ground(d) - u * floorAt(at, b.lane), y2 = ground(d + 1) - v * floorAt(at + 1, b.lane);
+            if (at % 4 === 0) for (const side of [-1, 1]) {
+                g.fillStyle = '#713420';
+                g.fillRect(x + side * u - u * 0.1, y, u * 0.2, ground(d) - y);
+            }
+            poly('#ffbf37', x - u * 1.14, y + 1, x2 - v * 1.14, y2, x2 + v * 1.14, y2, x + u * 1.14, y + 1);
+            poly(at % 2 ? '#ac5529' : '#cc7439', x - u, y + 1, x2 - v, y2, x2 + v, y2, x + u, y + 1);
+        }
         for (const o of [...s.objects].sort((a, b) => b.at - a.at)) {
             const d = o.at - s.distance;
             if (d < -1.3 || d > 72) continue;
@@ -104,13 +122,13 @@ export class SprintCanvas {
             g.save();
             g.translate(x, y);
             g.scale(u, u);
-            oval('#51271b55', 0, 0, o.kind === 'nut' || o.kind === 'heart' ? 0.35 : 1.13, 0.14);
-            if (o.kind === 'nut') {
+            oval('#51271b55', 0, -floorAt(o.at, o.lane), o.kind === 'coin' || o.kind === 'heart' ? 0.35 : 1.13, 0.14);
+            if (o.kind === 'coin') {
                 g.translate(0, -o.height - 0.06 * Math.sin(t * 5 + o.at));
-                oval('#6e3e1a', 0, 0, 0.33, 0.41);
-                oval('#ffdc1d', 0, 0.02, 0.29, 0.35);
-                oval('#13e3c9', 0, -0.2, 0.35, 0.17);
-                oval('#fffec9', -0.13, 0, 0.06, 0.09);
+                g.scale(Math.cos(0.85 * Math.sin(t * 3 + o.at * 0.21)), 1);
+                oval('#c77613', 0, 0.04, 0.5, 0.5);
+                if (this.coin.naturalWidth) g.drawImage(this.coin, -0.5, -0.5, 1, 1);
+                else oval('#ffdc1d', 0, 0, 0.45, 0.45);
             } else if (o.kind === 'heart') {
                 g.translate(0, -o.height - 0.06 * Math.sin(t * 5 + o.at));
                 g.fillStyle = '#ff3d58';
@@ -147,7 +165,7 @@ export class SprintCanvas {
             g.restore();
         }
         g.save();
-        g.translate(mid(0) + s.x * unit * 2.35, ground(0));
+        g.translate(mid(0) + s.x * unit * 2.35, ground(0) - s.floor * unit);
         g.scale(unit, unit);
         oval('#381d2166', 0, 0, 0.73, 0.27);
         g.translate(0, -s.y);

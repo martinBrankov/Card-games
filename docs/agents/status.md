@@ -99,6 +99,8 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- 2027-01-01 · **Forest Sprint 3D**. Five-stotinki coins (source gpt-originals 6ac8c322) and optional raised wooden paths. Shared ramp height in sprintTrack.ts for physics, WebGL and Canvas. Run node tools/check/logic.mjs forest-sprint in app for deck and landing tests.
+
 - 2027-01-01 · **Flappy**. Gold swallow coin (gpt-originals 5fcc81c4) uses the sprite pool and stays visible edge-on. Scoring and pickup bounds unchanged.
 
 - 2027-01-01 · **One message field, also for the connection** (Martin: „използвай за двете съобщения един и същи компонент“, „за всички игри“): `core/net/Notices.ts` + `TextPlate.setNotice` (tones `normal` / `error` = red). `ContainerGameHost` says „Връзката прекъсна“ for every online game; the games' own banners for it are gone. Battleship's status moved under the title.

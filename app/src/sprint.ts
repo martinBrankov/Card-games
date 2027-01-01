@@ -36,7 +36,7 @@ const menu = standaloneMenu(info, dialogCrest(), () => {
     display();
     paint();
 });
-let world: SprintCanvas | ForestWorld = new SprintCanvas();
+let world: SprintCanvas | ForestWorld = new SprintCanvas(ASSET_PACKS_URL + 'forest-sprint/');
 let last = 0,
     time = 0,
     best = 0;
@@ -60,7 +60,7 @@ function attach(next: typeof world) {
     if (old !== next) old.destroy();
 }
 function fallback() {
-    if (!(world instanceof SprintCanvas)) attach(new SprintCanvas());
+    if (!(world instanceof SprintCanvas)) attach(new SprintCanvas(ASSET_PACKS_URL + 'forest-sprint/'));
 }
 function display() {
     const running = state.phase === 'running',
@@ -70,7 +70,7 @@ function display() {
     el('play-controls').inert = !ready && !running;
     el('logo').hidden = !ready;
     el('result').hidden = ready;
-    for (const id of ['lives', 'metres', 'nuts', 'pause']) el(id).hidden = !running;
+    for (const id of ['lives', 'metres', 'coins', 'pause']) el(id).hidden = !running;
     if (state.phase === 'over') {
         best = Math.max(best, score(state));
         try {
@@ -106,7 +106,7 @@ function frame(now: number) {
         state = tick(state, dt);
         if (state.hearts < before.hearts) sound.play('error');
         else if (state.hearts > before.hearts) sound.play('heal');
-        else if (state.nuts > before.nuts) sound.play('chip');
+        else if (state.coins > before.coins) sound.play('chip');
         if (state.phase === 'running' && !state.y) {
             if (before.y > 0) sound.play('land');
             else if (!state.slide && Math.floor(state.time * 4) !== Math.floor(before.time * 4)) sound.play('gravel');
@@ -117,7 +117,7 @@ function frame(now: number) {
             display();
         }
         el('metres').textContent = Math.floor(state.distance) + ' м';
-        el('nuts').textContent = '🌰 ' + state.nuts;
+        el('coin-count').textContent = String(state.coins);
         el('lives').textContent = '♥ ' + state.hearts;
         try {
             paint();

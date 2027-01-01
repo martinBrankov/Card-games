@@ -307,6 +307,7 @@ PICTURES['colour-square/title'] = (f'{G}/colour-square/title@2x.webp', 'crop', 7
 PICTURES['colour-square/board'] = (f'{G}/colour-square/board@2x.webp', 'full', 1254)
 PICTURES['colour-square/background'] = (f'{G}/colour-square/background@2x.webp', 'full', 1448)
 PICTURES['forest-sprint/title'] = (f'{G}/forest-sprint/title@2x.webp', 'crop', 720)
+PICTURES['forest-sprint/coin'] = (f'{G}/forest-sprint/coin@2x.webp', 'square', 128)
 PICTURES.update(BUILD)
 PICTURES.update(DRESSING)
 # the crane's tower on the right (docs/gpt-assets/build.md → „Кулата на крана“): the mast cut to its steel (its whole
