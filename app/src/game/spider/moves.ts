@@ -1,4 +1,4 @@
-import { RUN_POINTS, START_POINTS, applyMove, bestTarget, canDeal, canMove, deal, dealRow, hint as findHint, won, type Move, type SuitCount } from './rules';
+import { RUN_POINTS, START_POINTS, applyMove, bestTarget, canDeal, canMove, deal, dealRow, goOn, hint as findHint, won, type Move, type SuitCount } from './rules';
 import type { SpiderContext, SpiderEmitted } from './types';
 
 /** A pure step: the new context and what to announce. */
@@ -22,7 +22,7 @@ export function createContext(input: SpiderInput = {}): SpiderContext {
 }
 
 function fresh(suits: SuitCount, seed: number, dealNo: number, clock: () => number): SpiderContext {
-    return { suits, seed, deal: dealNo + 1, table: deal(seed, suits), score: START_POINTS, moves: 0, history: [], startedAt: clock(), finishedAt: null, clock };
+    return { suits, seed, deal: dealNo + 1, table: deal(seed, suits), score: START_POINTS, moves: 0, history: [], startedAt: clock(), finishedAt: null, clock, stuck: false };
 }
 
 export function newGame(ctx: SpiderContext, suits: SuitCount, seed: number): Step {
@@ -33,9 +33,14 @@ function remember(ctx: SpiderContext): SpiderContext['history'] {
     return [...ctx.history, { table: ctx.table, score: ctx.score, moves: ctx.moves }].slice(-HISTORY);
 }
 
+/** Whether the game can go on. */
+function judged(ctx: SpiderContext): SpiderContext {
+    return { ...ctx, stuck: !won(ctx.table) && goOn(ctx.table) === 'dead' };
+}
+
 /** A finished table gets its time and the announcement. */
 function settle(ctx: SpiderContext, events: SpiderEmitted[]): Step {
-    if (!won(ctx.table) || ctx.finishedAt !== null) return { context: ctx, events };
+    if (!won(ctx.table) || ctx.finishedAt !== null) return { context: judged(ctx), events };
     const finishedAt = ctx.clock();
     return { context: { ...ctx, finishedAt }, events: [...events, { type: 'won', moves: ctx.moves, score: ctx.score, time: finishedAt - ctx.startedAt }] };
 }
@@ -63,9 +68,11 @@ export function auto(ctx: SpiderContext, from: number, index: number): Step {
 export function undo(ctx: SpiderContext): Step {
     const last = ctx.history[ctx.history.length - 1];
     if (!last) return { context: ctx, events: [] };
-    return { context: { ...ctx, ...last, history: ctx.history.slice(0, -1), finishedAt: null }, events: [{ type: 'undone' }] };
+    return { context: judged({ ...ctx, ...last, history: ctx.history.slice(0, -1), finishedAt: null }), events: [{ type: 'undone' }] };
 }
 
 export function hint(ctx: SpiderContext): Step {
-    return { context: ctx, events: [{ type: 'hint', move: findHint(ctx.table) }] };
+    // nothing worth a hint by itself: the first step of the way on
+    const way = findHint(ctx.table) ? null : goOn(ctx.table);
+    return { context: ctx, events: [{ type: 'hint', move: findHint(ctx.table) ?? (way && way !== 'dead' ? way.move : null) }] };
 }

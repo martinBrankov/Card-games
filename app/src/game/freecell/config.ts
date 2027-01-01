@@ -10,6 +10,9 @@ export interface FreecellConfig extends PuzzleConfig {
         time: string;
         hint: string;
         noMoves: string;
+        /** The game is over: no move leads anywhere. */
+        stuck: string;
+        stuckDetails: string;
         /** {n} – how many cards could move together. */
         tooMany: string;
         undo: string;
@@ -40,7 +43,9 @@ export const DEFAULT_FREECELL_CONFIG: FreecellConfig = {
         moves: 'ХОДОВЕ {n}',
         time: 'ВРЕМЕ {time}',
         hint: 'Плъзни карта или поредица, или я докосни',
-        noMoves: 'Няма полезен ход – „Върни“ или „Отначало“',
+        noMoves: 'Няма полезен ход – „Върни“ или нова игра от менюто',
+        stuck: 'Няма повече ходове',
+        stuckDetails: '„Върни“ или „Отначало“',
         tooMany: 'Наведнъж може най-много {n} карти',
         undo: '↶ ВЪРНИ',
         hintButton: 'ПОДСКАЗКА',

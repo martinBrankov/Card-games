@@ -37,7 +37,6 @@ export interface BelotConfig {
             /** Waiting for a table, and how many wait so far (`{n}`). */
             searching: string;
             found: string;
-            reconnecting: string;
             offline: string;
             /** The server refused a call or a card (it came too late). */
             refused: string;
@@ -69,7 +68,6 @@ export const DEFAULT_BELOT_CONFIG: BelotConfig = {
         online: {
             searching: 'Търсене на играчи',
             found: '{n} от 4',
-            reconnecting: 'Възстановяване на връзката…',
             offline: 'Няма връзка',
             refused: 'Действието не е прието',
             hurry: 'Остават ти {n} секунди',

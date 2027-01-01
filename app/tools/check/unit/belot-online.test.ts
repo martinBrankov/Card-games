@@ -347,11 +347,11 @@ test('the online side of the game: the search, the question about bots, the tabl
     online.send('bid', { call: 'DOUBLE' });
     await sleep(1);
     assert.equal(log.at(-1), 'notice: Действието не е прието');
-    // a lost connection: the line stays over the table, and the same table goes on
+    // a lost connection: the page says it (`ContainerGameHost`), and the same table goes on
     log.length = 0;
     const { hand } = online.table!;
     lose();
-    assert.deepEqual(log.splice(0), ['line: Възстановяване на връзката…']);
+    assert.deepEqual(log.splice(0), []);
     open();
     await sleep(1);
     assert.ok(log.length && log.every((line) => /^(table|ask|asked)/.test(line)), log.join(' | '));

@@ -105,6 +105,7 @@ function frame(now: number) {
         const before = state;
         state = tick(state, dt);
         if (state.hearts < before.hearts) sound.play('error');
+        else if (state.hearts > before.hearts) sound.play('heal');
         else if (state.nuts > before.nuts) sound.play('chip');
         if (state.phase === 'running' && !state.y) {
             if (before.y > 0) sound.play('land');
@@ -117,7 +118,7 @@ function frame(now: number) {
         }
         el('metres').textContent = Math.floor(state.distance) + ' м';
         el('nuts').textContent = '🌰 ' + state.nuts;
-        el('lives').textContent = '♥'.repeat(state.hearts);
+        el('lives').textContent = '♥ ' + state.hearts;
         try {
             paint();
         } catch {

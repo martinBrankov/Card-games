@@ -7,10 +7,11 @@
     "rules": [
         "Плъзни наляво или надясно, за да смениш лентата.",
         "Скочи над дънерите и се плъзни под табелите. Заобикаляй скалите.",
+        "Сърцата по пътя връщат живот, най-много до 5.",
         "Всеки жълъд носи 5 точки. Скоростта расте с разстоянието."
     ],
     "defaultPack": "gold",
-    "packFiles": ["forest-sprint/", "gold/games/runner/acorn"],
+    "packFiles": ["forest-sprint/", "gold/games/runner/acorn", "gold/games/super-rabbit/heart"],
     "deck": null,
     "fallbackPage": "sprint.html"
 }

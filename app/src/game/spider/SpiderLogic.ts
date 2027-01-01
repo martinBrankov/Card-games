@@ -25,6 +25,7 @@ const machine = setup({
     },
     guards: {
         won: ({ context }) => won(context.table),
+        stuck: ({ context }) => context.stuck,
     },
     actions: {
         dealt: enqueueActions(({ enqueue }) => enqueue.emit({ type: 'dealt' })),
@@ -38,15 +39,15 @@ const machine = setup({
 }).createMachine({
     id: 'spider',
     context: ({ input }) => createContext(input),
-    initial: 'playing',
+    initial: 'check',
     entry: 'dealt',
     on: {
-        NEW: { target: '.playing', actions: 'newGame' },
+        NEW: { target: '.check', actions: 'newGame' },
         UNDO: { target: '.check', actions: 'undo' },
     },
     states: {
         check: {
-            always: [{ guard: 'won', target: 'won' }, { target: 'playing' }],
+            always: [{ guard: 'won', target: 'won' }, { guard: 'stuck', target: 'stuck' }, { target: 'playing' }],
         },
         playing: {
             tags: 'playing',
@@ -57,6 +58,10 @@ const machine = setup({
                 HINT: { actions: 'hint' },
             },
         },
+        /** No way on: „Върни“ or a new deal. */
+        stuck: {
+            tags: 'stuck',
+        },
         won: {
             tags: 'won',
         },
@@ -66,7 +71,7 @@ const machine = setup({
 /**
  * „Паяк“ as a state machine:
  *
- *   playing ─DEAL / MOVE / AUTO→ check → playing | won ─NEW→ playing
+ *   playing ─DEAL / MOVE / AUTO→ check → playing | stuck | won ─NEW→ playing
  *     HINT shows a move; UNDO (anywhere) goes one step back; NEW deals again (one, two or four suits)
  */
 export class SpiderLogic extends GameLogic<typeof machine> {

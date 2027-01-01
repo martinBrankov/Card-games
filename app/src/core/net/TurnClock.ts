@@ -76,6 +76,8 @@ export class TurnClock {
         const turn = this.turn && Date.now() >= (this.turn.from ?? 0) ? this.turn : null;
         const left = turn ? Math.max(0, turn.until - Date.now()) : 0;
         const { scene } = TurnClock;
+        // the parts of the game are not there yet: nobody has a portrait, and the loader is no place for the seats
+        if (document.body.classList.contains('game-loading')) return this.node.remove();
         // Belot's Emerald table hides the scene and shows the time by itself (core/belotEmerald)
         if (scene && !drawn(scene)) return this.node.remove();
         const avatars = scene ? portraits(scene) : [];

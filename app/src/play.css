@@ -144,7 +144,7 @@ body {
     .match-roster { grid-row: 1 / span 3; max-height: 154px; margin: 0; }
 }
 
-/* A game at a table of the server (core/net/TablePanel.ts): looking for players, one-line notes over the game */
+/* A game at a table of the server (core/net/TablePanel.ts): looking for players, the message field of a game without a scene (core/net/Notices.ts) */
 .table-spinner {
     justify-self: center;
     width: 34px;
@@ -164,7 +164,7 @@ body {
 
 .table-notes {
     position: fixed;
-    top: calc(env(safe-area-inset-top, 0px) + 58px);
+    top: calc(env(safe-area-inset-top, 0px) + 77px);
     left: 50%;
     z-index: 15;
     display: grid;
@@ -176,14 +176,15 @@ body {
 }
 
 .table-notes > div {
-    padding: 8px 14px;
-    border-radius: 999px;
-    border: 1px solid rgba(226, 184, 90, 0.5);
+    padding: 3px 12px;
+    border-radius: 14px;
+    border: 1.2px solid #efbb5f;
     background: rgba(17, 16, 12, 0.9);
-    color: #f3e2b4;
-    font: 600 14px/1.3 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    color: #ffd36a;
+    font: 700 15px/1.3 Georgia, serif;
     text-align: center;
 }
+.table-notes > .error { background: #9c1a22f5; border-color: #ffb4a6; color: #fff; }
 
 /* Players without a portrait in an online game, beside the title (core/net/TurnClock.ts): a ring of the time left and the seconds */
 .turn-seats {

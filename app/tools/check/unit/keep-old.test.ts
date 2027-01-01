@@ -12,7 +12,7 @@ test('the files of earlier deploys stay for the games that are open', async () =
     const get = (async (url: URL) => {
         const path = join(live, url.pathname);
         try {
-            return new Response(readFileSync(path));
+            return new Response(readFileSync(path, 'utf8'));
         } catch {
             return new Response('', { status: 404 });
         }

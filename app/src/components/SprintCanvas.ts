@@ -14,6 +14,13 @@ export class SprintCanvas {
     destroy() {
         this.canvas.width = this.canvas.height = 1;
     }
+    /** Where a thing of the track is on the picture (parts of its width and height), and how big a metre is there. */
+    project(s: SprintState, at: number, lane: number, height: number) {
+        const { width: w, height: h } = this.canvas;
+        const d = at - s.distance, k = 8 / (8 + d), u = Math.min(w / 7.8, h / 7.5) * k;
+        const x = w / 2 + u * (-s.x * 1.35 + Math.sin((s.distance + d * 0.32) * 0.041) * Math.min(1, (d * d) / 1300) * 6 + lane * 2.35);
+        return { x: x / w, y: 0.31 + 0.46 * k - (height * u) / h, unit: u / w };
+    }
     draw(s: SprintState, t: number) {
         const g = this.g,
             { width: w, height: h } = this.canvas;
@@ -97,13 +104,24 @@ export class SprintCanvas {
             g.save();
             g.translate(x, y);
             g.scale(u, u);
-            oval('#51271b55', 0, 0, o.kind === 'nut' ? 0.35 : 1.13, 0.14);
+            oval('#51271b55', 0, 0, o.kind === 'nut' || o.kind === 'heart' ? 0.35 : 1.13, 0.14);
             if (o.kind === 'nut') {
                 g.translate(0, -o.height - 0.06 * Math.sin(t * 5 + o.at));
                 oval('#6e3e1a', 0, 0, 0.33, 0.41);
                 oval('#ffdc1d', 0, 0.02, 0.29, 0.35);
                 oval('#13e3c9', 0, -0.2, 0.35, 0.17);
                 oval('#fffec9', -0.13, 0, 0.06, 0.09);
+            } else if (o.kind === 'heart') {
+                g.translate(0, -o.height - 0.06 * Math.sin(t * 5 + o.at));
+                g.fillStyle = '#ff3d58';
+                g.strokeStyle = '#ffe1d2';
+                g.lineWidth = 0.07;
+                g.beginPath();
+                g.moveTo(0, 0.44);
+                g.bezierCurveTo(-0.72, -0.02, -0.46, -0.62, 0, -0.26);
+                g.bezierCurveTo(0.46, -0.62, 0.72, -0.02, 0, 0.44);
+                g.fill();
+                g.stroke();
             } else if (o.kind === 'rock') {
                 poly('#464e67', -1.11, 0, -0.96, -1.88, -0.43, -2.62, 0.65, -2.51, 1.12, -1.32, 1, 0);
                 poly('#727e94', -1.11, 0, -0.96, -1.88, -0.43, -2.62, 0.35, -1.3);

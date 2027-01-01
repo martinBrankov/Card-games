@@ -142,7 +142,6 @@ export class AssociationsGame extends Game<AssociationsConfig, AssociationsComma
         const before = this.netState;
         this.netState = state;
         this.parts.status.commands.emit('setState', state);
-        if (state === 'reconnecting') this.announce({ title: this.config.texts.reconnecting, tone: 'warning' });
         if (state === 'open' && before === 'reconnecting') {
             this.parts.banner.commands.emit('hide');
             if (this.session) void this.resume(this.session.token);

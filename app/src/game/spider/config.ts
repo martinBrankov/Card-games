@@ -13,6 +13,9 @@ export interface SpiderConfig extends PuzzleConfig {
         fillFirst: string;
         stockEmpty: string;
         noMoves: string;
+        /** The game is over: no move leads anywhere. */
+        stuck: string;
+        stuckDetails: string;
         /** A run went off the table. */
         run: string;
         undo: string;
@@ -48,7 +51,9 @@ export const DEFAULT_SPIDER_CONFIG: SpiderConfig = {
         dealHint: 'Раздай нов ред от тестето',
         fillFirst: 'Първо запълни празните колони',
         stockEmpty: 'Тестето свърши',
-        noMoves: 'Няма повече ходове – „Върни“ или нова игра от менюто',
+        noMoves: 'Няма полезен ход – „Върни“ или нова игра от менюто',
+        stuck: 'Няма повече ходове',
+        stuckDetails: '„Върни“ или нова игра',
         run: 'Пълна поредица – +100!',
         undo: '↶ ВЪРНИ',
         hintButton: 'ПОДСКАЗКА',

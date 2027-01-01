@@ -49,6 +49,7 @@ export class FreecellGame extends PuzzleGame<FreecellConfig, FreecellCommands, F
     private readonly factory: FreecellFactory;
     private logic!: FreecellLogic;
     private shownDeal = 0;
+    private shownPhase: FreecellPhase | null = null;
     private hintText = '';
     private hintUntil = 0;
     /** The last card was tapped (not dragged); the last drop. */
@@ -73,7 +74,8 @@ export class FreecellGame extends PuzzleGame<FreecellConfig, FreecellCommands, F
     }
 
     private get phase(): FreecellPhase {
-        return this.logic.snapshot?.hasTag('won') ? 'won' : 'playing';
+        const s = this.logic.snapshot;
+        return s?.hasTag('won') ? 'won' : s?.hasTag('stuck') ? 'stuck' : 'playing';
     }
 
     protected screen(): FreecellComponents {
@@ -171,6 +173,8 @@ export class FreecellGame extends PuzzleGame<FreecellConfig, FreecellCommands, F
         const phase = this.phase;
         this.notify('phase', phase);
         if (phase === 'playing') this.hideBanner();
+        if (phase === 'stuck' && this.shownPhase !== phase) this.showBanner({ title: t.stuck, subtitle: t.stuckDetails, tone: 'warning' });
+        this.shownPhase = phase;
         p.tools.commands.emit('setEnabled', { id: 'UNDO', enabled: ctx.history.length > 0 });
         p.tools.commands.emit('setEnabled', { id: 'HINT', enabled: phase === 'playing' });
         p.tools.commands.emit('setEnabled', { id: 'RESTART', enabled: ctx.moves > 0 || phase === 'won' });

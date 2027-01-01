@@ -25,6 +25,7 @@ const machine = setup({
     },
     guards: {
         won: ({ context }) => won(context.table),
+        stuck: ({ context }) => context.stuck,
     },
     actions: {
         dealt: enqueueActions(({ enqueue }) => enqueue.emit({ type: 'dealt' })),
@@ -39,25 +40,29 @@ const machine = setup({
 }).createMachine({
     id: 'klondike',
     context: ({ input }) => createContext(input),
-    initial: 'playing',
+    initial: 'check',
     entry: 'dealt',
     on: {
-        NEW: { target: '.playing', actions: 'newGame' },
+        NEW: { target: '.check', actions: 'newGame' },
         UNDO: { target: '.check', actions: 'undo' },
     },
     states: {
         check: {
-            always: [{ guard: 'won', target: 'won' }, { target: 'playing' }],
+            always: [{ guard: 'won', target: 'won' }, { guard: 'stuck', target: 'stuck' }, { target: 'playing' }],
         },
         playing: {
             tags: 'playing',
             on: {
-                DRAW: { actions: 'draw' },
+                DRAW: { target: 'check', actions: 'draw' },
                 MOVE: { target: 'check', actions: 'move' },
                 AUTO: { target: 'check', actions: 'auto' },
                 FINISH: { target: 'check', actions: 'finish' },
                 HINT: { actions: 'hint' },
             },
+        },
+        /** No way on: „Върни“ or a new deal. */
+        stuck: {
+            tags: 'stuck',
         },
         won: {
             tags: 'won',
@@ -68,7 +73,7 @@ const machine = setup({
 /**
  * „Клондайк“ as a state machine:
  *
- *   playing ─DRAW / MOVE / AUTO / FINISH→ check → playing | won ─NEW→ playing
+ *   playing ─DRAW / MOVE / AUTO / FINISH→ check → playing | stuck | won ─NEW→ playing
  *     HINT shows a move; UNDO (anywhere) goes one step back; NEW deals again (one or three cards a turn)
  */
 export class KlondikeLogic extends GameLogic<typeof machine> {

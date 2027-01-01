@@ -12,6 +12,9 @@ export interface KlondikeConfig extends PuzzleConfig {
         time: string;
         hint: string;
         noMoves: string;
+        /** The game is over: no move leads anywhere. */
+        stuck: string;
+        stuckDetails: string;
         drawHint: string;
         undo: string;
         hintButton: string;
@@ -43,7 +46,9 @@ export const DEFAULT_KLONDIKE_CONFIG: KlondikeConfig = {
         moves: 'ХОДОВЕ {n}',
         time: 'ВРЕМЕ {time}',
         hint: 'Плъзни карта или я докосни – отива където става',
-        noMoves: 'Няма повече ходове – „Върни“ или нова игра от менюто',
+        noMoves: 'Няма полезен ход – „Върни“ или нова игра от менюто',
+        stuck: 'Няма повече ходове',
+        stuckDetails: '„Върни“ или нова игра',
         drawHint: 'Обърни карта от тестето',
         undo: '↶ ВЪРНИ',
         hintButton: 'ПОДСКАЗКА',

@@ -5,7 +5,7 @@ import { adventureTheme } from './adventure';
 import { FillGradient, Rectangle, Texture } from 'pixi.js';
 import type { PictureQueue } from '../game/PictureQueue';
 import type { CardTheme, Colours, Palette } from '../../elements/base/look';
-import { card, icon, suits } from './cards';
+import { bigCard, card, icon, suits } from './cards';
 import template from './table.html?raw';
 import { emeraldPortraits, loadEmeraldFonts } from '../emeraldPack';
 import './fonts.css';
@@ -35,7 +35,10 @@ async function svg(w: number, h: number, body: string, p: Palette) {
     return image('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml));
 }
 
-async function deck(p: Palette) {
+/** Ten columns on a phone: a card is 36 points wide. */
+const NARROW = ['spider'];
+
+async function deck(p: Palette, drawn: (code: string) => string) {
     const codes = suits.flatMap(s => ['2','3','4','5','6','7','8','9','10','J','Q','K','A'].map(r => r+s));
     codes.push('back');
     const x = (i: number) => i % 9 * 204 + 2;
@@ -43,7 +46,7 @@ async function deck(p: Palette) {
     const sheet = canvas(1836, 1752);
     const cards = codes.map((code, i) => {
         const face = code === 'back' ? '<use href="#back" width="100" height="144"/>'
-            : '<rect width="100" height="144" rx="8" fill="#fffdf5" stroke="#dacfb7"/>' + card(code).replace('<svg ', '<svg width="100" height="144" ');
+            : '<rect width="100" height="144" rx="8" fill="#fffdf5" stroke="#dacfb7"/>' + drawn(code).replace('<svg ', '<svg width="100" height="144" ');
         return `<g transform="translate(${x(i)} ${y(i)}) scale(2)">${face}</g>`;
     });
     sheet.drawImage(await svg(1836, 1752, cards.join(''), p), 0, 0);
@@ -201,7 +204,7 @@ async function title(name: string, p: Palette, gameId: string, category: string)
 /** The Emerald table of a play page: Belot's deck, felt, portraits, crest and icons drawn in `palette`. */
 export async function prepareTable(palette: Palette, name: string, gameId = '', pictures?: PictureQueue, category = GAME_CATEGORIES[gameId]): Promise<CardTheme> {
     const [surface, cards, faces, logo, world] = await Promise.all([
-        felt(palette), deck(palette), portraits(pictures), title(name, palette, gameId, category),
+        felt(palette), deck(palette, NARROW.includes(gameId) ? bigCard : card), portraits(pictures), title(name, palette, gameId, category),
         palette.adventure ? adventureTheme(gameId, palette.world) : undefined,
     ]);
     if (world) return { palette, felt: surface, deck: cards, portraits: faces, ...world, ...logo };

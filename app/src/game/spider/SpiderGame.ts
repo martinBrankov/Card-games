@@ -56,6 +56,7 @@ export class SpiderGame extends PuzzleGame<SpiderConfig, SpiderCommands, SpiderO
     private logic!: SpiderLogic;
     /** The deal shown (a new one flies out of the stock). */
     private shownDeal = 0;
+    private shownPhase: SpiderPhase | null = null;
     private hintText = '';
     private hintUntil = 0;
     /** The last card was tapped (not dragged). */
@@ -79,7 +80,8 @@ export class SpiderGame extends PuzzleGame<SpiderConfig, SpiderCommands, SpiderO
     }
 
     private get phase(): SpiderPhase {
-        return this.logic.snapshot?.hasTag('won') ? 'won' : 'playing';
+        const s = this.logic.snapshot;
+        return s?.hasTag('won') ? 'won' : s?.hasTag('stuck') ? 'stuck' : 'playing';
     }
 
     protected screen(): SpiderComponents {
@@ -182,8 +184,10 @@ export class SpiderGame extends PuzzleGame<SpiderConfig, SpiderCommands, SpiderO
         this.showTime();
         const phase = this.phase;
         this.notify('phase', phase);
-        this.showReplay(phase === 'won');
+        this.showReplay(phase !== 'playing');
         if (phase === 'playing') this.hideBanner();
+        if (phase === 'stuck' && this.shownPhase !== phase) this.showBanner({ title: t.stuck, subtitle: t.stuckDetails, tone: 'warning' });
+        this.shownPhase = phase;
         const deals = Math.floor(ctx.table.stock.length / DEAL);
         p.tools.commands.emit('setLabel', { id: 'DEAL', label: t.deal.replace('{n}', String(deals)) });
         p.tools.commands.emit('setEnabled', { id: 'UNDO', enabled: ctx.history.length > 0 });

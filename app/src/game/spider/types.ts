@@ -20,6 +20,8 @@ export interface SpiderContext {
     /** The clock of the deal (`Date.now` unless a test gives one). */
     clock: () => number;
     finishedAt: number | null;
+    /** Nothing leads anywhere any more. */
+    stuck: boolean;
 }
 
 /** What the player can do. */
@@ -45,4 +47,4 @@ export type SpiderEmitted =
     | { type: 'hint'; move: Move | 'deal' | null }
     | { type: 'won'; moves: number; score: number; time: number };
 
-export type SpiderPhase = 'playing' | 'won';
+export type SpiderPhase = 'playing' | 'stuck' | 'won';

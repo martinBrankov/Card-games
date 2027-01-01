@@ -240,7 +240,6 @@ export class ChessGame extends Game<ChessConfig, ChessCommands, ChessOutput> {
             this.listen(net.messages('chess:botOffer'), () => this.offerBot());
             this.listen(net.state$, (state) => {
                 if (state === 'open') this.join();
-                if (state === 'reconnecting') this.showBanner({ title: 'Възстановяване на връзката…' });
             });
             void net.connect().catch(() => this.showBanner({ title: 'Няма връзка' }));
             return;

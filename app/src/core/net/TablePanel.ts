@@ -1,4 +1,6 @@
 import { setupPopup } from '../../../../shared/social';
+import type { NoticeTone } from '../../components';
+import { Notices } from './Notices';
 
 export interface PanelButton {
     text: string;
@@ -27,15 +29,7 @@ export class TablePanel {
     private name = '';
     private status?: HTMLElement;
     private clock?: ReturnType<typeof setInterval>;
-    /** One place for the lines of every panel of the page. */
-    private readonly notes = document.querySelector('.table-notes') ?? document.createElement('div');
-    private readonly lines = new Map<string, { node: HTMLElement; timer?: ReturnType<typeof setTimeout> }>();
-
-    constructor() {
-        this.notes.className = 'table-notes';
-        this.notes.setAttribute('role', 'status');
-        document.body.append(this.notes);
-    }
+    private readonly lines = new Map<string, { timer?: ReturnType<typeof setTimeout> }>();
 
     ask(title: string, text: string, buttons: PanelButton[], look: QuestionLook = {}): void {
         if (!this.dialog || !look.name || look.name !== this.name) this.open(title);
@@ -118,18 +112,14 @@ export class TablePanel {
         this.dialog = null;
     }
 
-    /** One line at the top (one per `slot`); null takes it away. */
-    note(text: string | null, slot: string, ms?: number): void {
-        const old = this.lines.get(slot);
-        clearTimeout(old?.timer);
-        if (text === null) {
-            old?.node.remove();
-            this.lines.delete(slot);
-            return;
-        }
-        const node = old?.node ?? this.notes.appendChild(document.createElement('div'));
-        node.textContent = text;
-        this.lines.set(slot, { node, timer: ms ? setTimeout(() => this.note(null, slot), ms) : undefined });
+    /** One line in the message field of the game (one per `slot`, see `Notices`); null takes it away. */
+    note(text: string | null, slot: string, ms?: number, tone: NoticeTone = 'normal'): void {
+        const line = this.lines.get(slot) ?? {};
+        clearTimeout(line.timer);
+        if (text === null) this.lines.delete(slot);
+        else this.lines.set(slot, line);
+        line.timer = ms && text !== null ? setTimeout(() => this.note(null, slot), ms) : undefined;
+        Notices.set(line, text === null ? null : { text, tone });
     }
 
     /** A note with the seconds left. */
@@ -148,6 +138,5 @@ export class TablePanel {
     destroy(): void {
         this.close();
         for (const slot of [...this.lines.keys()]) this.note(null, slot);
-        if (!this.notes.childElementCount) this.notes.remove();
     }
 }

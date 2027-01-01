@@ -427,14 +427,16 @@ export class BattleshipGame extends Game<BattleshipConfig, BattleshipCommands, B
         const top = placeInTopRow(size, p.title) ? 0 : 56 * ui;
         place(p.menu, 8, 6 * ui);
         if (top) place(p.title, 101, 6 * ui);
-        this.boardSize = Math.min(width - 6, height - top - 196 * ui);
-        this.boardY = (height + top - 12 * ui) / 2;
+        // the message under the title, like at every other game
+        place(p.status, (FRAME.width - p.status.layoutWidth) / 2, top + 6 * ui);
+        const head = top + 30 * ui;
+        this.boardSize = Math.min(width - 6, height - head - 196 * ui);
+        this.boardY = (height + head - 12 * ui) / 2;
         const above = this.boardY - this.boardSize / 2;
         const below = this.boardY + this.boardSize / 2;
         const header = above - (p.fleetHeading.visible ? 61 : 46) * ui;
         place(p.botPortrait, 46, header);
         place(p.botName, 92, header - 15 * ui);
-        place(p.status, this.phase() === 'placing' ? 100 : 200, header - 20 * ui);
         place(p.fleetHeading, 110, above - 31 * ui);
         place(p.playerPortrait, 46, below + 46 * ui);
         place(p.fire, (FRAME.width - p.fire.layoutWidth) / 2, below + 25 * ui);

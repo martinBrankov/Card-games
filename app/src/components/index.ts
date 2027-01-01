@@ -90,7 +90,7 @@ export { AnimalCards, type AnimalCardsConfig, type AnimalCardsCommands, type Ani
 export { MancalaBoard, type MancalaArt, type MancalaBoardConfig, type MancalaBoardCommands, type MancalaBoardOutput } from './MancalaBoard';
 export { LadderBoard, type LadderBoardConfig, type LadderBoardCommands, type LadderBoardOutput, type LadderLink, type LadderPawn } from './LadderBoard';
 export { DotsBoard, type DotsBoardConfig, type DotsBoardCommands, type DotsBoardOutput, type DotsState } from './DotsBoard';
-export { TextPlate, type TextPlateConfig, type TextPlateCommands, type TextPlateOutput } from './TextPlate';
+export { TextPlate, type NoticeTone, type TextPlateConfig, type TextPlateCommands, type TextPlateOutput } from './TextPlate';
 export { CapturedTray, type CapturedTrayConfig, type CapturedTrayCommands, type CapturedTrayOutput, type CapturedEntry } from './CapturedTray';
 export { BackgammonBoard, type BackgammonBoardConfig, type BackgammonBoardCommands, type BackgammonBoardOutput, type BackgammonPosition, type BackgammonReach, type BoardSpot } from './BackgammonBoard';
 export { Dice, type DiceConfig, type DiceCommands, type DiceOutput } from './Dice';

@@ -46,7 +46,7 @@ export class SpiderFactory extends GameFactory<SpiderConfig, SpiderComponents, S
             height: SPIDER_TABLE.height,
             cardWidth: SPIDER_TABLE.cardWidth,
             step: { hidden: 5, shown: 43, right: 6 },
-            assets: { cards: { back: this.asset('cardBack'), style: 'largeIndex', paper: 0xfffdf7, red: 0xc4072b, black: 0x101827, border: 0xaaa49a }, slot: this.optionalAsset(SLOT) },
+            assets: { cards: { back: this.asset('cardBack'), style: 'largeIndex' }, slot: this.optionalAsset(SLOT) },
         });
         const score = kit.plate('', 120);
         const moves = kit.plate('', 120);

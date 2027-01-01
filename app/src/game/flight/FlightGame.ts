@@ -155,7 +155,7 @@ export class FlightGame extends PuzzleGame<FlightConfig, FlightCommands, FlightO
         this.listen(net.state$, (state) => {
             const before = this.netState;
             this.netState = state;
-            if (state === 'closed' || state === 'reconnecting') this.p.sky.commands.emit('setCaption', { big: '', small: t.offline });
+            if (state === 'closed') this.p.sky.commands.emit('setCaption', { big: '', small: t.offline });
             if (state === 'open' && before === 'reconnecting') void this.join();
             this.showState();
         });

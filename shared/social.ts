@@ -124,7 +124,11 @@ export function popup(title: string) {
         .social p{margin:8px 0;color:#ffdfab}.social p:empty{display:none}
         .social button,.social input[type=search]{box-sizing:border-box;width:100%;margin:5px 0;padding:12px;border:1px solid #dbb878;border-radius:24px;background:#17171d;color:inherit;font:600 16px system-ui;cursor:pointer}
         .social button.gold{background:linear-gradient(#ffdf96,#edb65f);color:#281b0c}
-        .social button:disabled{opacity:.55}.social section{margin:8px 0;padding:10px 0;border-top:1px solid #ffffff25;word-break:break-word}
+        .social button{-webkit-tap-highlight-color:transparent;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+        .social button:focus{outline:none}.social button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+        @media(hover:hover){.social button:hover:not(:disabled){filter:brightness(1.1);transform:translateY(-1px)}}
+        .social button:active:not(:disabled){filter:brightness(.8);transform:translateY(2px)}
+        .social button:disabled{opacity:.62}.social section{margin:8px 0;padding:10px 0;border-top:1px solid #ffffff25;word-break:break-word}
         .social small{display:block;color:#e3c88e}.social input[type=checkbox]{accent-color:#e4b85e;width:18px;height:18px}
         .social label{display:flex;align-items:center;text-align:left;gap:8px;margin:12px 0}
         `;

@@ -18,6 +18,12 @@ function profile(points: [number, number][], sides = 12) {
     );
 }
 
+/** A plump heart, one metre wide. */
+function heart() {
+    const line = new T.Shape().moveTo(0, -0.46).bezierCurveTo(-0.78, 0.04, -0.46, 0.62, 0, 0.24).bezierCurveTo(0.46, 0.62, 0.78, 0.04, 0, -0.46);
+    return new T.ExtrudeGeometry(line, { depth: 0.14, bevelThickness: 0.1, bevelSize: 0.07, bevelSegments: 4, curveSegments: 10 }).translate(0, 0, -0.07);
+}
+
 function shadowMask() {
     const size = 64;
     const pixels = new Uint8Array(size * size * 4).fill(255);
@@ -125,6 +131,7 @@ export class ForestWorld {
         ),
         180,
     );
+    private readonly heart = this.batch(heart(), 12);
     private tail = this.batch(brush(), 1, this.fur);
     private rig = new T.Object3D();
     private head = new T.Matrix4();
@@ -176,6 +183,14 @@ export class ForestWorld {
         if (parent) o.matrix.premultiply(parent);
         m.setMatrixAt(m.count, o.matrix);
         m.setColorAt(m.count++, this.colour.setHex(c));
+    }
+    /** Where a thing of the track is on the picture (parts of its width and height), and how big a metre is there. */
+    project(s: SprintState, at: number, l: number, height: number) {
+        const d = at - s.distance;
+        const x = Math.sin((s.distance + d * 0.32) * 0.041) * Math.min(1, (d * d) / 1300) * 6 + l * lane;
+        const on = (px: number) => new T.Vector3(px, height, -d).project(this.camera);
+        const p = on(x);
+        return { x: (p.x + 1) / 2, y: (1 - p.y) / 2, unit: (on(x + 1).x - p.x) / 2 };
     }
     private groundShadow(x: number, z: number, w: number, d: number) {
         this.put(this.shade, 0x44213b, x, 0.025, z, w, d, 1, -Math.PI / 2);
@@ -527,6 +542,14 @@ export class ForestWorld {
             const intro = o.kind === 'nut' && o.at < 18 ? 1 - T.MathUtils.smoothstep(s.time, 0, 0.27) : 0;
             const x = curve(d) + T.MathUtils.lerp(o.lane, 1, intro) * lane,
                 z = -d;
+            if (o.kind === 'heart') {
+                const y = o.height + 0.07 * Math.sin(t * 5 + o.at);
+                const size = 0.86 + 0.07 * Math.sin(t * 7);
+                if (d < 26) this.put(this.halo, 0xff4460, x, y, z, 1.7, 1.7, 1, -0.25);
+                this.groundShadow(x, z, 0.6, 0.5);
+                this.put(this.heart, 0xff2f4d, x, y, z, size, size, size, 0, 0.5 * Math.sin(t * 2.4));
+                continue;
+            }
             if (o.kind === 'nut') {
                 const y = o.height + 0.07 * Math.sin(t * 5 + o.at) + intro * (1.3 + 0.82 * Math.sin(d * 0.25 - 0.45));
                 const scale = 1 + intro * 0.25;

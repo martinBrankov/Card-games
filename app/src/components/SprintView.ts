@@ -46,6 +46,7 @@ export interface SprintViewConfig {
     models: string;
     title: string;
     nut: string;
+    heart: string;
     texts: SprintTexts;
 }
 type Config = SprintViewConfig;
@@ -54,9 +55,22 @@ const DEFAULTS: Config = {
     models: '',
     title: '',
     nut: '',
+    heart: '',
     lite: false,
     texts: { keys: '', starting: '', loading: '', metres: '{n}', title: '', paused: '', over: '', result: '', best: '{n}', start: '', resume: '', again: '' },
 };
+
+/** A picked thing on its way to its counter: where it was picked (px), how big, and how far it is (0…1). */
+interface Flight {
+    kind: 'nut' | 'heart';
+    x: number;
+    y: number;
+    size: number;
+    age: number;
+}
+const FLIGHT_S = 0.55;
+/** How long a counter jumps when something falls into it. */
+const PULSE_S = 0.28;
 
 /** A text with its `{name}` places filled in. */
 const fill = (text: string, values: Record<string, string | number>) => text.replace(/\{(\w+)\}/g, (_, key: string) => String(values[key] ?? ''));
@@ -76,6 +90,10 @@ export class SprintView extends Component<Config, Commands, Output> {
     private crest = new Sprite();
     private logo = new Sprite();
     private nut = new Sprite();
+    private readonly heart = new Sprite();
+    private readonly flying = new Container();
+    private flights: Flight[] = [];
+    private readonly pulse = { nut: 0, heart: 0 };
     private labels: Text[] = [];
     private readonly help = new Container();
     private readonly helpShade = this.help.addChild(new Graphics());
@@ -91,7 +109,7 @@ export class SprintView extends Component<Config, Commands, Output> {
     declare readonly sceneReady?: Promise<void>;
     constructor(settings?: Settings<Config>, context?: ComponentContext) {
         super('SprintView', DEFAULTS, settings, context);
-        this.addChild(this.terrain, this.hud, this.panes, this.logo, this.nut, this.help, this.crest);
+        this.addChild(this.terrain, this.hud, this.panes, this.logo, this.nut, this.heart, this.flying, this.help, this.crest);
         this.crest.anchor.set(0.5);
         this.crest.visible = false;
         if (this.context.dialogCrest) this.crest.texture = this.context.dialogCrest;
@@ -100,6 +118,8 @@ export class SprintView extends Component<Config, Commands, Output> {
         this.help.visible = false;
         this.logo.texture = this.loadedTexture(this.config.title) ?? Texture.EMPTY;
         this.nut.texture = this.loadedTexture(this.config.nut) ?? Texture.EMPTY;
+        this.heart.texture = this.loadedTexture(this.config.heart) ?? Texture.EMPTY;
+        this.heart.anchor.set(0.5);
         this.logo.anchor.set(0.5);
         this.nut.anchor.set(0.5);
         this.eventMode = 'static';
@@ -117,6 +137,7 @@ export class SprintView extends Component<Config, Commands, Output> {
             this.render();
         });
         this.onCommand('frame', (s) => {
+            this.follow(this.state, s);
             this.state = s;
             this.render();
         });
@@ -206,6 +227,44 @@ export class SprintView extends Component<Config, Commands, Output> {
             })
             .finally(() => window.clearTimeout(timer));
     }
+    /** What was picked since the last picture leaves the track for its counter; the rest flies on. */
+    private follow(before: SprintState | undefined, s: SprintState): void {
+        if (!before || s.distance < before.distance || s.phase === 'ready') {
+            this.flights = [];
+            this.pulse.nut = this.pulse.heart = 0;
+            return;
+        }
+        const dt = s.time - before.time;
+        for (const kind of ['nut', 'heart'] as const) this.pulse[kind] = Math.max(0, this.pulse[kind] - dt / PULSE_S);
+        this.flights = this.flights.filter((flight) => {
+            flight.age += dt / FLIGHT_S;
+            if (flight.age < 1) return true;
+            this.pulse[flight.kind] = 1;
+            return false;
+        });
+        if (!this.world || s.objects === before.objects) return;
+        const left = new Set(s.objects);
+        for (const o of before.objects) {
+            if ((o.kind !== 'nut' && o.kind !== 'heart') || left.has(o) || o.at < s.distance - 2) continue;
+            const { x, y, unit } = this.world.project(before, o.at, o.lane, o.height);
+            this.flights.push({ kind: o.kind, x: x * this.w, y: y * (this.h + this.topInset) - this.topInset, size: unit * this.w * 0.9, age: 0 });
+        }
+    }
+    /** The things in the air, on an arc to (`to`) their counters. */
+    private drawFlights(to: Record<Flight['kind'], { x: number; y: number; size: number }>): void {
+        this.flights.forEach((flight, i) => {
+            const sprite = (this.flying.children[i] as Sprite | undefined) ?? this.flying.addChild(new Sprite({ anchor: 0.5 }));
+            const end = to[flight.kind];
+            const t = flight.age * flight.age * (3 - 2 * flight.age);
+            const texture = (flight.kind === 'nut' ? this.nut : this.heart).texture;
+            sprite.visible = true;
+            sprite.texture = texture;
+            sprite.scale.set((flight.size + (end.size - flight.size) * t) / Math.max(1, texture.height));
+            sprite.position.set(flight.x + (end.x - flight.x) * t * t, flight.y + (end.y - flight.y) * t);
+            sprite.rotation = flight.kind === 'nut' ? (1 - t) * 0.9 : 0;
+        });
+        for (let i = this.flights.length; i < this.flying.children.length; i++) this.flying.children[i].visible = false;
+    }
     private ready?: () => void;
     private attach(world: ForestWorld | SprintCanvas) {
         world.resize(this.w, this.h + this.topInset);
@@ -237,7 +296,7 @@ export class SprintView extends Component<Config, Commands, Output> {
             g = this.hud.clear();
         this.panes.reset();
         for (const label of this.labels) label.visible = false;
-        this.crest.visible = this.nut.visible = this.logo.visible = false;
+        this.crest.visible = this.nut.visible = this.heart.visible = this.logo.visible = this.flying.visible = false;
         let n = 0;
         const text = (value: string, x: number, y: number, size: number, color = 0xffffff, alpha = 1, caption = false) => {
             const label = this.labels[n] ?? (this.labels[n] = this.addChild(new Text({ style: { fontFamily: 'Arial', fontWeight: '900' } })));
@@ -281,16 +340,32 @@ export class SprintView extends Component<Config, Commands, Output> {
             if (s.safe > 1.3) g.rect(0, 0, w, h).fill({ color: 0xff3120, alpha: (s.safe - 1.3) * 0.95 });
             const y = 34 * ui;
             card(57 * ui, y, 92, 40);
-            text('♥'.repeat(s.hearts), 57 * ui, y, 24, 0xff6560);
+            // the counters show a thing when it has arrived
+            const coming = (kind: Flight['kind']) => this.flights.filter((flight) => flight.kind === kind).length;
+            const jump = (kind: Flight['kind']) => 1 + 0.45 * Math.sin(Math.PI * this.pulse[kind]);
+            const ring = (kind: Flight['kind'], x: number, color: number) => {
+                const beat = this.pulse[kind];
+                if (beat) g.circle(x, y, (26 - 12 * beat) * ui).stroke({ color, width: 3 * ui, alpha: beat });
+            };
+            const heartX = 38 * ui, nutX = w - 113 * ui;
+            ring('heart', heartX, 0xff8d9b);
+            this.heart.visible = this.heart.texture !== Texture.EMPTY;
+            if (!this.heart.visible) text('♥', heartX, y, 24 * jump('heart'), 0xff6560);
+            this.heart.position.set(heartX, y);
+            this.heart.setSize(25 * ui * jump('heart'));
+            text(String(Math.max(1, s.hearts - coming('heart'))), 72 * ui, y, 17 * (1 + (jump('heart') - 1) / 2), 0xff9a96);
+            this.flying.visible = true;
+            this.drawFlights({ heart: { x: heartX, y, size: 25 * ui }, nut: { x: nutX, y, size: 25 * ui } });
             card(mid - 10 * ui, y, 94, 40);
             text(fill(this.config.texts.metres, { n: Math.floor(s.distance) }), mid - 10 * ui, y, 17);
             card(w - 94 * ui, y, 76, 40);
+            ring('nut', nutX, 0xffed91);
             this.nut.visible = this.nut.texture !== Texture.EMPTY;
             if (!this.nut.visible) text('◆', w - 113 * ui, y, 17, 0xffe477);
-            this.nut.position.set(w - 113 * ui, y);
-            this.nut.width = 19 * ui;
-            this.nut.height = 25 * ui;
-            text(String(s.nuts), w - 82 * ui, y, 17, 0xffe477);
+            this.nut.position.set(nutX, y);
+            this.nut.width = 19 * ui * jump('nut');
+            this.nut.height = 25 * ui * jump('nut');
+            text(String(Math.max(0, s.nuts - coming('nut'))), w - 82 * ui, y, 17 * (1 + (jump('nut') - 1) / 2), 0xffe477);
             if (this.uiLook.glass) this.panes.show(w - 48 * ui, y - 20 * ui, 38 * ui, 40 * ui);
             else card(w - 29 * ui, y, 38, 40);
             text('Ⅱ', w - 29 * ui, y, 21, this.uiLook.glass ? this.frost.ink : 0xffffff);

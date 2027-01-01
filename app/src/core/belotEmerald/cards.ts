@@ -37,6 +37,15 @@ function royal(r: string,s: string){
  <path d="M28 52V79M25 47L28 38L31 47L28 54Z" fill="${gold}"/>
  </g>`
 }
+/** The same deck for very narrow columns („Паяк“): the rank and the suit as big as the width allows, side by side over one big suit or the figure. */
+export function bigCard(c: string){
+ const r=rank(c),s=suit(c),color=red(s)?'#dc233d':'#111f30'
+ const index=`<text x="${r==='10'?29:28}" y="48" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="58" ${r==='10'?'textLength="52" lengthAdjust="spacingAndGlyphs"':''}>${r}</text>${pip(s,76,28,42)}`
+ const face='JQK'.includes(r)
+  ?'<svg x="9" y="57" width="82" height="80" viewBox="25 15 50 49" preserveAspectRatio="xMidYMid slice">'+royal(r,s)+'</svg><rect x="9" y="57" width="82" height="80" fill="none" stroke="#1b2840" stroke-width="1.6"/>'
+  :pip(s,50,98,80)
+ return `<svg class="front" viewBox="0 0 100 144" fill="${color}" aria-hidden="true">${index}${face}</svg>`
+}
 export function card(c: string){
  const r=rank(c),s=suit(c),n=Number(r),color=red(s)?'#dc233d':'#111f30'
  const corner=`<text x="14" y="26" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="${r==='10'?21:26}" letter-spacing="-1.4">${r}</text>${pip(s,14,39,18)}`

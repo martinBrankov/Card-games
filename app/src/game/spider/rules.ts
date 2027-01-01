@@ -3,6 +3,7 @@
  * A card lies on one a rank higher of any suit; only a run of one suit moves together; a full run K → A of one
  * suit leaves the table. Nothing here changes its input.
  */
+import { wayOn } from '../puzzle-kit/deadEnd';
 
 export type Suit = 'S' | 'H' | 'D' | 'C';
 
@@ -244,3 +245,34 @@ export function won(t: Table): boolean {
 /** Points: 500 at the start, −1 a move (a deal too), +100 a run taken off. */
 export const START_POINTS = 500;
 export const RUN_POINTS = 100;
+
+/** Every move there is, and a deal from the stock. */
+function* ways(t: Table): Generator<{ move: Move | 'deal'; table: Table }> {
+    for (let from = 0; from < COLUMNS; from++) {
+        for (let index = t.columns[from].length - 1; index >= 0 && movable(t, from, index); index--) {
+            let empty = false;
+            for (let to = 0; to < COLUMNS; to++) {
+                const move = { from, index, to };
+                if (!canMove(t, move)) continue;
+                if (!t.columns[to].length) {
+                    // one empty column is as good as another, and a whole column gains nothing there
+                    if (empty || index === 0) continue;
+                    empty = true;
+                }
+                yield { move, table: applyMove(t, move).table };
+            }
+        }
+    }
+    if (canDeal(t)) yield { move: 'deal', table: dealRow(t).table };
+}
+
+/** The first move of a way on (a card turned up, a run taken off, a deal), `dead` = there is none any more, null = not known. */
+export function goOn(t: Table): { move: Move | 'deal' } | 'dead' | null {
+    const closed = (table: Table) => table.columns.reduce((n, col) => n + col.filter((c) => !c.up).length, 0);
+    const down = closed(t);
+    return wayOn(t, {
+        moves: ways,
+        gains: (table) => table.stock.length < t.stock.length || table.done.length > t.done.length || closed(table) < down,
+        key: (table) => table.columns.map((col) => col.map((c) => c.rank + c.suit).join()).sort().join('|'),
+    }, 1000);
+}

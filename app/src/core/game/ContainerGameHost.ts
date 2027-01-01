@@ -14,6 +14,7 @@ import { WatchPanel } from '../net/WatchPanel';
 import type { PictureQueue } from './PictureQueue';
 import type { SceneGate } from './SceneGate';
 import type { Injector } from '../di/Injector';
+import { Notices } from '../net/Notices';
 import { TurnClock } from '../net/TurnClock';
 import { THEME } from '../di/tokens';
 import { ASSET_PACKS_URL, RENAMED_PACKS, loadPackManifest, packTheme, type AssetPackManifest } from './assetPacks';
@@ -69,6 +70,10 @@ export class ContainerGameHost implements GameHost {
 
     get sceneHeld(): boolean {
         return (this.priority?.gate.held ?? false) || (this.covered?.() ?? false);
+    }
+
+    get sceneSize(): SceneSize {
+        return this.size.value;
     }
 
     levelBreak(): void {
@@ -143,10 +148,28 @@ export class ContainerGameHost implements GameHost {
 
     network(options: GameNetworkOptions): GameNetwork {
         const network = this.watch && options.url ? new WatchNetwork(options.url, this.watch) : new GameNetworkClient(options);
-        if (options.url) TurnClock.scene = this.view;
+        if (options.url) {
+            TurnClock.scene = this.view;
+            Notices.host = this;
+            this.tellLost(network);
+        }
         if (network instanceof WatchNetwork) this.watchPanel = new WatchPanel(network);
         this.networks.add(network);
         return network;
+    }
+
+    /** A connection that was there and is lost: every online game says it in the same place, in red. */
+    private tellLost(network: GameNetwork): void {
+        const line = {};
+        let opened = false;
+        network.state$.subscribe({
+            next: (state) => {
+                opened ||= state === 'open';
+                if (state === 'reconnecting' && opened) Notices.set(line, { text: 'Връзката прекъсна. Свързваме те отново…', tone: 'error' });
+                else if (state === 'open' || state === 'closed') Notices.set(line, null);
+            },
+            complete: () => Notices.set(line, null),
+        });
     }
 
     async joinTable(): Promise<GameTable | null> {
@@ -189,6 +212,7 @@ export class ContainerGameHost implements GameHost {
         this.watchPanel?.destroy();
         for (const network of this.networks) network.destroy();
         this.networks.clear();
+        if (Notices.host === this) Notices.host = null;
         this.size.complete();
         if (!this.view.destroyed) this.view.destroy({ children: true });
         this.injector.dispose();

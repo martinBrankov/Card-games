@@ -1,4 +1,4 @@
-import { applyMove, autoUp, bestTarget, canMove, deal, hint as findHint, won, type Move, type PileId } from './rules';
+import { applyMove, autoUp, bestTarget, canMove, deal, goOn, hint as findHint, won, type Move, type PileId } from './rules';
 import type { FreecellContext, FreecellEmitted } from './types';
 
 /** A pure step: the new context and what to announce. */
@@ -22,7 +22,7 @@ export function createContext(input: FreecellInput = {}): FreecellContext {
 }
 
 function fresh(cells: number, seed: number, dealNo: number, clock: () => number): FreecellContext {
-    return { cells, seed, deal: dealNo + 1, table: deal(seed, cells), moves: 0, history: [], startedAt: clock(), finishedAt: null, clock };
+    return { cells, seed, deal: dealNo + 1, table: deal(seed, cells), moves: 0, history: [], startedAt: clock(), finishedAt: null, clock, stuck: false };
 }
 
 export function newGame(ctx: FreecellContext, cells: number, seed: number): Step {
@@ -34,8 +34,13 @@ export function restart(ctx: FreecellContext): Step {
     return newGame(ctx, ctx.cells, ctx.seed);
 }
 
+/** Whether the game can go on. */
+function judged(ctx: FreecellContext): FreecellContext {
+    return { ...ctx, stuck: !won(ctx.table) && goOn(ctx.table) === 'dead' };
+}
+
 function settle(ctx: FreecellContext, events: FreecellEmitted[]): Step {
-    if (!won(ctx.table) || ctx.finishedAt !== null) return { context: ctx, events };
+    if (!won(ctx.table) || ctx.finishedAt !== null) return { context: judged(ctx), events };
     const finishedAt = ctx.clock();
     return { context: { ...ctx, finishedAt }, events: [...events, { type: 'won', moves: ctx.moves, time: finishedAt - ctx.startedAt }] };
 }
@@ -56,9 +61,11 @@ export function auto(ctx: FreecellContext, from: PileId, index: number): Step {
 export function undo(ctx: FreecellContext): Step {
     const last = ctx.history[ctx.history.length - 1];
     if (!last) return { context: ctx, events: [] };
-    return { context: { ...ctx, ...last, history: ctx.history.slice(0, -1), finishedAt: null }, events: [{ type: 'undone' }] };
+    return { context: judged({ ...ctx, ...last, history: ctx.history.slice(0, -1), finishedAt: null }), events: [{ type: 'undone' }] };
 }
 
 export function hint(ctx: FreecellContext): Step {
-    return { context: ctx, events: [{ type: 'hint', move: findHint(ctx.table) }] };
+    // nothing worth a hint by itself: the first step of the way on
+    const way = findHint(ctx.table) ? null : goOn(ctx.table);
+    return { context: ctx, events: [{ type: 'hint', move: findHint(ctx.table) ?? (way && way !== 'dead' ? way.move : null) }] };
 }

@@ -57,9 +57,8 @@ export class OnlineTable implements GameTable {
                 if (this.closed) return;
                 if (state === 'open') {
                     clearTimeout(lost);
-                    this.panel.note(null, 'line');
                     network.send('table:join', this.playing ? { resume: this.last } : {});
-                } else if (state === 'reconnecting' && this.playing) this.panel.note('Връзката прекъсна. Свързваме те отново…', 'line');
+                }
             })
         );
         this.listening.add(network.received$.subscribe(({ type, payload, replyTo }) => !replyTo && type.startsWith('table:') && this.receive(type, payload as Record<string, any>)));

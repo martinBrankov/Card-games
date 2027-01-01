@@ -1,5 +1,5 @@
 import { Container, Graphics, Rectangle, type FederatedPointerEvent } from 'pixi.js';
-import { ease, tween, type Settings } from '../elements';
+import { ease, tween, type Settings, type TweenHandle } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
 import { drawDomino, type DominoLook } from './base/dominoTile';
 
@@ -60,7 +60,8 @@ const LIFT = 6;
  */
 export class DominoHand extends Component<DominoHandConfig, DominoHandCommands, DominoHandOutput> {
     private readonly layer = new Container({ label: 'tiles' });
-    private readonly rings = new Graphics();
+    /** The way of each tile to its place: a new one takes over from the one before. */
+    private readonly moves = new Map<Container, TweenHandle>();
     private views = new Map<string, Container>();
     private tiles: DominoInHand[] = [];
     private playable: string[] | null = null;
@@ -71,7 +72,7 @@ export class DominoHand extends Component<DominoHandConfig, DominoHandCommands, 
 
     constructor(settings?: Settings<DominoHandConfig>, context?: ComponentContext) {
         super('DominoHand', DEFAULTS, settings, context);
-        this.addChild(this.rings, this.layer);
+        this.addChild(this.layer);
         this.eventMode = 'static';
         this.on('pointertap', (e: FederatedPointerEvent) => this.onTap(e));
         this.onCommand('setTiles', (tiles) => this.show(tiles, true));
@@ -103,6 +104,8 @@ export class DominoHand extends Component<DominoHandConfig, DominoHandCommands, 
 
     protected render(): void {
         this.hitArea = new Rectangle(0, 0, this.layoutWidth, this.layoutHeight);
+        for (const move of this.moves.values()) move.stop();
+        this.moves.clear();
         for (const view of this.views.values()) view.destroy({ children: true });
         this.views.clear();
         this.long = 0;
@@ -127,6 +130,8 @@ export class DominoHand extends Component<DominoHandConfig, DominoHandCommands, 
         for (const [id, view] of this.views) {
             if (keep.has(id)) continue;
             this.views.delete(id);
+            this.moves.get(view)?.stop();
+            this.moves.delete(view);
             view.destroy({ children: true });
         }
         for (const t of this.tiles) {
@@ -150,7 +155,6 @@ export class DominoHand extends Component<DominoHandConfig, DominoHandCommands, 
         const short = long / 2;
         const perRow = Math.max(1, Math.floor((maxWidth + gap) / (short + gap)));
         const rowsUsed = Math.max(1, Math.ceil(this.tiles.length / perRow));
-        const g = this.rings.clear();
         this.boxes.clear();
         this.tiles.forEach((t, i) => {
             const view = this.views.get(t.id);
@@ -164,20 +168,26 @@ export class DominoHand extends Component<DominoHandConfig, DominoHandCommands, 
             const chosen = this.selected === t.id;
             const y = baseY - (chosen ? LIFT * 2 : can ? LIFT : 0);
             const alpha = this.playable && !can && !t.hidden ? 0.5 : 1;
+            view.getChildByLabel('ring')?.destroy();
+            if (can || chosen) {
+                // it belongs to the tile and goes wherever the tile goes
+                view.addChild(new Graphics({ label: 'ring' })).roundRect(-short / 2 - 3, -long / 2 - 3, short + 6, long + 6, 6)
+                    .stroke({ color: assets.glow, width: chosen ? 3 : 2, alpha: chosen ? 1 : 0.8 });
+            }
+            this.moves.get(view)?.stop();
             if (view.label === 'new') {
                 // a new tile rises into its place
                 view.label = 'tile';
                 view.position.set(x, y + 14);
                 view.alpha = 0;
-                void tween(view, { y, alpha }, 220, ease.outQuad).done;
-            } else if (animate) void tween(view, { x, y, alpha }, 160, ease.outQuad).done;
+                this.moves.set(view, tween(view, { y, alpha }, 220, ease.outQuad));
+            } else if (animate) this.moves.set(view, tween(view, { x, y, alpha }, 160, ease.outQuad));
             else {
                 view.position.set(x, y);
                 view.alpha = alpha;
             }
             const box = new Rectangle(x - short / 2, y - long / 2, short, long);
             this.boxes.set(t.id, box);
-            if (can || chosen) g.roundRect(box.x - 3, box.y - 3, box.width + 6, box.height + 6, 6).stroke({ color: assets.glow, width: chosen ? 3 : 2, alpha: chosen ? 1 : 0.8 });
         });
     }
 

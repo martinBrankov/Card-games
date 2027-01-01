@@ -57,7 +57,6 @@ export class BelotOnline {
         this.subscriptions.add(this.network.state$.subscribe((state) => {
             // Back from a lost connection the table goes on; after a match only the player asks for another one.
             if (state === 'open' && !this.ended && this.table?.phase !== 'matchOver') this.join();
-            if (state === 'reconnecting') this.standby(this.texts.reconnecting);
         }));
         void this.network.connect().catch(() => this.offline());
     }

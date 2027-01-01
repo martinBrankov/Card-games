@@ -47,9 +47,9 @@ export class MatchPanel {
         else if (type === 'match:accepted') this.panel.say(`Приели: ${p.count} от ${p.of}`);
         else if (type === 'match:off') this.refused(p.own, p.name);
         else if (type === 'match:play') this.play(p.on === true);
-        else if (type === 'match:away') this.panel.note(`${p.name} няма връзка. Ако не се върне навреме, губи.`, 'away');
+        else if (type === 'match:away') this.panel.note(`${p.name} няма връзка. Не се ли върне, губи.`, 'away');
         else if (type === 'match:back') this.panel.note(`${p.name} се върна.`, 'away', 3_000);
-        else if (type === 'match:gone') this.panel.note(`${p.name} ${p.why === 'time' ? 'не игра навреме' : 'напусна'} и губи. Бот продължава вместо него.`, 'away', 6_000);
+        else if (type === 'match:gone') this.panel.note(`${p.name} ${p.why === 'time' ? 'не игра навреме' : 'напусна'} и губи. Бот поема мястото.`, 'away', 6_000);
         else if (type === 'match:late') this.late(p.name, p.own, p.ms);
         else if (type === 'match:more') this.more(p.name, p.own, p.yes);
         else if (type === 'match:left') this.left(p.name, p.why, p.won, p.ms);

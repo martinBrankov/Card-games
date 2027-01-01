@@ -238,13 +238,12 @@ export class PlayingCard extends Element<PlayingCardConfig, PlayingCardCommands,
     private drawFace(): void {
         for (const c of this.face.removeChildren()) c.destroy();
         this.drawnFaceFor = this.faceKey();
-        // Narrow solitaire columns need a readable index even with a themed deck.
-        if (this.config.assets.style === 'largeIndex') return this.drawLargeIndex();
         const picture = this.config.assets.specialFaces?.[this.code]
             ?? this.uiLook.table?.deck.get(this.code)
             ?? this.assets().faces[this.code];
         if (picture && this.addPicture(this.face, picture)) return;
-        this.drawCardFace();
+        if (this.config.assets.style === 'largeIndex') this.drawLargeIndex();
+        else this.drawCardFace();
     }
 
     /** One corner rank and one central suit, even in narrow solitaire columns. */

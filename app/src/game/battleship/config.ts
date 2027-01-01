@@ -41,7 +41,7 @@ export const DEFAULT_BATTLESHIP_CONFIG: BattleshipConfig = {
     texts: {
         title: 'Морска битка',
         fleet: 'Твоят флот',
-        enemyWaits: 'Изчаква хода ти',
+        enemyWaits: 'Георги изчаква хода ти',
         enemyThinks: 'Георги е на ход',
         incoming: 'Георги стреля!',
         place: 'Подреди флота',

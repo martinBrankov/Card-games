@@ -1,5 +1,5 @@
 import { Container, Graphics, Rectangle, Sprite, Text, type FederatedPointerEvent } from 'pixi.js';
-import { halo, PlayingCard, ease, moveTo, tween, wait, type CardData, type PlayingCardAssets, type Settings } from '../elements';
+import { halo, haloEdge, PlayingCard, ease, moveTo, tween, wait, type CardData, type PlayingCardAssets, type Settings } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
 
 /** One card on the table: its own id (two decks may hold two of a card), what it is, which side is up. */
@@ -242,7 +242,7 @@ export class SolitaireTable extends Component<SolitaireTableConfig, SolitaireTab
         const place = card ? this.places.get(card.id) : undefined;
         if (!place) return;
         const w = this.config.cardWidth;
-        halo(this.ring, this.assets().glow, place.x, place.y, w, this.cardHeight, w * 0.1);
+        haloEdge(this.ring, this.assets().glow, place.x, place.y, w, this.cardHeight, w * 0.1);
     }
 
     /** A card to its place: slides there (over the others while it moves) and turns over if its side changed. */

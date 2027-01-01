@@ -39,8 +39,12 @@ export interface TextPlateConfig {
     };
 }
 
+export type NoticeTone = 'normal' | 'error';
+
 export interface TextPlateCommands {
     setText: string;
+    /** Says this instead of its text until null: a word of the page to the player; an error stands on red. */
+    setNotice: { text: string; tone: NoticeTone } | null;
     setBank: number;
     wager: Wager;
     setColor: number | null;
@@ -57,9 +61,13 @@ export interface TextPlateOutput {
     hint: boolean;
 }
 
+/** A plate at least this wide can say a sentence. */
+const SENTENCE = 240;
 const PAD = 0.32;
 /** Over and under the lines of a plate with `fitHeight`, together. */
 const FIT_PAD = 6;
+/** An error (`setNotice`): the field, its edge and the letters. */
+const ERROR = { fill: 0x9c1a22, edge: 0xffb4a6, ink: 0xffffff };
 /** The smallest font a wrapping plate shrinks to. */
 const MIN_WRAP_FONT = 9;
 /** Default padding of a multiline plate, as a part of the font size (its text then starts one font size below the top). */
@@ -97,6 +105,7 @@ export class TextPlate extends Component<TextPlateConfig, TextPlateCommands, Tex
     private temporary?: boolean | string;
     private lastHint?: string;
     private helping = false;
+    private notice: TextPlateCommands['setNotice'] = null;
     /** The height drawn now (`fitHeight`). */
     private shownHeight = 0;
 
@@ -115,6 +124,11 @@ export class TextPlate extends Component<TextPlateConfig, TextPlateCommands, Tex
     /** The line shows nothing but temporary help (`asHint()` with no live data). */
     get helpOnly(): boolean {
         return this.temporary === true;
+    }
+
+    /** A line of live messages (`asHint(false)`), wide enough for a sentence: it can take a notice. */
+    get speaks(): boolean {
+        return this.temporary !== undefined && this.temporary !== true && this.config.width >= SENTENCE;
     }
 
     /** A help-only line is showing a hint now (not faded out, not empty). */
@@ -137,7 +151,11 @@ export class TextPlate extends Component<TextPlateConfig, TextPlateCommands, Tex
         const withIcon = this.icon.visible && this.config.align === 'center' && !this.config.multiline && !this.bank;
         const prefix = withIcon ? this.icon.width + this.shownHeight * 0.2 : 0;
         if (withIcon) this.icon.x = caption.x - caption.width / 2 - prefix + this.icon.width / 2;
-        if (this.uiLook.glass) {
+        if (this.notice?.tone === 'error') {
+            const w = Math.min(this.config.width, caption.width + prefix + 24);
+            const x = Math.max(0, Math.min(this.config.width - w, caption.x - (prefix + w) / 2));
+            this.shade.clear().roundRect(x, 0, w, this.shownHeight, Math.min(14, this.shownHeight / 2)).fill({ color: ERROR.fill, alpha: 0.96 }).stroke({ color: ERROR.edge, width: 1.2 });
+        } else if (this.uiLook.glass) {
             const w = Math.min(this.config.width, caption.width + prefix + 26);
             const x = Math.max(0, Math.min(this.config.width - w, caption.x - (prefix + w) / 2));
             glassFace(this.shade.clear(), this.frost, x, 0, w, this.shownHeight);
@@ -186,6 +204,11 @@ export class TextPlate extends Component<TextPlateConfig, TextPlateCommands, Tex
         });
         this.onCommand('wager', (bet) => this.bank?.send(bet));
         this.onCommand('setText', (text) => this.configure({ texts: { text } }));
+        this.onCommand('setNotice', (notice) => {
+            if (notice?.text === this.notice?.text && notice?.tone === this.notice?.tone) return;
+            this.notice = notice;
+            this.render();
+        });
         this.onCommand('setColor', (color) => this.configure({ color }));
         this.onCommand('setWidth', (width) => this.configure({ width }));
         this.onCommand('setHeight', (height) => {
@@ -203,7 +226,9 @@ export class TextPlate extends Component<TextPlateConfig, TextPlateCommands, Tex
     }
 
     protected render(): void {
-        const { width, height, texts, fontScale, color, align, assets, multiline, wrap, fitHeight, padding, tappable } = this.config;
+        const { width, height, fontScale, align, assets, multiline, wrap, fitHeight, padding, tappable } = this.config;
+        const text = this.notice?.text ?? this.config.texts.text;
+        const color = this.notice?.tone === 'error' ? ERROR.ink : this.config.color;
         this.eventMode = tappable ? 'static' : 'none';
         if (this.uiLook.glass) {
             this.caption.alpha = tappable ? this.frost.preset.textAlpha / 100 : 1;
@@ -228,7 +253,7 @@ export class TextPlate extends Component<TextPlateConfig, TextPlateCommands, Tex
         const left = side + (texture ? pad + iconSide + height * 0.2 : this.bank ? pad + 23 : pad);
         // anchor and alignment follow `multiline` here (not only in the constructor), so it can be switched later
         const wrapWidth = multiline && wrap ? Math.max(1, width - left - pad) : 0;
-        this.caption.configure({ texts: { text: texts.text }, size: fontSize, color: this.uiLook.glass && (tappable || this.shade) ? this.frost.ink : color, anchorY: multiline ? 0 : 0.5, align: multiline ? 'center' : 'left', wrapWidth });
+        this.caption.configure({ texts: { text }, size: fontSize, color: this.uiLook.glass && this.notice?.tone !== 'error' && (tappable || this.shade) ? this.frost.ink : color, anchorY: multiline ? 0 : 0.5, align: multiline ? 'center' : 'left', wrapWidth });
         const textX = align === 'center' ? (left + width - pad) / 2 : left;
         this.caption.position.set(textX, multiline ? pad * 2 : this.heading ? height * 0.68 : height / 2);
         if (this.sideHeading) {
@@ -253,6 +278,6 @@ export class TextPlate extends Component<TextPlateConfig, TextPlateCommands, Tex
             this.caption.y = (this.shownHeight - this.caption.height) / 2;
             this.tell(this.plate, 'setSize', { width, height: this.shownHeight });
         }
-        this.renderHint(texts.text);
+        this.renderHint(text);
     }
 }

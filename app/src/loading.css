@@ -1,5 +1,5 @@
 /* Loaded by the document before the game modules and authentication. */
-.game-loading > :is(#play, #play-controls, main, header, #panel, .watch-live) {
+.game-loading > :is(#play, #play-controls, main, header, #panel, .watch-live, .turn-seats) {
     visibility: hidden;
 }
 

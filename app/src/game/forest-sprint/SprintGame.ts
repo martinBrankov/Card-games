@@ -16,13 +16,14 @@ const BEST_KEY = 'forest-sprint.best';
 
 class SprintFactory extends GameFactory<Config, SprintView, SprintLogic> {
     protected readonly assetRoles = [];
-    protected readonly optionalAssetRoles = ['sprintTitle', 'runnerAcorn'];
+    protected readonly optionalAssetRoles = ['sprintTitle', 'runnerAcorn', 'rabbitHeart'];
     createComponents() {
         return this.create(SprintView, {
             lite: this.config.lite,
             models: this.host.packUrl('forest-sprint'),
             title: this.optionalAsset('sprintTitle') ?? '',
             nut: this.optionalAsset('runnerAcorn') ?? '',
+            heart: this.optionalAsset('rabbitHeart') ?? '',
             texts: this.config.texts,
         });
     }
@@ -30,7 +31,7 @@ class SprintFactory extends GameFactory<Config, SprintView, SprintLogic> {
         return new SprintLogic();
     }
 }
-export class SprintGame extends Game<Config, { restart: void }, { collect: void; hit: void; jump: void; land: void; step: void; slide: void; running: boolean; over: void }> {
+export class SprintGame extends Game<Config, { restart: void }, { collect: void; heart: void; hit: void; jump: void; land: void; step: void; slide: void; running: boolean; over: void }> {
     private factory: SprintFactory;
     private view!: SprintView;
     private logic!: SprintLogic;
@@ -85,6 +86,7 @@ export class SprintGame extends Game<Config, { restart: void }, { collect: void;
                 else if (!c.slide && Math.floor(c.time * 4) !== Math.floor(before.time * 4)) this.notify('step');
             }
             if (c.nuts > previous.nuts) this.notify('collect');
+            if (c.hearts > previous.hearts && previous.phase === 'running') this.notify('heart');
             if (c.hearts < previous.hearts) this.notify('hit');
             if (c.phase === 'over' && score(c) > this.best) {
                 this.best = score(c);

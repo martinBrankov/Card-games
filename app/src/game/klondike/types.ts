@@ -24,6 +24,8 @@ export interface KlondikeContext {
     /** The clock of the deal (`Date.now` unless a test gives one). */
     clock: () => number;
     finishedAt: number | null;
+    /** Nothing leads anywhere any more. */
+    stuck: boolean;
 }
 
 /** What the player (and the game's finishing timer) can do. */
@@ -48,4 +50,4 @@ export type KlondikeEmitted =
     | { type: 'hint'; move: Move | 'draw' | null }
     | { type: 'won'; moves: number; score: number; time: number };
 
-export type KlondikePhase = 'playing' | 'won';
+export type KlondikePhase = 'playing' | 'stuck' | 'won';

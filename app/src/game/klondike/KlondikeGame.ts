@@ -51,6 +51,7 @@ export class KlondikeGame extends PuzzleGame<KlondikeConfig, KlondikeCommands, K
     /** The deal shown (a new one flies out of the stock). */
     private shownDeal = 0;
     private finishing: ReturnType<typeof setInterval> | null = null;
+    private shownPhase: KlondikePhase | null = null;
     private hintText = '';
     private hintUntil = 0;
     /** The last card was tapped (not dragged). */
@@ -74,7 +75,8 @@ export class KlondikeGame extends PuzzleGame<KlondikeConfig, KlondikeCommands, K
     }
 
     private get phase(): KlondikePhase {
-        return this.logic.snapshot?.hasTag('won') ? 'won' : 'playing';
+        const s = this.logic.snapshot;
+        return s?.hasTag('won') ? 'won' : s?.hasTag('stuck') ? 'stuck' : 'playing';
     }
 
     protected screen(): KlondikeComponents {
@@ -183,8 +185,10 @@ export class KlondikeGame extends PuzzleGame<KlondikeConfig, KlondikeCommands, K
         this.showTime();
         const phase = this.phase;
         this.notify('phase', phase);
-        this.showReplay(phase === 'won');
+        this.showReplay(phase !== 'playing');
         if (phase === 'playing') this.hideBanner();
+        if (phase === 'stuck' && this.shownPhase !== phase) this.showBanner({ title: t.stuck, subtitle: t.stuckDetails, tone: 'warning' });
+        this.shownPhase = phase;
         const done = finishable(ctx.table);
         p.tools.commands.emit('showOnly', done ? ['UNDO', 'FINISH'] : ['UNDO', 'HINT']);
         p.tools.commands.emit('setEnabled', { id: 'UNDO', enabled: ctx.history.length > 0 && !this.finishing });

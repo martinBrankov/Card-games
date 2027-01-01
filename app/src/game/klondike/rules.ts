@@ -2,6 +2,7 @@
  * „Клондайк“ – the rules as pure functions over a table: the stock, the waste, four foundations (A → K of a suit)
  * and seven columns (down by one, red on black). Nothing here changes its input.
  */
+import { wayOn } from '../puzzle-kit/deadEnd';
 
 export type Suit = 'S' | 'H' | 'D' | 'C';
 
@@ -246,3 +247,39 @@ export function movePoints(m: Move, flipped: boolean): number {
 
 /** Turning the waste back costs this when drawing one card at a time. */
 export const RECYCLE_COST = 100;
+
+/** Cards that do not lie open on the table yet, and those on the foundations: a move that changes either is a step forward. */
+const closed = (t: Table) => t.tableau.reduce((n, col) => n + col.filter((c) => !c.up).length, 0);
+const waiting = (t: Table) => t.stock.length + t.waste.length;
+const founded = (t: Table) => t.foundations.reduce((n, f) => n + f.length, 0);
+
+/** Every move there is, the stock last. */
+function* ways(t: Table, count: number): Generator<{ move: Move | 'draw'; table: Table }> {
+    for (const from of ['waste', ...tableauIds(), ...foundationIds()]) {
+        const pile = pileOf(t, from);
+        for (let index = from[0] === 't' ? Math.max(0, pile.findIndex((c) => c.up)) : pile.length - 1; index >= 0 && index < pile.length; index++) {
+            let empty = false;
+            for (const to of [...(from[0] === 'f' ? [] : foundationIds()), ...tableauIds()]) {
+                const move = { from, index, to };
+                if (!canMove(t, move)) continue;
+                if (to[0] === 't' && !pileOf(t, to).length) {
+                    // one empty column is as good as another, and a whole column gains nothing there
+                    if (empty || (from[0] === 't' && index === 0)) continue;
+                    empty = true;
+                }
+                yield { move, table: applyMove(t, move).table };
+            }
+        }
+    }
+    if (waiting(t)) yield { move: 'draw', table: draw(t, count).table };
+}
+
+/** The first move of a way on, `dead` = nothing leads anywhere any more, null = not known (`count`: cards a draw turns). */
+export function goOn(t: Table, count: number): { move: Move | 'draw' } | 'dead' | null {
+    const [down, left, up] = [closed(t), waiting(t), founded(t)];
+    return wayOn(t, {
+        moves: (table) => ways(table, count),
+        gains: (table) => closed(table) < down || waiting(table) < left || founded(table) > up,
+        key: (table) => [table.waste.length, table.foundations.map((f) => f.length).join(), table.tableau.map((col) => col.map((c) => c.id).join()).sort().join('|')].join('/'),
+    }, 1500);
+}

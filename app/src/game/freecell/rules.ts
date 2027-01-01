@@ -4,6 +4,7 @@
  * column takes any card. Several cards move at once only as far as the free cells and empty columns allow.
  * Nothing here changes its input.
  */
+import { wayOn } from '../puzzle-kit/deadEnd';
 
 export type Suit = 'S' | 'H' | 'D' | 'C';
 
@@ -233,8 +234,8 @@ function worth(t: Table, m: Move): number {
     return 0;
 }
 
-/** Every move worth making, best first. */
-export function hintMoves(t: Table): Move[] {
+/** Every move there is. */
+function allMoves(t: Table): Move[] {
     const moves: Move[] = [];
     const targets = [...foundationIds(), ...columnIds(), ...cellIds(t)];
     const sources: { from: PileId; index: number }[] = [
@@ -248,7 +249,12 @@ export function hintMoves(t: Table): Move[] {
         }),
     ];
     for (const { from, index } of sources) for (const to of targets) if (canMove(t, { from, index, to })) moves.push({ from, index, to });
-    return moves
+    return moves;
+}
+
+/** Every move worth making, best first. */
+export function hintMoves(t: Table): Move[] {
+    return allMoves(t)
         .map((m) => ({ m, w: worth(t, m) }))
         .filter((x) => x.w > 0)
         .sort((a, b) => b.w - a.w)
@@ -261,4 +267,28 @@ export function hint(t: Table): Move | null {
 
 export function won(t: Table): boolean {
     return t.foundations.every((f) => f.length === 13);
+}
+
+/** The first move of a way to one more card on the foundations, `dead` = there is none any more, null = not known. */
+export function goOn(t: Table): { move: Move } | 'dead' | null {
+    const founded = (table: Table) => table.foundations.reduce((n, f) => n + f.length, 0);
+    const up = founded(t);
+    return wayOn(t, {
+        *moves(table) {
+            let empty = '';
+            for (const move of allMoves(table)) {
+                // one empty place is as good as another, and a whole column gains nothing in one
+                if ((kind(move.to) === 't' && !table.columns[num(move.to)].length) || kind(move.to) === 'x') {
+                    if (kind(move.to) === 't' && kind(move.from) === 't' && move.index === 0) continue;
+                    if (kind(move.to) === 'x' && kind(move.from) === 'x') continue;
+                    const place = `${move.from}:${move.index}:${kind(move.to)}`;
+                    if (place === empty) continue;
+                    empty = place;
+                }
+                yield { move, table: applyMove(table, move) };
+            }
+        },
+        gains: (table) => founded(table) > up,
+        key: (table) => [table.cells.map((c) => c?.id ?? '').sort().join(), ...table.columns.map((col) => col.map((c) => c.id).join()).sort()].join('|'),
+    }, 400);
 }

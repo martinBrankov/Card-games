@@ -34,6 +34,10 @@ declare module 'node:fs' {
     }
     export function readFileSync(file: string): Bytes;
     export function readFileSync(file: string, encoding: 'utf8'): string;
+    export function writeFileSync(file: string, text: string): void;
+    export function mkdirSync(dir: string, options: { recursive: true }): void;
+    export function mkdtempSync(prefix: string): string;
+    export function rmSync(path: string, options: { recursive: true }): void;
     export function existsSync(file: string): boolean;
     export function readdirSync(dir: string): string[];
     export function readdirSync(dir: string, options: { withFileTypes: true }): { name: string; isDirectory(): boolean }[];
@@ -46,6 +50,12 @@ declare module 'node:fs/promises' {
 }
 declare module '*/pack-files.mjs' {
     export function packFiles(game: { id: string; defaultPack: string; packFiles?: string[] }, packs: string): { files: string[]; manifests: Record<string, { assets: Record<string, string> }> };
+}
+declare module '*/keep-old.mjs' {
+    export function keepOld(site: string, live: string, options?: { now?: number; keep?: number; limit?: number; get?: typeof fetch }): Promise<void>;
+}
+declare module 'node:os' {
+    export function tmpdir(): string;
 }
 declare module 'node:path' {
     export function join(...parts: string[]): string;

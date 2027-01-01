@@ -1,4 +1,5 @@
 import { ActionBar, Backdrop, Banner, BattleshipBoard, NavalShot, Modal, Portrait, TextPlate } from '../../components';
+import { messagePlate } from '../base/messages';
 import { GameFactory } from '../base/GameFactory';
 import { GoldSkin } from '../skins/GoldSkin';
 import { BattleshipLogic } from './BattleshipLogic';
@@ -57,7 +58,7 @@ export class BattleshipFactory extends GameFactory<BattleshipConfig, BattleshipC
             menu: this.create(ActionBar, { maxWidth: 44, buttonHeight: 44, actions: [{ id: 'MENU', label: '', assets: gold.pictureButton('menuButton') }] }),
             botPortrait: portrait('avatarOpponent'),
             botName: plate(this.config.botName, 110, 30),
-            status: darkPlate(t.enemyWaits, 200, 40).asHint(false),
+            status: this.create(TextPlate, messagePlate(gold.glow)).asHint(false),
             enemyBoard: board(),
             fleetHeading: darkPlate(t.fleet, 180, 24, 0.55, gold.glow),
             fleetBoard: board(),

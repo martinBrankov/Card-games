@@ -2,7 +2,7 @@ export type Action = 'left' | 'right' | 'up' | 'down' | 'start' | 'pause';
 export interface Prop {
     lane: number;
     at: number;
-    kind: 'log' | 'gate' | 'rock' | 'nut';
+    kind: 'log' | 'gate' | 'rock' | 'nut' | 'heart';
     height: number;
 }
 export interface Run {
@@ -22,6 +22,12 @@ export interface Run {
     next: number;
     objects: Prop[];
 }
+/** Hearts at the start, and the most one can have. */
+const HEARTS = 3;
+export const MAX_HEARTS = 5;
+/** The first heart lies after this many metres, and about one in so many rows of obstacles has one. */
+const HEART_FROM = 60;
+const HEART_EVERY = 6;
 export function fresh(seed: number): Run {
     const s: Run = {
         phase: 'ready',
@@ -33,7 +39,7 @@ export function fresh(seed: number): Run {
         slideSince: 0,
         distance: 0,
         time: 0,
-        hearts: 3,
+        hearts: HEARTS,
         nuts: 0,
         safe: 0,
         seed,
@@ -63,8 +69,10 @@ function populate(s: Run) {
         }
         const jump = blocked.find((l) => s.objects.some((o) => o.at === at && o.lane === l && o.kind === 'log'));
         const arc = jump !== undefined && (at === 24 || roll(2) === 0);
+        // a heart takes the place of the middle acorn
+        const heart = at > HEART_FROM && roll(HEART_EVERY) === 0;
         for (let i = -2; i <= 2; i++)
-            s.objects.push({ at: at + i * 2.1, lane: arc ? jump! : free, kind: 'nut', height: arc ? 2.45 - i * i * 0.37 : 0.83 });
+            s.objects.push({ at: at + i * 2.1, lane: arc ? jump! : free, kind: heart && !i ? 'heart' : 'nut', height: arc ? 2.45 - i * i * 0.37 : 0.83 });
         s.next += 17 + roll(6);
     }
 }
@@ -102,9 +110,10 @@ export function tick(s: Run, dt: number): Run {
         c.safe = Math.max(0, c.safe - h);
         for (const o of c.objects) {
             if (Math.abs(o.lane - c.x) > 0.48 || Math.abs(o.at - c.distance) > 0.72) continue;
-            if (o.kind === 'nut') {
+            if (o.kind === 'nut' || o.kind === 'heart') {
                 if (Math.abs(c.y + 0.78 - o.height) < 1.02) {
-                    c.nuts++;
+                    if (o.kind === 'nut') c.nuts++;
+                    else c.hearts = Math.min(MAX_HEARTS, c.hearts + 1);
                     c.objects = c.objects.filter((p) => p !== o);
                 }
             } else if (!c.safe && !(o.kind === 'log' && c.y > 1.03) && !(o.kind === 'gate' && c.slide > 0 && c.y < 0.12)) {

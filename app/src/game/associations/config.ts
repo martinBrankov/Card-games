@@ -52,7 +52,6 @@ export interface AssociationsConfig {
         points: (n: number) => string;
         actions: { again: string; join: string; start: string; bot: string; invite: string; confirm: string; leave: string; lobby: string };
         copied: string;
-        reconnecting: string;
         needName: string;
         lost: { title: string; expired: string; closed: string };
         errors: Record<ErrorCode | 'timeout' | 'disconnected', string>;
@@ -126,7 +125,6 @@ export const DEFAULT_ASSOCIATIONS_CONFIG: AssociationsConfig = {
         points: (n) => `${n} т.`,
         actions: { again: 'Нова игра', join: 'Влез в стаята', start: 'Започни', bot: '+ Бот', invite: 'Покани', confirm: 'Потвърди', leave: 'Излез', lobby: 'Към лобито' },
         copied: 'Линкът за покана е копиран',
-        reconnecting: 'Възстановяване на връзката…',
         needName: 'Напиши името си',
         lost: { title: 'Връщане към лобито', expired: 'Стаята вече не съществува (изтекла е или сървърът е рестартиран).', closed: 'Връзката със сървъра се прекъсна.' },
         errors: {
