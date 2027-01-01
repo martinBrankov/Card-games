@@ -40,11 +40,17 @@ let consent: Consent | null = null;
 async function start(): Promise<AdMob | null> {
     const ads = plugin();
     if (!ads) return null;
+    const ios = bridge()!.getPlatform() === 'ios';
     try {
+        // Google's test app for iPhone has a message of its own, in English: with its ids nobody is asked
+        if (ios && (units.test || TEST_ADS)) {
+            await ads.initialize();
+            return ads;
+        }
         consent = await ads.requestConsentInfo();
         if (consent.isConsentFormAvailable && consent.status === 'REQUIRED') consent = await ads.showConsentForm();
         if (!consent.canRequestAds) return null;
-        if (bridge()!.getPlatform() === 'ios' && !TEST_ADS && (await ads.trackingAuthorizationStatus()).status === 'notDetermined') await ads.requestTrackingAuthorization();
+        if (ios && (await ads.trackingAuthorizationStatus()).status === 'notDetermined') await ads.requestTrackingAuthorization();
         await ads.initialize();
         return ads;
     } catch (error) {
