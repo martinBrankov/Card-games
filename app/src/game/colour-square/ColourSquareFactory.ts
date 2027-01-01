@@ -68,7 +68,8 @@ export class ColourSquareFactory extends GameFactory<ColourSquareConfig, ColourS
             status,
             tools,
             plates: [task, placed],
-            body: [board, status, tools],
+            message: status,
+            body: [board, tools],
             all: [backdrop, title, menu, task, placed, board, status, tools, banner],
         };
     }

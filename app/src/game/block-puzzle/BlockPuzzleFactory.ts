@@ -54,7 +54,8 @@ export class BlockPuzzleFactory extends GameFactory<BlockPuzzleConfig, BlockPuzz
         return {
             backdrop, title, menu, banner, grid, score, best, status, tools,
             plates: [score, best],
-            body: [grid, status, tools],
+            message: status,
+            body: [grid, tools],
             all: [backdrop, title, menu, score, best, grid, status, tools, banner],
         };
     }

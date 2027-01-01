@@ -71,7 +71,8 @@ export class DotsFactory extends GameFactory<DotsConfig, DotsComponents, DotsLog
             plates: [],
             players: [you, bot],
             maximizeBoard: true,
-            body: [board, status, tools],
+            message: status,
+            body: [board, tools],
             all: [backdrop, title, menu, you, bot, board, status, tools, banner],
         };
     }

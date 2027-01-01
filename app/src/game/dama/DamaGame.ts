@@ -1,13 +1,13 @@
 import { distinctUntilChanged, interval, map, timer, type Subscription } from 'rxjs';
-import { fadeShown, type BoardMove, type Modal, type Settings } from '../../components';
+import type { BoardMove, Modal, Settings } from '../../components';
 import { Game } from '../base/Game';
 import type { GameHost, SceneSize } from '../base/GameHost';
 import { fitBoardColumn, fitFrame, isWide, placeInTopRow, type Placeable } from '../base/FrameLayout';
 import { DamaFactory, type DamaComponents } from './DamaFactory';
 import type { DamaLogic } from './DamaLogic';
 import { DEFAULT_DAMA_CONFIG, type DamaConfig } from './config';
-import { capturedCounts, movablePieces, targetsOf, timeLeft } from './moves';
-import { colorOf, legalMoves, other, type Color, type Move, type Outcome } from './rules';
+import { movablePieces, targetsOf, timeLeft } from './moves';
+import { colorOf, legalMoves, type Color, type Move, type Outcome } from './rules';
 import type { DamaEmitted, DamaPhase } from './types';
 
 export interface DamaCommands {
@@ -36,8 +36,8 @@ const FLASH_MS = 1500;
  * tap a dot to move – a chain of jumps is made in one go. The factory builds the components and
  * the logic; this class connects them:
  * - board taps → selection → MOVE; buttons → RESIGN / OFFER_DRAW / NEW_GAME; menu
- * - logic announcements (started, moved, game over) → board, trays, banner
- * - the logic's state → clocks, whose turn (or „ВЗЕМИ!“), the buttons
+ * - logic announcements (started, moved, game over) → board, banner
+ * - the logic's state → the clock on the portrait of whoever plays, the buttons
  */
 export class DamaGame extends Game<DamaConfig, DamaCommands, DamaOutput> {
     private readonly factory: DamaFactory;
@@ -93,7 +93,7 @@ export class DamaGame extends Game<DamaConfig, DamaCommands, DamaOutput> {
 
     private sceneOrder() {
         const p = this.parts;
-        return [p.backdrop, p.title, p.menu, p.botName, p.botClock, p.botPortrait, p.board, p.playerName, p.playerClock, p.playerPortrait, p.playerCaptures, p.botCaptures, p.turn, p.buttons, p.banner];
+        return [p.backdrop, p.title, p.menu, p.botName, p.botPortrait, p.board, p.playerName, p.playerPortrait, p.buttons, p.banner];
     }
 
     // ---------------------------------------------------------------- player → logic
@@ -167,11 +167,10 @@ export class DamaGame extends Game<DamaConfig, DamaCommands, DamaOutput> {
 
     /** The player's own pieces are at the bottom: with the black ones the board is turned. */
     private orient(me: Color): void {
-        const { board, turn } = this.parts;
+        const { board } = this.parts;
         const whiteBottom = me === 'w';
         if (board.settings.whiteBottom === whiteBottom) return;
         board.configure({ whiteBottom, assets: { board: this.factory.boardPicture(whiteBottom) } });
-        turn.configure({ assets: { icon: this.factory.pieceAssets[`${me}M`] } });
     }
 
     private onStarted({ position, playerColor }: Emitted<'started'>): void {
@@ -181,7 +180,6 @@ export class DamaGame extends Game<DamaConfig, DamaCommands, DamaOutput> {
         const board = this.parts.board.commands;
         board.emit('setPosition', position.board);
         board.emit('setLastMove', null);
-        this.showCaptured();
     }
 
     private onMoved({ move, position, by }: Emitted<'moved'>): void {
@@ -190,7 +188,6 @@ export class DamaGame extends Game<DamaConfig, DamaCommands, DamaOutput> {
         board.emit('move', boardMove(move, position.board[move.to] ?? move.piece));
         board.emit('setLastMove', { from: move.from, to: move.to });
         if (move.promotes) this.flash({ title: this.config.texts.crowned });
-        this.showCaptured();
         this.notify('moved', { by, capture: move.captured.length > 0, crowned: move.promotes });
     }
 
@@ -203,51 +200,33 @@ export class DamaGame extends Game<DamaConfig, DamaCommands, DamaOutput> {
         this.notify('gameOver', { win, draw });
     }
 
-    private showCaptured(): void {
-        const ctx = this.logic.snapshot?.context;
-        if (!ctx) return;
-        const me = ctx.rules.playerColor;
-        this.parts.playerCaptures.commands.emit('setPieces', capturedCounts(ctx, me));
-        this.parts.botCaptures.commands.emit('setPieces', capturedCounts(ctx, other(me)));
-    }
-
     private bindState(): void {
         const watch = <T>(pick: (s: Snapshot) => T, apply: (value: T) => void) => this.listen(this.logic.state$.pipe(map(pick), distinctUntilChanged()), apply);
         watch((s) => PHASES.find((p) => s.hasTag(p)) ?? null, (phase) => {
             if (phase) this.notify('phase', phase);
             this.showTurn(phase);
         });
-        this.listen(this.logic.state$, () => {
-            this.showCaptured();
-            this.showClocks();
-        });
+        this.listen(this.logic.state$, () => this.showClocks());
     }
 
-    /** „ТВОЙ ХОД“ (or „ВЗЕМИ!“) on your turn; the bot's portrait glows on its turn; buttons for a game / after it. */
+    /** The portrait of whoever plays glows; buttons for a game / after it. */
     private showTurn(phase: DamaPhase | null): void {
-        const t = this.config.texts;
         const p = this.parts;
-        p.turn.commands.emit('setText', phase === 'botTurn' ? t.botTurn : phase === 'playerTurn' && this.mustCapture() ? t.mustCapture : t.yourTurn);
-        const turn = phase === 'playerTurn' || phase === 'botTurn';
-        // dimmer on the bot's turn; a line that comes fades in to that alpha
-        if (turn) p.turn.alpha = phase === 'playerTurn' ? 1 : 0.6;
-        fadeShown(p.turn, turn);
         p.playerPortrait.commands.emit('setActive', phase === 'playerTurn');
         p.botPortrait.commands.emit('setActive', phase === 'botTurn');
         p.buttons.commands.emit('showOnly', phase === 'over' ? ['NEW_GAME'] : ['RESIGN', 'DRAW']);
         this.layout(this.size);
     }
 
-    /** mm:ss of both clocks; the side to move counts down. */
+    /** The time left, on the portrait of whoever plays. At a table of the server the table's own clock is there (`TurnClock`). */
     private showClocks(): void {
-        const ctx = this.logic.snapshot?.context;
-        if (!ctx) return;
-        const now = Date.now();
-        const running = this.logic.snapshot?.hasTag('over') ? null : ctx.position.turn;
-        const left = (c: Color) => (c === running ? timeLeft(ctx, now) : ctx.clocks[c]);
-        const me = ctx.rules.playerColor;
-        this.parts.playerClock.commands.emit('setText', clockText(left(me)));
-        this.parts.botClock.commands.emit('setText', clockText(left(other(me))));
+        const snapshot = this.logic.snapshot;
+        if (!snapshot || this.onlineTable) return;
+        const ctx = snapshot.context;
+        const clock = snapshot.hasTag('over') ? null : { left: timeLeft(ctx, Date.now()), total: ctx.rules.time };
+        const mine = ctx.position.turn === ctx.rules.playerColor;
+        this.parts.playerPortrait.commands.emit('setClock', mine ? clock : null);
+        this.parts.botPortrait.commands.emit('setClock', mine ? null : clock);
     }
 
     // ---------------------------------------------------------------- banner and dialogs
@@ -326,23 +305,18 @@ export class DamaGame extends Game<DamaConfig, DamaCommands, DamaOutput> {
         this.dialog?.commands.emit('setScreen', size);
         if (isWide(size)) return this.layoutWide(size);
 
-        const { place, center, inset, bottom, middle } = fitBoardColumn(size, p.board, 70, 234);
+        const { place, center, inset, bottom, middle } = fitBoardColumn(size, p.board, 70, 128);
         place(p.menu, 10, 8);
         if (!placeInTopRow(size, p.title, true)) place(p.title, 200, 32);
         place(p.botPortrait, 46, inset + 35);
         place(p.botName, 90, inset + 15);
-        place(p.botClock, 280, inset + 12);
         place(p.playerPortrait, 46, bottom + 35);
         place(p.playerName, 90, bottom + 15);
-        place(p.playerClock, 280, bottom + 12);
-        place(p.playerCaptures, 4, bottom + 70);
-        place(p.botCaptures, 204, bottom + 70);
-        center(p.turn, bottom + 130);
-        center(p.buttons, bottom + 182);
+        center(p.buttons, bottom + 76);
         place(p.banner, 200, middle);
     }
 
-    /** Desktop: the board on the left, the players, the turn and the buttons in a column on the right. */
+    /** Desktop: the board on the left, the players and the buttons in a column on the right. */
     private layoutWide(size: SceneSize): void {
         const p = this.parts;
         const { layoutWidth: bw, layoutHeight: bh } = p.board;
@@ -355,15 +329,12 @@ export class DamaGame extends Game<DamaConfig, DamaCommands, DamaOutput> {
         place(p.banner, 30 + bw / 2, by + bh / 2);
         place(p.menu, x0, 12);
         if (!placeInTopRow(size, p.title, true)) place(p.title, pc + 30, 36);
-        const row = (portrait: Placeable, name: Placeable, clock: Placeable, captures: Placeable, y: number) => {
+        const row = (portrait: Placeable, name: Placeable, y: number) => {
             place(portrait, x0 + 36, y + 20);
             place(name, x0 + 80, y);
-            place(clock, x0 + 270, y - 3);
-            place(captures, x0, y + 52);
         };
-        row(p.botPortrait, p.botName, p.botClock, p.botCaptures, by + 10);
-        center(p.turn, pc, by + bh / 2 - 34);
-        row(p.playerPortrait, p.playerName, p.playerClock, p.playerCaptures, by + bh / 2 + 34);
+        row(p.botPortrait, p.botName, by + 10);
+        row(p.playerPortrait, p.playerName, by + bh / 2 + 34);
         center(p.buttons, pc, by + bh - 44);
     }
 }
@@ -371,10 +342,5 @@ export class DamaGame extends Game<DamaConfig, DamaCommands, DamaOutput> {
 /** What the board should animate for a move: the piece through every jump, the pieces it took. */
 function boardMove(move: Move, pieceAfter: string): BoardMove {
     return { from: move.from, to: move.to, piece: pieceAfter, via: move.path.slice(0, -1), captured: move.captured };
-}
-
-function clockText(ms: number): string {
-    const total = Math.ceil(ms / 1000);
-    return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
 }
 

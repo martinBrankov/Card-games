@@ -77,7 +77,8 @@ export class PearlSnakeFactory extends GameFactory<PearlSnakeConfig, PearlSnakeC
         return {
             backdrop, title, menu, banner, field, stage, score, left, hint, tools,
             plates: [stage, score, left],
-            body: [field, hint, tools],
+            message: hint,
+            body: [field, tools],
             all: [backdrop, title, menu, stage, score, left, field, hint, tools, banner],
         };
     }

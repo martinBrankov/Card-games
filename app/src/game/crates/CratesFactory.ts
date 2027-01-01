@@ -73,7 +73,8 @@ export class CratesFactory extends GameFactory<CratesConfig, CratesComponents, C
         return {
             backdrop, title, menu, banner, board, room, moves, status, pad, tools,
             plates: [room, moves],
-            body: [board, status, pad, tools],
+            message: status,
+            body: [board, pad, tools],
             all: [backdrop, title, menu, room, moves, board, status, pad, tools, banner],
         };
     }

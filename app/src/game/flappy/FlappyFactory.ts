@@ -48,7 +48,8 @@ export class FlappyFactory extends GameFactory<FlappyConfig, FlappyComponents, F
         return {
             backdrop, title, menu, banner, sky, score, best, status, tools,
             plates: [score, best],
-            body: [sky, status, tools],
+            message: status,
+            body: [sky, tools],
             all: [backdrop, title, menu, score, best, sky, status, tools, banner],
         };
     }

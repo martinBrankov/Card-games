@@ -58,7 +58,8 @@ export class LiquidSortFactory extends GameFactory<LiquidSortConfig, LiquidSortC
         return {
             backdrop, title, menu, banner, rack, moves, solved, status, tools,
             plates: [moves, solved],
-            body: [rack, status, tools],
+            message: status,
+            body: [rack, tools],
             all: [backdrop, title, menu, moves, solved, rack, status, tools, banner],
         };
     }

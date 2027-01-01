@@ -58,7 +58,8 @@ export class ArcheryFactory extends GameFactory<ArcheryConfig, ArcheryComponents
             backdrop, title, menu, banner, range, end, score, status, tools,
             plates: [end, score],
             maximizeBoard: true,
-            body: [range, status, tools],
+            message: status,
+            body: [range, tools],
             fitBoard: (aspect) => range.commands.emit('setHeight', aspect === null ? RANGE.height : fillHeight(aspect, RANGE.width, RANGE.height, RANGE.most)),
             all: [backdrop, title, menu, end, score, range, status, tools, banner],
         };

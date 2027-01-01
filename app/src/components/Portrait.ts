@@ -37,6 +37,8 @@ export interface PortraitCommands {
     setBubbleCenter: { x: number; y: number };
     /** Whose turn it is. */
     setActive: boolean;
+    /** The time left, over the picture with a ring round it (`Avatar`); null takes it away. */
+    setClock: { left: number; total: number } | null;
     /** A short speech bubble (“Пас”, “♥”, “Терца”) that hides itself. */
     say: { text: string; ms?: number };
     dismissSpeech: void;
@@ -123,6 +125,7 @@ export class Portrait extends Component<PortraitConfig, PortraitCommands, Portra
 
         this.onCommand('setName', (name) => this.configure({ texts: { name } }));
         this.onCommand('setActive', (active) => this.setActive(active));
+        this.onCommand('setClock', (clock) => this.tell(this.avatar, 'setClock', clock));
         this.onCommand('setBubbleCenter', (center) => {
             this.bubbleCenter = center;
             this.bubble.position.copyFrom(center);

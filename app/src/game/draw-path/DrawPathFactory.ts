@@ -74,7 +74,8 @@ export class DrawPathFactory extends GameFactory<DrawPathConfig, DrawPathCompone
         return {
             backdrop, title, menu, banner, field, level, ink, hint, tools,
             plates: [level, ink],
-            body: [field, hint, tools],
+            message: hint,
+            body: [field, tools],
             all: [backdrop, title, menu, level, ink, field, hint, tools, banner],
         };
     }

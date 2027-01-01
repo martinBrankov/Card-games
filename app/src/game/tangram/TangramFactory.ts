@@ -55,7 +55,8 @@ export class TangramFactory extends GameFactory<TangramConfig, TangramComponents
         return {
             backdrop, title, menu, banner, board, time, solved, status, tools,
             plates: [time, solved],
-            body: [board, status, tools],
+            message: status,
+            body: [board, tools],
             all: [backdrop, title, menu, time, solved, board, status, tools, banner],
         };
     }

@@ -69,7 +69,8 @@ export class ContraptionFactory extends GameFactory<ContraptionConfig, Contrapti
         return {
             backdrop, title, menu, banner, field, level, parts, hint, tools,
             plates: [level, parts],
-            body: [field, hint, tools],
+            message: hint,
+            body: [field, tools],
             all: [backdrop, title, menu, level, parts, field, hint, tools, banner],
         };
     }

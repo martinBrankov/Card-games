@@ -58,7 +58,8 @@ export class SnakeFactory extends GameFactory<SnakeConfig, SnakeComponents, Snak
             backdrop, title, menu, banner, field, score, best, status, pad,
             plates: [score, best],
             maximizeBoard: true,
-            body: [field, status, pad],
+            message: status,
+            body: [field, pad],
             all: [backdrop, title, menu, score, best, field, status, pad, banner],
         };
     }

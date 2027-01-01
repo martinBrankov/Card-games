@@ -69,7 +69,8 @@ export class FreecellFactory extends GameFactory<FreecellConfig, FreecellCompone
         return {
             backdrop, title, menu, banner, table, deal, moves, time, hint, tools,
             plates: [deal, moves, time],
-            body: [table, hint, tools],
+            message: hint,
+            body: [table, tools],
             all: [backdrop, title, menu, deal, moves, time, table, hint, tools, banner],
         };
     }

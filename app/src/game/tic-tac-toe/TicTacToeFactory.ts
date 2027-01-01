@@ -67,7 +67,8 @@ export class TicTacToeFactory extends GameFactory<TicTacToeConfig, TicTacToeComp
             plates: [],
             players: [you, draws, bot],
             maximizeBoard: true,
-            body: [board, status, tools],
+            message: status,
+            body: [board, tools],
             all: [backdrop, title, menu, you, draws, bot, board, status, tools, banner],
         };
     }

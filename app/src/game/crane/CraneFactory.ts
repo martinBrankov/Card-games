@@ -72,7 +72,8 @@ export class CraneFactory extends GameFactory<CraneConfig, CraneComponents, Cran
         return {
             backdrop, title, menu, banner, field, floors, lives, hint, tools,
             plates: [floors, lives],
-            body: [field, hint, tools],
+            message: hint,
+            body: [field, tools],
             all: [backdrop, title, menu, floors, lives, field, hint, tools, banner],
         };
     }

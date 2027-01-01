@@ -66,7 +66,8 @@ export class TableTennisFactory extends GameFactory<TableTennisConfig, TableTenn
             plates: [],
             players: [you, bot],
             maximizeBoard: true,
-            body: [field, status, tools],
+            message: status,
+            body: [field, tools],
             all: [backdrop, title, menu, you, bot, field, status, tools, banner],
         };
     }

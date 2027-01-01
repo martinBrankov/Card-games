@@ -63,7 +63,8 @@ export class JigsawFactory extends GameFactory<JigsawConfig, JigsawComponents, J
         return {
             backdrop, title, menu, banner, table, pieces, time, status, tools,
             plates: [pieces, time],
-            body: [table, status, tools],
+            message: status,
+            body: [table, tools],
             all: [backdrop, title, menu, pieces, time, table, status, tools, banner],
         };
     }

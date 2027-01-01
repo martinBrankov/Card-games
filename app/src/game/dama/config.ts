@@ -7,10 +7,7 @@ export interface DamaConfig {
     playerName: string;
     botName: string;
     texts: {
-        clock: string;
-        yourTurn: string;
         mustCapture: string;
-        botTurn: string;
         draw: string;
         resign: string;
         confirmResign: string;
@@ -33,10 +30,7 @@ export const DEFAULT_DAMA_CONFIG: DamaConfig = {
     playerName: 'Ти',
     botName: 'Георги',
     texts: {
-        clock: 'Време',
-        yourTurn: 'Твой ход',
         mustCapture: 'Вземи!',
-        botTurn: 'Георги мисли…',
         draw: 'Реми',
         resign: 'Предаване',
         confirmResign: 'Да се предадеш ли?',

@@ -83,7 +83,8 @@ export class XiangqiFactory extends GameFactory<XiangqiConfig, XiangqiComponents
             plates: [],
             players: [you, moves, bot],
             maximizeBoard: true,
-            body: [board, status, tools],
+            message: status,
+            body: [board, tools],
             all: [backdrop, title, menu, you, moves, bot, board, status, tools, banner],
         };
     }

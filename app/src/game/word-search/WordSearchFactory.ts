@@ -68,7 +68,8 @@ export class WordSearchFactory extends GameFactory<WordSearchConfig, WordSearchC
         return {
             backdrop, title, menu, banner, grid, theme, count, list, status, tools,
             plates: [theme, count],
-            body: [grid, status, list, tools],
+            message: status,
+            body: [grid, list, tools],
             all: [backdrop, title, menu, theme, count, grid, status, list, tools, banner],
         };
     }

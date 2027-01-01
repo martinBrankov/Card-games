@@ -125,9 +125,12 @@ export class Avatar extends Element<AvatarConfig, AvatarCommands, AvatarOutput> 
                 .arc(0, 0, r, start, start + Math.PI * 2 * part)
                 .stroke({ width, color: turnColour(left, total), cap: 'round' });
         }
-        const fontSize = Math.round(size * 0.44);
+        const time = Math.ceil(left / 1000);
+        // a clock for the whole game: minutes and seconds
+        const long = total > 100_000;
+        const fontSize = Math.round(size * (long ? 0.34 : 0.44));
         if (seconds.style.fontSize !== fontSize) seconds.style.fontSize = fontSize;
-        const text = String(Math.ceil(left / 1000));
+        const text = long ? `${Math.floor(time / 60)}:${String(time % 60).padStart(2, '0')}` : String(time);
         if (seconds.text !== text) seconds.text = text;
     }
 

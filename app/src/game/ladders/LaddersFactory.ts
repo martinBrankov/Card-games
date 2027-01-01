@@ -69,7 +69,8 @@ export class LaddersFactory extends GameFactory<LaddersConfig, LaddersComponents
             plates: [],
             players: [you, bot],
             maximizeBoard: true,
-            body: [board, status, tools],
+            message: status,
+            body: [board, tools],
             overBoard: [dice],
             all: [backdrop, title, menu, you, bot, board, status, tools, dice, banner],
         };

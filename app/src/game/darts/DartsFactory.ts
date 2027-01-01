@@ -57,7 +57,8 @@ export class DartsFactory extends GameFactory<DartsConfig, DartsComponents, Dart
         return {
             backdrop, title, menu, banner, board, left, darts, status, hint, tools,
             plates: [left, darts],
-            body: [board, status, hint, tools],
+            message: status,
+            body: [board, hint, tools],
             all: [backdrop, title, menu, left, darts, board, status, hint, tools, banner],
         };
     }

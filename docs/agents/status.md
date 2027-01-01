@@ -99,6 +99,9 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- 2027-01-01 · **Messages on top in every `puzzle-kit` game** (Martin, Go: „Съобщенията да отидат ор горе както на всички други игри“): the status / hint line of 53 games moved from `body` to `PuzzleScreen.message`, gold; help-only lines still give their row away once faded. New puzzle games: put the line in `message`, never under the board.
+- 2027-01-01 · **Шашки without trays, turn plate and side clocks** (Martin): the time is only on the portrait of whoever plays (`Portrait` `setClock`; offline the game's own 5 minutes as m:ss, online `TurnClock`). Chess keeps its clocks (not asked).
+- 2027-01-01 · **Device test of the app closes the full-screen ad by its ×** (Google's test ad ignores „Back“).
 - 2027-01-01 · **AdMob in the mobile app** (Martin: „Искам адд за андройд и иос“). Plugin `@capacitor-community/admob` 9.1.2 (only in `mobile/`), asked through Capacitor's bridge without a package in the pages: `shared/nativeAds.ts` (consent, banner in the lobby), `app/src/core/ads/NativeAds.ts` (`GameAds`, full screen at the same breaks as on the site). `shared/admob.json` has Google's **test** ids until Martin sends his own. The flag `ads` now counts in the app too; AdSense stays off there. There is no iOS app yet: the ids and the code are ready, it needs its project and an Apple Developer account.
 - 2027-01-01 · **Svara belongs to „Казино“** (Martin). Step 4 of `categorySteps` moves it in the saved live lobby too; „Казино“ is hidden there now, so Svara is hidden with it.
 - 2027-01-01 · **Bubbles: the line „Нов ред след…“ over the counters** (Martin). `PuzzleScreen.message`: a line over the counters that keeps its room; other puzzles can take it.

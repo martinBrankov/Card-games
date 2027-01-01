@@ -66,7 +66,8 @@ export class DominoesFactory extends GameFactory<DominoesConfig, DominoesCompone
             plates: [],
             players: [you, pile, bot],
             maximizeBoard: true,
-            body: [line, status, hand, actions],
+            message: status,
+            body: [line, hand, actions],
             fitBoard: (aspect) => line.commands.emit('setHeight', aspect === null ? null : fillHeight(aspect, LINE.width, ownHeight, LINE.most)),
             all: [backdrop, title, menu, you, pile, bot, line, status, hand, actions, banner],
         };

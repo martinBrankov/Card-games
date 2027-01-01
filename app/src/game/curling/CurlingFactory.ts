@@ -65,7 +65,8 @@ export class CurlingFactory extends GameFactory<CurlingConfig, CurlingComponents
             plates: [],
             players: [you, bot],
             maximizeBoard: true,
-            body: [field, status, tools],
+            message: status,
+            body: [field, tools],
             all: [backdrop, title, menu, you, bot, field, status, tools, banner],
         };
     }

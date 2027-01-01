@@ -19,7 +19,7 @@ export interface PuzzleScreen {
     plates: TextPlate[];
     /** The two players with their scores in that row (`PuzzleKit.players`), maybe with a counter between them: in place of `plates`. */
     players?: PuzzleItem[];
-    /** A line over the counters that tells the player something; it keeps its room while it is empty. */
+    /** The line over the counters that tells the player something, in gold as in the card games. It keeps its room while it is empty; temporary help gives it away once it has faded. */
     message?: PuzzleItem;
     /** Stacked under the counters, centred: the board first (the banner shows over it), then lines and buttons. */
     body: PuzzleItem[];
@@ -62,6 +62,8 @@ export interface PuzzleConfig {
 
 /** The phone frame is this wide; its height follows what is on it. */
 const FRAME_WIDTH = 400;
+/** The gold of `GoldSkin.glow`. */
+const MESSAGE_COLOR = 0xffd36a;
 const TOP = { menu: 8, title: 10, plates: 66, body: 122 };
 const GAP = 14;
 /** The row of the two players is not longer than this (tablets). */
@@ -135,7 +137,9 @@ export abstract class PuzzleGame<C extends PuzzleConfig, Cmd extends SignalMap &
             });
         }
         // a line of temporary help takes room only while it shows: once it has faded, the board gets it
-        for (const item of this.parts.body) {
+        const { message } = this.parts;
+        if (message instanceof TextPlate) message.commands.emit('setColor', MESSAGE_COLOR);
+        for (const item of message ? [message, ...this.parts.body] : this.parts.body) {
             if (!(item instanceof TextPlate) || !item.helpOnly) continue;
             item.visible = item.hinting;
             this.listen(item.output.on('hint'), (on) => this.setShown(item, on, true));
@@ -300,7 +304,7 @@ export abstract class PuzzleGame<C extends PuzzleConfig, Cmd extends SignalMap &
         const inlineTitle = placeInTopRow(size, p.title);
         if (isWide(size)) return this.layoutWide(size, inlineTitle);
         const messageTop = inlineTitle ? 10 : TOP.plates;
-        const platesTop = messageTop + (p.message ? p.message.layoutHeight + 8 : 0);
+        const platesTop = messageTop + (p.message?.visible ? p.message.layoutHeight + 8 : 0);
         const bodyTop = platesTop + TOP.body - TOP.plates;
 
         const body = p.body.filter((item) => item.visible);
@@ -311,7 +315,7 @@ export abstract class PuzzleGame<C extends PuzzleConfig, Cmd extends SignalMap &
             const rowsAbove = body.slice(0, lead);
             const controls = body.slice(lead + 1);
             const gap = 8;
-            const messageHeight = p.message ? p.message.layoutHeight + gap : 0;
+            const messageHeight = p.message?.visible ? p.message.layoutHeight + gap : 0;
             const platesHeight = messageHeight + Math.max(0, ...top.map((plate) => plate.layoutHeight)) + 2 * gap;
             const above = rowsAbove.reduce((sum, item) => sum + item.layoutHeight + gap, platesHeight);
             const below = controls.reduce((sum, item) => sum + item.layoutHeight + gap, gap);
@@ -323,7 +327,7 @@ export abstract class PuzzleGame<C extends PuzzleConfig, Cmd extends SignalMap &
             }
             place(p.menu, 10, TOP.menu);
             if (!inlineTitle) center(p.title, TOP.title);
-            if (p.message) center(p.message, inset + gap);
+            if (p.message?.visible) center(p.message, inset + gap);
             this.stretchPlayers(size.width / p.menu.scale.x);
             let x = (FRAME_WIDTH - top.reduce((w, plate) => w + plate.layoutWidth + gap, -gap)) / 2;
             for (const plate of top) {
@@ -353,7 +357,7 @@ export abstract class PuzzleGame<C extends PuzzleConfig, Cmd extends SignalMap &
         const { place, center } = fitFrame(size, { width: FRAME_WIDTH, height: Math.max(height + extra, 640) });
         place(p.menu, 10, TOP.menu);
         if (!inlineTitle) center(p.title, FRAME_WIDTH / 2, TOP.title);
-        if (p.message) center(p.message, FRAME_WIDTH / 2, messageTop);
+        if (p.message?.visible) center(p.message, FRAME_WIDTH / 2, messageTop);
         this.stretchPlayers(size.width / p.menu.scale.x);
         const platesWidth = top.reduce((w, plate) => w + plate.layoutWidth, 0) + (top.length - 1) * 8;
         let x = (FRAME_WIDTH - platesWidth) / 2;
@@ -399,7 +403,7 @@ export abstract class PuzzleGame<C extends PuzzleConfig, Cmd extends SignalMap &
         const titleHeight = inlineTitle ? 0 : 70;
         const top = p.players ?? p.plates;
         const step = p.players ? Math.max(...top.map((item) => item.layoutHeight)) + 8 : 48;
-        const messageHeight = p.message ? p.message.layoutHeight + GAP : 0;
+        const messageHeight = p.message?.visible ? p.message.layoutHeight + GAP : 0;
         const columnHeight = titleHeight + messageHeight + top.length * step + 16 + restHeight;
         const H = Math.max(bh + 60, columnHeight + 40, 520);
         const { place, center } = fitFrame(size, { width: bw + 60 + column, height: H });
@@ -410,7 +414,7 @@ export abstract class PuzzleGame<C extends PuzzleConfig, Cmd extends SignalMap &
         place(p.menu, bw + 60, y);
         if (!inlineTitle) center(p.title, cx + 20, y + 2);
         y += titleHeight;
-        if (p.message) center(p.message, cx, y);
+        if (p.message?.visible) center(p.message, cx, y);
         y += messageHeight;
         for (const plate of top) {
             center(plate, cx, y);

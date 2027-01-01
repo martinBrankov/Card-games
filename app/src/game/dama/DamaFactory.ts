@@ -1,4 +1,4 @@
-import { ActionBar, Backdrop, Banner, CapturedTray, ChessBoard, Modal, Picture, Portrait, TextPlate } from '../../components';
+import { ActionBar, Backdrop, Banner, ChessBoard, Modal, Picture, Portrait, TextPlate } from '../../components';
 import { GameFactory } from '../base/GameFactory';
 import { BOARD_INNER, BOARD_LINES } from '../base/woodenBoard';
 import { GoldSkin } from '../skins/GoldSkin';
@@ -13,14 +13,9 @@ export interface DamaComponents {
     menu: ActionBar;
     botPortrait: Portrait;
     botName: TextPlate;
-    botClock: TextPlate;
     board: ChessBoard;
     playerPortrait: Portrait;
     playerName: TextPlate;
-    playerClock: TextPlate;
-    playerCaptures: CapturedTray;
-    botCaptures: CapturedTray;
-    turn: TextPlate;
     buttons: ActionBar;
     banner: Banner;
 }
@@ -45,10 +40,7 @@ export class DamaFactory extends GameFactory<DamaConfig, DamaComponents, DamaLog
     createComponents(): DamaComponents {
         const t = this.config.texts;
         const pieces = this.pieceAssets;
-        const plate = (text: string, extra: object = {}) => this.create(TextPlate, { width: 170, height: 40, texts: { text }, color: this.gold.cream, assets: { background: this.gold.namePlate(), icon: null }, ...extra });
-        const clock = () => this.create(TextPlate, { width: 112, height: 46, heading: t.clock, texts: { text: '05:00' }, color: this.gold.glow, fontScale: 0.42, assets: { background: this.gold.plate('buttonDark'), icon: null } });
-        // pictures only: whose they are (a small portrait) and every piece taken
-        const tray = (owner: string) => this.create(CapturedTray, { width: 192, height: 52, show: 'pieces', color: this.gold.cream, assets: { background: this.gold.plate('buttonDark'), pieces, icon: this.asset(owner) } });
+        const plate = (text: string, extra: object = {}) => this.create(TextPlate, { width: 296, height: 40, texts: { text }, color: this.gold.cream, assets: { background: this.gold.namePlate(), icon: null }, ...extra });
         const portrait = (role: string) => this.create(Portrait, { size: 60, image: this.asset(role), showLabel: false, bubbleSide: 'right', assets: { glow: this.gold.glow } });
         return {
             backdrop: this.create(Backdrop, { assets: { background: { fill: 0x0a2e12, radius: 0 }, cover: this.asset('background'), board: null } }),
@@ -56,14 +48,9 @@ export class DamaFactory extends GameFactory<DamaConfig, DamaComponents, DamaLog
             menu: this.create(ActionBar, { maxWidth: 44, buttonHeight: 44, actions: [{ id: 'MENU', label: '', assets: this.gold.pictureButton('menuButton') }] }),
             botPortrait: portrait('avatarOpponent'),
             botName: plate(this.config.botName),
-            botClock: clock(),
             board: this.create(ChessBoard, { size: 392, inner: BOARD_INNER, lines: BOARD_LINES, pieceScale: 0.84, assets: { board: this.asset('chessBoard'), pieces } }),
             playerPortrait: portrait('avatarPlayer'),
             playerName: plate(this.config.playerName),
-            playerClock: clock(),
-            playerCaptures: tray('avatarPlayer'),
-            botCaptures: tray('avatarOpponent'),
-            turn: this.create(TextPlate, { width: 300, height: 46, texts: { text: t.yourTurn }, color: this.gold.cream, fontScale: 0.46, assets: { background: this.gold.plate('buttonDark'), icon: pieces.wM } }).asHint(false),
             buttons: this.create(ActionBar, {
                 maxWidth: 380,
                 buttonHeight: 46,
@@ -86,7 +73,7 @@ export class DamaFactory extends GameFactory<DamaConfig, DamaComponents, DamaLog
         return whiteBottom ? this.asset('chessBoard') : this.optionalAsset('chessBoardBlack') ?? this.asset('chessBoard');
     }
 
-    /** Piece code → picture alias, for the board and the trays. */
+    /** Piece code → picture alias, for the board. */
     get pieceAssets(): Record<string, string> {
         return Object.fromEntries(PIECES.map((p) => [p, this.asset(pieceRole(p))]));
     }

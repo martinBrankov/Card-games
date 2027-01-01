@@ -74,7 +74,8 @@ export class ShogiFactory extends GameFactory<ShogiConfig, ShogiComponents, Shog
             plates: [],
             players: [you, bot],
             maximizeBoard: true,
-            body: [botHand, board, status, hand, tools],
+            message: status,
+            body: [botHand, board, hand, tools],
             all: [backdrop, title, menu, you, bot, botHand, board, status, hand, tools, banner],
         };
     }

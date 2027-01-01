@@ -74,7 +74,8 @@ export class CargoTruckFactory extends GameFactory<CargoTruckConfig, CargoTruckC
         return {
             backdrop, title, menu, banner, field, level, crates, hint, tools,
             plates: [level, crates],
-            body: [field, hint, tools],
+            message: hint,
+            body: [field, tools],
             all: [backdrop, title, menu, level, crates, field, hint, tools, banner],
         };
     }

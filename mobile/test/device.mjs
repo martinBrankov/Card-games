@@ -205,7 +205,7 @@ async function downloads() {
     }
 }
 
-/** AdMob's test ads: a banner in the lobby that a game does not have, and a full-screen one that „Back“ or its × closes. */
+/** AdMob's test ads: a banner in the lobby that a game does not have, and a full-screen one that its × closes. */
 async function ads() {
     const admob = (call) => send('Runtime.evaluate', { expression: `Capacitor.Plugins.AdMob.${call}.then(v => JSON.stringify(v ?? null), e => 'error: ' + (e?.message ?? e))`, awaitPromise: true, returnByValue: true }).then(({ result }) => result.value);
     const banner = async () => JSON.parse(await admob('getBannerSize()')).height;
@@ -225,8 +225,13 @@ async function ads() {
     await sleep(6000);
     writeFileSync(join(SHOTS, 'device-ads-full.png'), adb('exec-out', 'screencap', '-p'));
     if (!/AdActivity/.test(shell('dumpsys', 'activity', 'activities'))) problems.push('no full-screen ad on the screen');
-    shell('input', 'keyevent', 'KEYCODE_BACK');
-    await sleep(2000);
+    // Google's test ad does not listen to „Back“: its × is in the top right corner (16 CSS pixels in, 24 down).
+    await until('the × of the ad', async () => {
+        const [width] = shell('wm', 'size').match(/\d+(?=x\d+\s*$)/) ?? [];
+        shell('input', 'tap', String(Number(width) - 44), '48');
+        await sleep(2000);
+        return !/topResumedActivity.*AdActivity|mResumedActivity.*AdActivity/.test(shell('dumpsys', 'activity', 'activities'));
+    });
     await until('the game after the ad', () => ask("location.search.includes('game=sudoku')"));
     await back('sudoku');
     console.log('ads: the banner and the full-screen ad');

@@ -55,7 +55,8 @@ export class PenaltiesFactory extends GameFactory<PenaltiesConfig, PenaltiesComp
             players: [you, bot],
             maximizeBoard: true,
             surround: (bounds) => pitch.commands.emit('setSurround', bounds),
-            body: [pitch, status, tools],
+            message: status,
+            body: [pitch, tools],
             all: [backdrop, pitch, title, menu, you, bot, status, tools, banner],
         };
     }

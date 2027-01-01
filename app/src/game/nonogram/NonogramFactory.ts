@@ -71,7 +71,8 @@ export class NonogramFactory extends GameFactory<NonogramConfig, NonogramCompone
         return {
             backdrop, title, menu, banner, board, time, size, status, modes, tools,
             plates: [time, size],
-            body: [board, status, modes, tools],
+            message: status,
+            body: [board, modes, tools],
             all: [backdrop, title, menu, time, size, board, status, modes, tools, banner],
         };
     }

@@ -64,7 +64,8 @@ export class FishingFactory extends GameFactory<FishingConfig, FishingComponents
         return {
             backdrop, title, menu, banner, lake, time, score, status, tools,
             plates: [time, score],
-            body: [lake, status, tools],
+            message: status,
+            body: [lake, tools],
             all: [backdrop, lake, title, menu, time, score, status, tools, banner],
         };
     }

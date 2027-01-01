@@ -67,7 +67,8 @@ export class MergeFactory extends GameFactory<MergeConfig, MergeComponents, Merg
         return {
             backdrop, title, menu, banner, field, score, best, hint, tools,
             plates: [score, best],
-            body: [field, hint, tools],
+            message: hint,
+            body: [field, tools],
             all: [backdrop, title, menu, score, best, field, hint, tools, banner],
         };
     }

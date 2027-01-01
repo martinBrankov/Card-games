@@ -56,7 +56,8 @@ export class IslandsFactory extends GameFactory<IslandsConfig, IslandsComponents
         return {
             backdrop, title, menu, banner, board, done, time, status, tools,
             plates: [done, time],
-            body: [board, status, tools],
+            message: status,
+            body: [board, tools],
             all: [backdrop, title, menu, done, time, board, status, tools, banner],
         };
     }

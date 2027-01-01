@@ -67,7 +67,8 @@ export class BasketballFactory extends GameFactory<BasketballConfig, BasketballC
                     { points: strip(FLOOR_Y - 4, FLOOR_Y), color: 0x8a5a2b },
                 ]);
             },
-            body: [field, status, tools],
+            message: status,
+            body: [field, tools],
             all: [backdrop, field, title, menu, score, time, status, tools, banner],
         };
     }

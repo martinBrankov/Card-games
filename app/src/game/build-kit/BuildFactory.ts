@@ -160,7 +160,8 @@ export abstract class BuildFactory<C extends BuildConfig> extends GameFactory<C,
             backdrop, title, menu, banner, field, level, budget, materials, hint, tools,
             plates: [level, budget],
             replayButton: kit.replayButton(this.config.texts.menu.newGame),
-            body: [field, hint, materials, tools],
+            message: hint,
+            body: [field, materials, tools],
             all: [backdrop, title, menu, level, budget, field, hint, materials, tools, banner],
         };
     }

@@ -66,7 +66,8 @@ export class SlideMergeFactory extends GameFactory<SlideMergeConfig, SlideMergeC
         return {
             backdrop, title, menu, banner, grid, chain, score, best, hint, tools,
             plates: [score, best],
-            body: [grid, chain, hint, tools],
+            message: hint,
+            body: [grid, chain, tools],
             all: [backdrop, title, menu, score, best, grid, chain, hint, tools, banner],
         };
     }

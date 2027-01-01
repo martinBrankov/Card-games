@@ -71,7 +71,8 @@ export class CannonsFactory extends GameFactory<CannonsConfig, CannonsComponents
             backdrop, title, menu, banner, field, left, wind, right, hint, tools,
             plates: [],
             players: [left, wind, right],
-            body: [field, hint, tools],
+            message: hint,
+            body: [field, tools],
             all: [backdrop, title, menu, left, wind, right, field, hint, tools, banner],
         };
     }

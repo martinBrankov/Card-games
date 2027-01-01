@@ -79,7 +79,8 @@ export class WordBoardFactory extends GameFactory<WordBoardConfig, WordBoardComp
             players: [you, bag, bot],
             maximizeBoard: true,
             replayButton: kit.replayButton(this.config.texts.menu.newGame),
-            body: [board, status, rack, actions, tools],
+            message: status,
+            body: [board, rack, actions, tools],
             all: [backdrop, title, menu, you, bag, bot, board, status, rack, actions, tools, banner],
         };
     }

@@ -69,7 +69,8 @@ export class BricksFactory extends GameFactory<BricksConfig, BricksComponents, B
             backdrop, title, menu, banner, field, score, state, status, tools,
             plates: [score, state],
             maximizeBoard: true,
-            body: [field, status, tools],
+            message: status,
+            body: [field, tools],
             all: [backdrop, title, menu, score, state, field, status, tools, banner],
         };
     }

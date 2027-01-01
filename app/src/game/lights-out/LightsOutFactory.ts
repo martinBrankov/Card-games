@@ -64,7 +64,8 @@ export class LightsOutFactory extends GameFactory<LightsOutConfig, LightsOutComp
         return {
             backdrop, title, menu, banner, grid, moves, fewest, status, tools,
             plates: [moves, fewest],
-            body: [grid, status, tools],
+            message: status,
+            body: [grid, tools],
             all: [backdrop, title, menu, moves, fewest, grid, status, tools, banner],
         };
     }

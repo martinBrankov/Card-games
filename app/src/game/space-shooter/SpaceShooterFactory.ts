@@ -91,7 +91,8 @@ export class SpaceShooterFactory extends GameFactory<SpaceShooterConfig, SpaceSh
         return {
             backdrop, title, menu, banner, space, score, wave, status, tools,
             plates: [score, wave],
-            body: [space, status, tools],
+            message: status,
+            body: [space, tools],
             all: [backdrop, title, menu, score, wave, space, status, tools, banner],
         };
     }

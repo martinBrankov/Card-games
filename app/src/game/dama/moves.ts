@@ -117,11 +117,4 @@ export function agreeDraw(ctx: DamaContext, now: number): Step {
     return end(ctx, null, 'agreed', now);
 }
 
-/** Pieces taken as „piece × count“ lists, for the trays (kings first). */
-export function capturedCounts(ctx: DamaContext, by: Color): { piece: string; count: number }[] {
-    const counts = new Map<string, number>();
-    for (const p of ctx.captured[by]) counts.set(p, (counts.get(p) ?? 0) + 1);
-    return [...counts].map(([piece, count]) => ({ piece, count })).sort((a, b) => (a.piece[1] === 'K' ? -1 : 0) - (b.piece[1] === 'K' ? -1 : 0));
-}
-
 export { colorOf };

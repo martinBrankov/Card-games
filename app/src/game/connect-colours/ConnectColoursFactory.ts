@@ -55,7 +55,8 @@ export class ConnectColoursFactory extends GameFactory<ConnectColoursConfig, Con
         return {
             backdrop, title, menu, banner, board, joined, filled, status, tools,
             plates: [joined, filled],
-            body: [board, status, tools],
+            message: status,
+            body: [board, tools],
             all: [backdrop, title, menu, joined, filled, board, status, tools, banner],
         };
     }

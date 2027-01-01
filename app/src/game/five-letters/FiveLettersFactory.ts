@@ -71,7 +71,8 @@ export class FiveLettersFactory extends GameFactory<FiveLettersConfig, FiveLette
         return {
             backdrop, title, menu, banner, grid, tries: triesPlate, streak, status, keys, tools,
             plates: [triesPlate, streak],
-            body: [grid, status, keys, tools],
+            message: status,
+            body: [grid, keys, tools],
             all: [backdrop, title, menu, triesPlate, streak, grid, status, keys, tools, banner],
         };
     }

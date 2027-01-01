@@ -65,7 +65,8 @@ export class GoFactory extends GameFactory<GoConfig, GoComponents, GoLogic> {
             plates: [],
             players: [you, bot],
             maximizeBoard: true,
-            body: [board, status, tools],
+            message: status,
+            body: [board, tools],
             all: [backdrop, title, menu, you, bot, board, status, tools, banner],
         };
     }
