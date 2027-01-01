@@ -15,6 +15,7 @@ import { fileURLToPath } from 'node:url';
 
 const MOBILE = join(dirname(fileURLToPath(import.meta.url)), '..');
 const { id } = JSON.parse(readFileSync(join(MOBILE, 'app.json'), 'utf8'));
+const ADMOB = JSON.parse(readFileSync(join(MOBILE, '../shared/admob.json'), 'utf8'));
 const SHOTS = join(MOBILE, '.build/shots');
 const FOLDER = mkdtempSync(join(tmpdir(), 'gamuko-'));
 /** Downloaded with the first start. */
@@ -142,7 +143,17 @@ async function ads() {
     console.log('the units of AdSense: ' + JSON.stringify(await ask("[...document.querySelectorAll('ins.adsbygoogle')].map(e => [e.dataset.adSlot, e.dataset.adtest, e.dataset.adStatus, e.dataset.anchorStatus])")));
     console.log('Google answered: ' + JSON.stringify(await ask("performance.getEntriesByType('resource').filter(e => /googleads|pagead/.test(e.name)).map(e => [e.name.split('?')[0], e.responseStatus])")));
     await shot('ads-lobby');
-    await until('a full-screen ad ready for the game', () => ask("Number(sessionStorage.getItem('gamuko.adPrepared')) > 0"));
+    // the lobby asks for it once; Google sometimes has none, also of its test ads
+    for (let left = 4; ; left--) {
+        try {
+            await until('a full-screen ad ready for the game', () => ask("Number(sessionStorage.getItem('gamuko.adPrepared')) > 0"), 30000);
+            break;
+        } catch (error) {
+            console.log('AdMob: ' + (await ask(`Promise.race([Capacitor.Plugins.AdMob.prepareInterstitial({ adId: '${ADMOB.ios.interstitial}', isTesting: true }).then(v => 'loaded ' + JSON.stringify(v), e => 'error ' + (e?.message ?? e)), new Promise(r => setTimeout(r, 8000, 'no answer in 8 s'))])`)));
+            if (!left) throw error;
+            await lobby();
+        }
+    }
     for (let left = 6; ; left--) {
         if (!left) throw new Error('only sponsors before the game');
         await open('sudoku', true);
