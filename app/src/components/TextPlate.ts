@@ -12,6 +12,8 @@ export interface TextPlateConfig {
     height: number;
     texts: { text: string };
     heading: string;
+    /** A name written vertically (bottom to top) along the left edge; the text keeps the rest of the width. */
+    sideHeading: string;
     divider: boolean;
     font: FontKind;
     /** Font size as a part of the height. */
@@ -64,6 +66,7 @@ const DEFAULTS: TextPlateConfig = {
     height: 40,
     texts: { text: '' },
     heading: '',
+    sideHeading: '',
     divider: false,
     font: 'serif',
     fontScale: 0.5,
@@ -82,6 +85,7 @@ export class TextPlate extends Component<TextPlateConfig, TextPlateCommands, Tex
     private bank?: BetChips;
     private readonly icon = new Sprite();
     private readonly heading?: Label;
+    private readonly sideHeading?: Label;
     private readonly divider?: Graphics;
     private readonly caption: Label;
     private shade?: Graphics;
@@ -159,6 +163,11 @@ export class TextPlate extends Component<TextPlateConfig, TextPlateCommands, Tex
             this.heading = this.make(Label, { texts: { text: this.config.heading }, size: 13, weight: '400', color: this.uiLook.glass && this.config.tappable ? this.frost.ink : 0xd8dce2, anchorX: 0.5, anchorY: 0.5 });
             this.addChild(this.heading);
         }
+        if (this.config.sideHeading) {
+            this.sideHeading = this.make(Label, { texts: { text: this.config.sideHeading }, font: this.config.font, weight: '700', anchorX: 0.5, anchorY: 0.5 });
+            this.sideHeading.rotation = -Math.PI / 2;
+            this.addChild(this.sideHeading);
+        }
         if (this.config.divider) this.addChild(this.divider = new Graphics());
         this.on('pointertap', () => this.notify('tap'));
         this.onCommand('setBank', (amount) => {
@@ -209,12 +218,17 @@ export class TextPlate extends Component<TextPlateConfig, TextPlateCommands, Tex
             this.icon.position.set(pad + iconSide / 2, height / 2);
         }
         this.bank?.position.set(texture ? this.icon.x : pad + 9, height / 2 + 7);
-        const left = texture ? pad + iconSide + height * 0.2 : this.bank ? pad + 23 : pad;
+        const side = this.sideHeading ? Math.round(fontSize * 1.3) : 0;
+        const left = side + (texture ? pad + iconSide + height * 0.2 : this.bank ? pad + 23 : pad);
         // anchor and alignment follow `multiline` here (not only in the constructor), so it can be switched later
         const wrapWidth = multiline && wrap ? Math.max(1, width - left - pad) : 0;
         this.caption.configure({ texts: { text: texts.text }, size: fontSize, color: this.uiLook.glass && (tappable || this.shade) ? this.frost.ink : color, anchorY: multiline ? 0 : 0.5, align: multiline ? 'center' : 'left', wrapWidth });
         const textX = align === 'center' ? (left + width - pad) / 2 : left;
         this.caption.position.set(textX, multiline ? pad * 2 : this.heading ? height * 0.68 : height / 2);
+        if (this.sideHeading) {
+            this.sideHeading.configure({ size: fontSize, color: this.uiLook.glass && tappable ? this.frost.ink : color });
+            this.sideHeading.position.set(pad / 2 + side / 2, height / 2);
+        }
         this.heading?.position.set(textX, height * 0.28);
         this.divider?.clear().moveTo(width, 10).lineTo(width, height - 10).stroke({ width: 1, color: 0xffffff, alpha: 0.4 });
         this.caption.scale.set(1);

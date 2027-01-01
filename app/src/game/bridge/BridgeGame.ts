@@ -68,9 +68,9 @@ interface TableLayout {
     result: Spot;
 }
 
-const TALL: TableLayout = { frame: { width: 400, height: 750 }, cx: 200, k: 1, menu: { x: 10, y: 8 }, history: { x: 66, y: 274 }, result: { x: 200, y: 274 } };
+const TALL: TableLayout = { frame: { width: 400, height: 750 }, cx: 200, k: 1, menu: { x: 10, y: 8 }, history: { x: 82, y: 274 }, result: { x: 200, y: 274 } };
 /** Wide: the same column, smaller, left of centre; the history or the result sits beside the table. */
-const WIDE: TableLayout = { frame: WIDE_FRAME, cx: 500, k: 0.84, menu: { x: 18, y: 14 }, history: { x: 730, y: 160 }, result: { x: 866, y: 160 } };
+const WIDE: TableLayout = { frame: WIDE_FRAME, cx: 500, k: 0.84, menu: { x: 18, y: 14 }, history: { x: 748, y: 160 }, result: { x: 866, y: 160 } };
 
 /** Positions inside the 400 × 750 phone column. */
 const COL = {
@@ -87,7 +87,7 @@ const COL = {
     hintBidding: 576,
     hand: 602,
 };
-const HISTORY_COLUMN = { width: 64, gap: 4 };
+const HISTORY_COLUMN = { width: 56, gap: 4 };
 
 /**
  * Bridge for four: you (south) and a bot partner (north) against two bots, in the GPT design.
@@ -195,8 +195,17 @@ export class BridgeGame extends Game<BridgeConfig, BridgeCommands, BridgeOutput>
             return;
         }
         if (id.startsWith('L')) this.level = Number(id.slice(1));
-        else this.strain = id as Strain;
+        else this.pickStrain(id as Strain);
         this.refresh(this.logic.snapshot);
+    }
+
+    /** A suit that is too low for the chosen level moves the choice to its lowest allowed level. */
+    private pickStrain(strain: Strain): void {
+        this.strain = strain;
+        const ctx = this.logic.snapshot?.context;
+        if (!ctx) return;
+        const allowed = legalCalls(ctx.dealer, ctx.calls, 'south').some((c) => c.type === 'bid' && c.level === this.level && c.strain === strain);
+        if (!allowed) this.level = null;
     }
 
     private send(call: Call): void {
@@ -496,9 +505,8 @@ export class BridgeGame extends Game<BridgeConfig, BridgeCommands, BridgeOutput>
         for (const seat of SEATS) this.once(`mark:${seat}`, String(seat === ctx.dealer), () => p.portraits[seat].commands.emit('setMark', seat === ctx.dealer ? t.dealer : null));
     }
 
-    /** One column per seat: the seat's letter, then its calls in rounds; `…` marks the call being waited for. */
+    /** One column per seat (its name is on the plate): its calls in rounds; `…` marks the call being waited for. */
     private showHistory(ctx: Snapshot['context'], active: boolean): void {
-        const columns: string[][] = SEATS.map((seat) => [this.config.texts.seats[seat][0]]);
         const offset = SEATS.indexOf(ctx.dealer);
         const rows = Math.max(1, Math.ceil((offset + ctx.calls.length + 1) / 4));
         const cells: string[][] = SEATS.map(() => Array<string>(rows).fill('—'));
@@ -512,9 +520,7 @@ export class BridgeGame extends Game<BridgeConfig, BridgeCommands, BridgeOutput>
             cells[at % 4][Math.floor(at / 4)] = '…';
         }
         SEATS.forEach((seat, column) => {
-            const rowsShown = cells[column].slice(-HISTORY_ROWS);
-            columns[column].push(...rowsShown);
-            this.text(this.parts.history[seat], columns[column].join('\n'));
+            this.text(this.parts.history[seat], cells[column].slice(-HISTORY_ROWS).join('\n'));
         });
     }
 
@@ -525,6 +531,8 @@ export class BridgeGame extends Game<BridgeConfig, BridgeCommands, BridgeOutput>
         const has = (level: number | null, strain: Strain | null) => bids.some((b) => (level === null || b.level === level) && (strain === null || b.strain === strain));
         if (this.level !== null && !has(this.level, null)) this.level = null;
         if (this.strain !== null && !has(this.level, this.strain)) this.strain = null;
+        // a level is always chosen: 1, or the lowest still allowed
+        this.level ??= LEVELS.find((level) => has(level, this.strain)) ?? null;
         const bidding = phase === 'bidding';
 
         const show = (bar: typeof p.levels, ids: string[]) => this.once(bar, ids.join(), () => bar.commands.emit('showOnly', ids));
@@ -533,8 +541,11 @@ export class BridgeGame extends Game<BridgeConfig, BridgeCommands, BridgeOutput>
         show(p.calls, bidding ? ['PASS', 'DOUBLE', 'REDOUBLE', 'BID'] : phase === 'handOver' ? ['NEXT_HAND', 'RESTART'] : []);
 
         const enable = (bar: typeof p.levels, id: string, on: boolean) => this.once(`${id}@${bar === p.levels ? "l" : bar === p.strains ? "s" : "c"}`, String(on), () => bar.commands.emit('setEnabled', { id, enabled: on }));
-        for (const level of LEVELS) enable(p.levels, `L${level}`, has(level, this.strain));
-        for (const strain of STRAINS) enable(p.strains, strain, has(this.level, strain));
+        for (const level of LEVELS) enable(p.levels, `L${level}`, has(level, null));
+        for (const strain of STRAINS) enable(p.strains, strain, has(null, strain));
+        const select = (bar: typeof p.levels, id: string, on: boolean) => this.once(`${id}@chosen`, String(on), () => bar.commands.emit('setSelected', { id, selected: on }));
+        for (const level of LEVELS) select(p.levels, `L${level}`, level === this.level);
+        for (const strain of STRAINS) select(p.strains, strain, strain === this.strain);
         enable(p.calls, 'PASS', legal.some((c) => c.type === 'pass'));
         enable(p.calls, 'DOUBLE', legal.some((c) => c.type === 'double'));
         enable(p.calls, 'REDOUBLE', legal.some((c) => c.type === 'redouble'));

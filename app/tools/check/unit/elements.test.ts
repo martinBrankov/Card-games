@@ -48,6 +48,20 @@ test('Button: a press is a tap that ends inside; disabled hears nothing', () => 
     assert.equal(got.filter(([t]) => t === 'press').length, 1, 'enabled again');
 });
 
+test('Button: a selected option shows a green face and still takes taps', () => {
+    const button = keep(new Button({ texts: { label: '1' } }));
+    const got = heard(button, 'stateChange');
+    const faces = button.children.length;
+    button.commands.emit('setSelected', true);
+    assert.equal(button.children.length, faces + 1);
+    const mark = button.children[button.children.length - 2];
+    assert.ok(mark.visible, 'the green is under the label');
+    tap(button);
+    assert.equal(got.filter(([t]) => t === 'press').length, 1);
+    button.commands.emit('setSelected', false);
+    assert.ok(!mark.visible);
+});
+
 test('Button: hover only for a mouse, the right mouse button does not press', () => {
     const button = keep(new Button({ texts: { label: 'Пас' } }));
     const event = (type: string, extra: object) => Object.assign(pointerEvent(button, type, 5, 5) as object, extra) as never;

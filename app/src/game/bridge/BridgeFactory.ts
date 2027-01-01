@@ -16,7 +16,7 @@ export interface BridgeComponents {
     /** „Раздаване 1 · Раздава Север · Без зона“ */
     header: TextPlate;
     portraits: Record<Seat, Portrait>;
-    /** One column of the bidding history per seat (the first line is the seat's letter). */
+    /** One column of the bidding history per seat (the seat's name is written vertically along it). */
     history: Record<Seat, TextPlate>;
     /** The partner's hand: hidden (card backs) until the opening lead, then the open dummy. */
     top: Hand;
@@ -66,7 +66,7 @@ export class BridgeFactory extends GameFactory<BridgeConfig, BridgeComponents, B
             menu: this.create(ActionBar, { maxWidth: 44, buttonHeight: 44, actions: [{ id: 'MENU', label: '', assets: this.gold.pictureButton('menuButton') }] }),
             header: this.plate(300, 24, 0.62),
             portraits: this.createPortraits(),
-            history: Object.fromEntries(SEATS.map((seat) => [seat, this.plate(64, 150, 0.1, this.gold.cream, null, true)])) as Record<Seat, TextPlate>,
+            history: Object.fromEntries(SEATS.map((seat) => [seat, this.createHistory(seat)])) as Record<Seat, TextPlate>,
             top: this.createHand(48, 380, 59),
             info: this.plate(320, 24, 0.62, this.gold.cream),
             trick: this.create(TrickArea, { cardWidth: TRICK_CARD, slots: overlappingSlots(TRICK_CARD, ['south', 'east', 'north', 'west'], 0.62), assets: this.cardAssets }),
@@ -91,6 +91,13 @@ export class BridgeFactory extends GameFactory<BridgeConfig, BridgeComponents, B
     }
 
     // ---------------------------------------------------------------- one method per kind of part
+
+    private createHistory(seat: Seat): TextPlate {
+        return this.create(TextPlate, {
+            width: 56, height: 150, fontScale: 0.1, color: this.gold.cream, multiline: true, padding: 6,
+            sideHeading: this.config.texts.seats[seat], texts: { text: '' }, assets: { background: null, icon: null },
+        });
+    }
 
     private plate(width: number, height: number, fontScale: number, color: number = this.gold.cream, background: ReturnType<GoldSkin['plate']> | null = null, multiline = false): TextPlate {
         return this.create(TextPlate, { width, height, fontScale, color, multiline, padding: multiline ? 6 : null, texts: { text: '' }, assets: { background, icon: null } });

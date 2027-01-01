@@ -65,6 +65,8 @@ export interface ButtonCommands extends ControlCommands {
     setLabel: string;
     setIcon: IconAsset | null;
     setActive: boolean;
+    /** The chosen one of a row of options: green in every look. */
+    setSelected: boolean;
     setVariant: ButtonVariant;
     /** Fixed width; null = fit the content. */
     setWidth: number | null;
@@ -105,6 +107,9 @@ const DEFAULTS: ButtonConfig = {
 };
 
 const ICON_GAP = 8;
+
+/** Green of the chosen option; a light face under a suit, which keeps its own color. */
+const SELECTED = { fill: 0x1c9a4b, suitFill: 0xb5efc6, border: 0x5dffa0, suitBorder: 0x17a04c };
 
 /** Built-in assets for a variant, from the theme colors. */
 export function variantAssets(theme: Theme, variant: ButtonVariant): ButtonAssets {
@@ -147,6 +152,8 @@ export class Button extends Control<ButtonConfig, ButtonCommands, ButtonOutput> 
     private readonly labelText = new Text({ text: '' });
     private iconView: Container | null = null;
     private active: boolean;
+    private selected = false;
+    private selection?: Graphics;
     // Action bars can control selection externally without toggling on press.
     private controlledSelection = false;
     private forcedState: ControlState | null = null;
@@ -228,6 +235,7 @@ export class Button extends Control<ButtonConfig, ButtonCommands, ButtonOutput> 
         this.onCommand('setVariant', (variant) => this.configure({ variant }));
         this.onCommand('setWidth', (width) => this.configure({ width }));
         this.onCommand('setActive', (v) => this.setActive(v));
+        this.onCommand('setSelected', (v) => this.setSelected(v));
         this.onCommand('press', () => this.press());
         this.onCommand('forceState', (s) => {
             this.forcedState = s;
@@ -240,6 +248,12 @@ export class Button extends Control<ButtonConfig, ButtonCommands, ButtonOutput> 
         this.controlledSelection = true;
         this.active = active;
         this.config = { ...this.config, active };
+        this.render();
+    }
+
+    private setSelected(selected: boolean): void {
+        if (selected === this.selected) return;
+        this.selected = selected;
         this.render();
     }
 
@@ -310,6 +324,39 @@ export class Button extends Control<ButtonConfig, ButtonCommands, ButtonOutput> 
     }
 
     protected render(): void {
+        this.drawFace();
+        this.drawSelection();
+    }
+
+    /** The green of a chosen option, between the face and its label. */
+    private drawSelection(): void {
+        if (this.selection) this.selection.visible = this.selected;
+        if (!this.selected) return;
+        const mark = this.selection ??= this.addChildAt(new Graphics(), this.getChildIndex(this.content));
+        const w = this.contentWidth();
+        const h = this.config.height;
+        const suit = /^[♣♦♥♠]$/.test(this.labelText.text);
+        // A picture without a label carries its symbol in the picture: only its frame turns green.
+        const framed = !this.labelText.visible && !this.iconView;
+        mark.clear().roundRect(1, 1, w - 2, h - 2, this.selectionRadius(suit, w, h));
+        if (!framed) mark.fill(suit ? SELECTED.suitFill : SELECTED.fill);
+        mark.stroke({ color: suit || framed ? SELECTED.suitBorder : SELECTED.border, width: suit || framed ? 3 : 2 });
+        mark.y = this.currentLook().offsetY ?? 0;
+        if (suit || framed) return;
+        this.labelText.tint = 0xffffff;
+        if (this.pane) this.labelText.style.fill = 0xffffff;
+        if (this.iconView) this.iconView.tint = 0xffffff;
+    }
+
+    /** Corners of the face under the selection. */
+    private selectionRadius(suit: boolean, w: number, h: number): number {
+        const most = Math.min(w, h) / 2 - 1;
+        if (this.uiLook.table) return this.uiLook.table.adventure && !suit ? most : 13;
+        if (this.uiLook.glass) return Math.min(this.frost.styles.active.normal.radius, most);
+        return Math.min(this.config.radius, most);
+    }
+
+    private drawFace(): void {
         const w = this.contentWidth();
         const h = this.config.height;
         const direction = this.config.directionPad;
