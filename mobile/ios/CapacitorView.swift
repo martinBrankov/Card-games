@@ -56,8 +56,6 @@ final class GamukoViewController: CAPBridgeViewController {
         super.viewDidAppear(animated)
         UIApplication.shared.isIdleTimerDisabled = true
     }
-
-    override var prefersHomeIndicatorAutoHidden: Bool { true }
 }
 
 /// Which pages open in the app: its own ones and our server's. The rest of the site (the rules, „За нас“) goes to Safari.
