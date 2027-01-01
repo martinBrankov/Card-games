@@ -20,7 +20,8 @@ const warMachine = setup({
     types: { input: {} as WarInput, context: {} as WarContext, events: {} as WarEvent, emitted: {} as WarEmitted, tags: {} as WarPhase },
 
     delays: {
-        step: ({ context }) => context.rules.stepDelay,
+        // the tie is seen before an automatic lead
+        think: ({ context }) => (context.verdict === 'tie' ? context.rules.stepDelay : 0),
         pause: ({ context }) => {
             if (!context.table.you || !context.table.georgi) return context.rules.stepDelay;
             return context.downLeft === null ? context.rules.revealDelay : context.rules.warDelay;
@@ -30,6 +31,7 @@ const warMachine = setup({
 
     guards: {
         botTurn: ({ context }) => turnOf(context) === 'georgi',
+        rivalInWar: ({ context }) => turnOf(context) === 'georgi' && context.downLeft !== null,
         inWar: ({ context }) => context.downLeft !== null,
         pairOpen: ({ context }) => !!context.table.you && !!context.table.georgi,
         isOver: ({ context }) => context.verdict === 'over',
@@ -50,10 +52,13 @@ const warMachine = setup({
     entry: 'deal',
     states: {
         next: {
-            always: [{ guard: 'botTurn', target: 'moving' }, { guard: 'inWar', target: 'tie' }, { target: 'ready' }],
+            always: [{ guard: 'rivalInWar', target: 'rivalTie' }, { guard: 'botTurn', target: 'rivalReady' }, { guard: 'inWar', target: 'tie' }, { target: 'ready' }],
         },
         ready: { tags: 'ready', on: { FLIP: 'moving', NEW_GAME: { target: 'next', actions: 'deal' } } },
         tie: { tags: 'tie', on: { WAR: 'moving', NEW_GAME: { target: 'next', actions: 'deal' } } },
+        // The other side plays: the computer by itself, another person from their own page (`online.ts`).
+        rivalReady: { tags: 'busy', after: { think: 'moving' } },
+        rivalTie: { tags: 'busy', after: { think: 'moving' } },
 
         // Only a player action or the bot's own turn can enter this state.
         moving: {
@@ -63,15 +68,8 @@ const warMachine = setup({
         },
         judging: {
             tags: 'busy',
-            always: [{ guard: 'isOver', target: 'over' }, { guard: 'isTie', target: 'warStart' }, { target: 'collecting' }],
+            always: [{ guard: 'isOver', target: 'over' }, { guard: 'isTie', target: 'next' }, { target: 'collecting' }],
         },
-        // Keep the tie visible before an automatic lead.
-        warStart: {
-            tags: 'busy',
-            always: [{ guard: 'botTurn', target: 'botLead' }, { target: 'tie' }],
-        },
-        botLead: { tags: 'busy', after: { step: 'moving' } },
-
         collecting: {
             tags: 'busy',
             entry: 'collect',

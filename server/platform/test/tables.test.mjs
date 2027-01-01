@@ -143,6 +143,37 @@ test('two people meet at a table, each game apart, and the game goes on after a 
     assert.equal((await sit('ann', 'tic-tac-toe', 'santase')).state(), 'closed');
 });
 
+test('War: everybody turns only the cards of their own deck, and only when it is their turn', async (t) => {
+    const sit = await tables(t, 'tables', ['war'], { enabled: false, delay: 10 });
+    const players = [await sit('ann', 'war'), await sit('eve', 'war')];
+    for (const player of players) player.send('table:join');
+    await until(() => players.every((player) => player.last('table:view')));
+    const state = (player) => player.last('table:view').state;
+    const placed = (player) => player.frames.filter((f) => f.type === 'table:view').flatMap((f) => f.payload.events ?? []).filter((e) => e.type === 'placed').map((e) => e.side);
+    const first = players.find((player) => state(player) === 'ready');
+    const second = players.find((player) => player !== first);
+    assert.equal(state(second), 'rivalReady');
+    second.send('table:event', { event: { type: 'FLIP' } });
+    await sleep(200);
+    assert.deepEqual(placed(second), [], 'not their turn');
+    first.send('table:event', { event: { type: 'FLIP' } });
+    await until(() => placed(first).length && state(second) === 'ready');
+    assert.deepEqual([placed(first), placed(second)], [['you'], ['georgi']]);
+    second.send('table:event', { event: { type: 'FLIP' } });
+    await until(() => placed(second).length === 2);
+    assert.deepEqual([placed(first), placed(second)], [['you', 'georgi'], ['georgi', 'you']]);
+    // and so to the end of some pairs: a tap never plays a card of the other deck
+    for (let pair = 0; pair < 6; pair++) {
+        await until(() => players.some((player) => ['ready', 'tie'].includes(state(player))));
+        const player = players.find((p) => ['ready', 'tie'].includes(state(p)));
+        const before = placed(player).length;
+        player.send('table:event', { event: { type: state(player) === 'tie' ? 'WAR' : 'FLIP' } });
+        await until(() => placed(player).length > before);
+        assert.equal(placed(player)[before], 'you');
+        await until(() => state(player) !== 'moving');
+    }
+});
+
 test('bots sit down where the operator allows them and the player says yes', async (t) => {
     const sit = await tables(t, 'arcade', ['air-hockey'], { enabled: true, delay: 0 });
     const ann = await sit('ann', 'air-hockey');

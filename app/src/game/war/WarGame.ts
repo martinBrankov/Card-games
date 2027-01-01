@@ -6,6 +6,7 @@ import { WIDE_FRAME, fitFrame, isWide, type FramePlacer } from '../base/FrameLay
 import { ACTION_IDS, WarFactory, type ActionId, type WarComponents } from './WarFactory';
 import type { WarLogic } from './WarLogic';
 import { DEFAULT_WAR_CONFIG, type WarConfig } from './config';
+import { turnOf } from './moves';
 import type { Side } from './rules';
 import type { Counts, WarEmitted, WarPhase } from './types';
 
@@ -167,14 +168,11 @@ export class WarGame extends Game<WarConfig, WarCommands, WarOutput> {
     }
 
     private onCollected({ winner, won, counts }: Extract<WarEmitted, { type: 'collected' }>): void {
-        const { texts } = this.config;
         const p = this.parts;
         const mine = winner === 'you';
-        const war = won > 2;
-        const message = war ? (mine ? texts.result.warWon(won) : texts.result.warLost(won)) : mine ? texts.result.won(won) : texts.result.lost(won);
         p.table.commands.emit('highlight', winner);
         p.table.commands.emit('collect', { to: (mine ? p.youDeck : p.georgiDeck).getGlobalPosition(), pause: 180 });
-        p.banner.commands.emit('show', { title: message, tone: mine ? 'success' : 'danger' });
+        p.banner.commands.emit('hide');
         this.showCounts(counts);
         this.notify('collected', { winner, cards: won });
     }
@@ -212,7 +210,7 @@ export class WarGame extends Game<WarConfig, WarCommands, WarOutput> {
         const { actions, message } = this.parts;
         const { texts } = this.config;
         const shown: ActionId[] = phase === 'ready' ? ['FLIP'] : phase === 'tie' ? ['WAR'] : phase === 'over' ? ['NEW_GAME'] : [];
-        const { downLeft, rules, stake, winner } = snapshot.context;
+        const { downLeft, rules, table } = snapshot.context;
         let line = '';
         if (phase === 'ready') line = texts.hints.turn;
         if (phase === 'tie') {
@@ -220,7 +218,7 @@ export class WarGame extends Game<WarConfig, WarCommands, WarOutput> {
             line = remaining ? texts.hints.war(rules.warDown - remaining + 1, rules.warDown) : texts.hints.reveal;
             actions.commands.emit('setLabel', { id: 'WAR', label: remaining ? texts.actions.war : texts.actions.flip });
         }
-        if (phase === 'busy' && stake.length % 2 && winner === 'georgi') line = texts.hints.busy;
+        if (phase === 'busy' && !(table.you && table.georgi) && turnOf(snapshot.context) === 'georgi') line = texts.hints.busy;
         actions.commands.emit('showOnly', shown);
         message.commands.emit('setText', line);
     }

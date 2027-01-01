@@ -8,8 +8,7 @@ export const online = machineTable({
     seats: 2,
     names: ['Георги'],
     logic: () => new WarLogic(),
-    // nothing to decide: both turn their cards over together
-    turns: [],
+    turns: [{ mine: 'ready', theirs: 'rivalReady' }, { mine: 'tie', theirs: 'rivalTie' }],
     turn: turner({ seats: 2, words: [['you', 'georgi']] }),
     hide: {
         seen: (context, events) => [context.table, events.flatMap((e) => (e.type === 'placed' && !e.faceDown ? [e.card] : e.type === 'revealed' ? [e.cards] : []))],

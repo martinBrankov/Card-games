@@ -32,7 +32,7 @@ export interface WarContext {
     wars: number;
     /** What the last judgement found. */
     verdict: 'none' | 'win' | 'tie' | 'over';
-    /** Winner of the last decided comparison. */
+    /** Winner of the last decided comparison, who leads the next pair; after the deal the one who starts. */
     winner: Side | null;
     result: WarResult | null;
 }

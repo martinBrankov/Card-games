@@ -12,7 +12,7 @@ export interface TextPlateConfig {
     height: number;
     texts: { text: string };
     heading: string;
-    /** A name written vertically (bottom to top) along the left edge; the text keeps the rest of the width. */
+    /** A name along the left edge, its upright letters one under another; the text keeps the rest of the width. */
     sideHeading: string;
     divider: boolean;
     font: FontKind;
@@ -171,8 +171,7 @@ export class TextPlate extends Component<TextPlateConfig, TextPlateCommands, Tex
             this.addChild(this.heading);
         }
         if (this.config.sideHeading) {
-            this.sideHeading = this.make(Label, { texts: { text: this.config.sideHeading }, font: this.config.font, weight: '700', anchorX: 0.5, anchorY: 0.5 });
-            this.sideHeading.rotation = -Math.PI / 2;
+            this.sideHeading = this.make(Label, { texts: { text: [...this.config.sideHeading].join('\n') }, font: this.config.font, weight: '700', align: 'center', anchorX: 0.5, anchorY: 0.5 });
             this.addChild(this.sideHeading);
         }
         if (this.config.divider) this.addChild(this.divider = new Graphics());

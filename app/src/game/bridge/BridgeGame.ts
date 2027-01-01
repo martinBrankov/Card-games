@@ -83,6 +83,8 @@ const COL = {
     strains: 480,
     calls: 526,
     hand: 602,
+    /** Your portrait while the cards are played: under your hand. */
+    underHand: 662,
 };
 const HISTORY_COLUMN = { width: 56, gap: 4 };
 
@@ -680,6 +682,7 @@ export class BridgeGame extends Game<BridgeConfig, BridgeCommands, BridgeOutput>
             const spot = COL.portraits[seat];
             if (this.spectating && seat === 'south' && !summary) put(p.portraits[seat], col(200, this.phase === 'playing' ? 562 : 644));
             else if (summary && seat === 'south') put(p.portraits[seat], passed ? col(26, 510) : col(200, 654));
+            else if (seat === 'south' && this.phase === 'playing') put(p.portraits[seat], col(200, COL.underHand));
             else put(p.portraits[seat], col(spot.x, summary ? COL.portraits.north.y : spot.y));
         }
         const fanWidth = handWidth(size, fit.scale);

@@ -52,6 +52,7 @@ export const TRIES: Record<string, (c: any, state: string) => any[]> = {
     svara: () => ['check', 'call', 'raise', 'bet', 'fold'].map((kind) => ({ type: 'BET', kind })),
     holdem: (c) => [{ type: 'CALL' }, { type: 'FOLD' }, { type: 'RAISE', to: c.stacks[0] + c.bets[0] }],
     omaha: (c) => [{ type: 'CALL' }, { type: 'FOLD' }, { type: 'RAISE', to: c.stacks[0] + c.bets[0] }, { type: 'RAISE', to: c.currentBet + c.minRaise }],
+    war: (_, state) => [{ type: state === 'tie' ? 'WAR' : 'FLIP' }],
     ludo: () => [{ type: 'ROLL' }, ...range(4).map((piece) => ({ type: 'MOVE', piece }))],
     'black-peter': () => range(14).map((index) => ({ type: 'PICK', index })),
     runes: (c) => [...c.hands[0].map((card: any) => ({ type: 'PLAY', seat: 0, id: card.id })), { type: 'DRAW', seat: 0 }, { type: 'END_TURN', seat: 0 }],
@@ -63,7 +64,7 @@ export const TRIES: Record<string, (c: any, state: string) => any[]> = {
     penalties: (c) => [c.turn === 'shoot' ? { type: 'SHOOT', x: Math.random() * 6 - 3, y: 1, power: 0.6 } : { type: 'DIVE', x: Math.random() * 6 - 3, y: 1, start: 0.1 }],
 };
 /** Events that everybody agrees to. */
-export const SHARED = ['DONE', 'NEXT', 'NEXT_HAND', 'NEXT_ROUND', 'NEXT_GAME', 'CONFIRM', 'FLIP', 'WAR'];
+export const SHARED = ['DONE', 'NEXT', 'NEXT_HAND', 'NEXT_ROUND', 'NEXT_GAME', 'CONFIRM'];
 
 /** The innermost state of a machine. */
 export const leaf = (v: any): string => (typeof v === 'string' ? v : leaf(Object.values(v)[0]));

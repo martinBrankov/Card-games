@@ -13,7 +13,6 @@ export interface WarConfig {
         hints: { turn: string; war: (step: number, total: number) => string; reveal: string; busy: string };
         actions: { flip: string; war: string; newGame: string };
         war: { title: string; same: (rankName: string) => string };
-        result: { won: (cards: number) => string; lost: (cards: number) => string; warWon: (cards: number) => string; warLost: (cards: number) => string };
         end: { win: string; lose: string; draw: string; reasons: Record<EndReason, (winner: Side | null) => string> };
         /** Names of ranks for the war banner (2 → „двойки“). */
         ranks: Record<string, string>;
@@ -37,12 +36,6 @@ export const DEFAULT_WAR_CONFIG: WarConfig = {
         },
         actions: { flip: 'Обърни карта', war: 'Постави закрита карта', newGame: 'Нова игра' },
         war: { title: 'Война!', same: (r) => `И двете карти са ${r}.` },
-        result: {
-            won: (n) => `Печелиш ${n} ${n === 1 ? 'карта' : 'карти'}`,
-            lost: (n) => `Георги взима ${n} ${n === 1 ? 'карта' : 'карти'}`,
-            warWon: (n) => `Печелиш войната: ${n} карти`,
-            warLost: (n) => `Георги печели войната: ${n} карти`,
-        },
         end: {
             win: 'Ти спечели!',
             lose: 'Георги спечели',

@@ -45,12 +45,13 @@ export function createContext(input: WarInput = {}): WarContext {
 export function deal(ctx: WarContext): Step {
     const cards = ctx.queues ? null : ctx.shuffle();
     const decks = ctx.queues ? record([...ctx.queues.you], [...ctx.queues.georgi]) : record(cards!.slice(0, 26), cards!.slice(26, 52));
-    const next: WarContext = { ...ctx, decks, stake: [], downLeft: null, table: record(null, null), comparisons: 0, score: record(0, 0), wars: 0, verdict: 'none', winner: null, result: null };
+    const next: WarContext = { ...ctx, decks, stake: [], downLeft: null, table: record(null, null), comparisons: 0, score: record(0, 0), wars: 0, verdict: 'none', winner: 'you', result: null };
     return { context: next, events: [{ type: 'dealt', counts: countsOf(next) }] };
 }
 
 /** An odd stake means the leader has played and the other seat must answer. */
 export function turnOf(ctx: WarContext): Side {
+    // the deal names the leader: at a table of the server „you“ is whoever plays now
     const leader = ctx.winner ?? 'you';
     return ctx.stake.length % 2 ? other(leader) : leader;
 }
