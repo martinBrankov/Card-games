@@ -1,10 +1,13 @@
 import qrcode from 'qrcode-generator';
+import { isGameServer } from '../../../shared/gameServers';
 
 /** Keep the invitation out of HTTP request URLs and generate the code entirely on device. */
 export function sharePanel(game: string, code: string, watch = false): HTMLElement {
     const link = new URL('./play.html',location.href);
     link.searchParams.set('game',game);
-    link.hash = (watch ? 'watch=' : 'join=') + encodeURIComponent(code);
+    // who watches goes to the server where the table is
+    const server = watch ? new URLSearchParams(location.search).get('server') : null;
+    link.hash = (watch ? 'watch=' : 'join=') + encodeURIComponent(code) + (server && isGameServer(server, game) ? '&on=' + encodeURIComponent(server) : '');
     const qr = qrcode(0,'M');
     qr.addData(link.href);
     qr.make();

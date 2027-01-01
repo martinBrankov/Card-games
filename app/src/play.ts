@@ -14,6 +14,7 @@ import { previewSkin } from '../../shared/gameSkin';
 import { DEFAULT_SKIN } from '../../shared/flags';
 import { beforePlay, offersOnline, sharedInvitation } from './onlinePlay';
 import { gameHidden, liveLobby } from './hiddenGames';
+import { isGameServer } from '../../shared/gameServers';
 import { SITE_API } from '../../shared/siteApi';
 import { canBeWatched } from './core/spectate';
 import { gameFiles } from './gameFiles';
@@ -26,7 +27,8 @@ const link = new URLSearchParams(location.hash.slice(1));
 /** Somebody opened a link for watching: the page is a client of the game's server without a seat. */
 const watch = standalone ? null : link.get('watch');
 if (watch !== null && gameId && !params.has('server')) {
-    params.set('server',SITE_API.replace(/^http/,'ws') + 'games/' + gameId);
+    const on = link.get('on') ?? '';
+    params.set('server',isGameServer(on,gameId) ? on : SITE_API.replace(/^http/,'ws') + 'games/' + gameId);
     history.replaceState(history.state,'','?' + params + location.hash);
 }
 // Everybody plays, signed in or as a guest (`player` null). The feature flags load while the sign-in is checked; they may differ per game (no ads in the children's games).

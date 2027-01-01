@@ -9,6 +9,8 @@ import { bannedGames, categoryAllowed, categoryMap, gameAllowed, operatorView, p
 import { emailFor } from './account-email.mjs';
 import { serveBackoffice } from './backoffice-files.mjs';
 import { TABLE_GAMES, engineRegistry, launchUrl } from './games.mjs';
+import { fleetStore } from './fleet.mjs';
+import { hetzner, ZONE } from './hetzner.mjs';
 import { post, address, listen, matches, requireThat, secret } from './http.mjs';
 import { guestOf, limiter } from './guests.mjs';
 import { networkStore } from './networks.mjs';
@@ -160,6 +162,120 @@ const guestCalls = limiter(60, 60000);
 // Several guests at the same table often share a Wi-Fi address.
 const guestPresence = limiter(240, 60000);
 
+// ---- the fleet: on the real server the games run in instances, here or on other machines (fleet.mjs, instance.mjs)
+const fleet = process.env.FLEET_DB ? fleetStore(process.env.FLEET_DB, { localKey: secret('LOCAL_KEY') }) : null;
+const provider = fleet ? hetzner(process.env.HETZNER_FILE) : null;
+/** What an instance may ask through /fleet/<service>/<route>. */
+const DOORS = {
+    auth: { port: process.env.AUTH_PORT, key: service, routes: ['redeem', 'inspect'] },
+    policy: { port: process.env.POLICY_PORT, key: service, routes: ['resolve'] },
+    bots: { port: process.env.BOT_PORT, key: process.env.BOT_KEY, routes: ['admit', 'move', 'seat', 'release', 'touch', 'rematch', 'player', 'outcome', 'quit'] },
+};
+/** No instance takes players for a moment (the very first start): a ticket waits for one. */
+const NOBODY_MS = 8000;
+
+/** The address that takes `ticket`: on the instance that is right for its player. */
+async function enterUrl(game, ticket, who) {
+    if (!fleet) return launchUrl(Number(process.env.POLICY_PORT), game, ticket);
+    for (const end = Date.now() + NOBODY_MS; ; await new Promise((done) => setTimeout(done, 300))) {
+        const instance = fleet.place({ game, ...who });
+        if (instance) return new URL('games/' + game + '/enter', instance.url).href + '#' + ticket;
+        requireThat(Date.now() < end, 503);
+    }
+}
+async function fromInstance(route, auth, body) {
+    requireThat(fleet, 404);
+    const machine = fleet.machineOf(auth);
+    requireThat(machine, 401);
+    if (route === 'POST /fleet/beat') return fleet.beat(machine, body);
+    if (route === 'POST /fleet/fleet/move') {
+        const { game, token, from } = body;
+        requireThat(Object.hasOwn(engineRegistry, game));
+        // without another instance the player stays: no ticket is made
+        requireThat(fleet.place({ game, from }), 409);
+        const { ticket, ...who } = await post(address(process.env.AUTH_PORT) + '/move', service, { game, token });
+        return { url: await enterUrl(game, ticket, { ...who, from }) };
+    }
+    const [, name, path] = /^POST \/fleet\/(\w+)\/(\w+)$/.exec(route) ?? [];
+    const door = Object.hasOwn(DOORS, name ?? '') ? DOORS[name] : null;
+    requireThat(door?.port && door.routes.includes(path), 404);
+    return post(address(door.port) + '/' + path, door.key, body, 8000);
+}
+/** The machines told to stop go back to their owner once nobody is on them. */
+async function giveBack() {
+    for (const machine of fleet.emptied()) {
+        try {
+            await provider.remove(machine);
+            fleet.remove(machine.id);
+            console.log('machine ' + machine.id + ' is given back');
+        } catch (error) {
+            console.error('machine ' + machine.id, error.reason || error.message);
+        }
+    }
+}
+if (fleet) setInterval(() => void giveBack(), 30000).unref();
+
+/** The machines for the main admins: `GET /v1/servers`, and what can be done with them. */
+async function servers(route, body) {
+    requireThat(fleet, 404);
+    if (route === 'GET /v1/servers') {
+        const [zone, locations] = provider.connected()
+            ? await Promise.all([provider.zone(), provider.offer()].map((ask) => ask.catch((error) => (console.error('Hetzner', error.reason || error.message), null)))) : [null, null];
+        return { machines: fleet.list(), connected: provider.connected(), domain: ZONE, zone, locations };
+    }
+    if (route === 'POST /v1/servers/token') {
+        if (body.token === null) provider.disconnect();
+        else await provider.connect(body.token);
+        return { connected: provider.connected() };
+    }
+    if (route === 'POST /v1/servers') {
+        const { location, type, price } = body;
+        const place = (await provider.offer()).find((l) => l.id === location);
+        const offer = place?.types.find((t) => t.id === type);
+        requireThat(offer);
+        // the admin agreed to this price
+        requireThat(offer.price === price, 409);
+        requireThat((await provider.zone()).ready, 412);
+        const id = location + '-' + randomBytes(2).toString('hex');
+        const host = id + '.' + ZONE;
+        const key = fleet.add({ id, name: place.name, location, type, host, price, capacity: 400 * offer.cores });
+        try {
+            fleet.provided(id, await provider.create({ id, type, location, host, key }));
+        } catch (error) {
+            fleet.remove(id);
+            throw error;
+        }
+        return { id };
+    }
+    requireThat(typeof body.id === 'string');
+    if (route === 'POST /v1/servers/stop') {
+        requireThat(typeof body.stopping === 'boolean');
+        fleet.stop(body.id, body.stopping);
+        return {};
+    }
+    if (route === 'POST /v1/servers/capacity') {
+        requireThat(Number.isInteger(body.capacity) && body.capacity >= 1 && body.capacity <= 100000);
+        requireThat(fleet.setCapacity(body.id, body.capacity), 404);
+        return {};
+    }
+    requireThat(false, 404);
+}
+
+/** Operators open `/games/<game>/enter#ticket` at the hub: the page asks where the ticket is good and goes there. */
+function enterPage(game, res) {
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.setHeader('Referrer-Policy', 'no-referrer');
+    res.setHeader('Content-Security-Policy', "default-src 'none'; script-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'");
+    res.end(`<!doctype html><meta charset="utf-8"><body>Свързване…
+        <script>
+        const ticket = location.hash.slice(1);
+        history.replaceState(null, '', location.pathname);
+        fetch('/games/${game}/place', {method:'POST', body: JSON.stringify({ticket})})
+          .then(async r => {if (!r.ok) throw Error(); location.replace((await r.json()).url)})
+          .catch(() => document.body.textContent='Невалиден или изтекъл билет.');
+        </script>`);
+}
+
 function validId(id) {
     return typeof id === 'string' && /^[a-z0-9_-]{1,48}$/i.test(id);
 }
@@ -193,6 +309,17 @@ const server = listen(Number(process.env.POLICY_PORT), async (route, auth, body,
         res.setHeader('Access-Control-Allow-Origin', '*');
         res.setHeader('Cache-Control', 'public, max-age=15');
         return setting[2] === 'lobby' ? operatorLobby(operator) : operatorFlags(operator);
+    }
+    if (route.startsWith('POST /fleet/')) return fromInstance(route, auth, body);
+    const entering = /^(GET|POST) \/games\/([\w-]+)\/(enter|place)$/.exec(route);
+    if (fleet && entering && Object.hasOwn(engineRegistry, entering[2])) {
+        const [, method, game, step] = entering;
+        if (method === 'GET' && step === 'enter') return enterPage(game, res);
+        requireThat(method === 'POST' && step === 'place', 404);
+        guestCalls(req);
+        requireThat(typeof body.ticket === 'string' && /^[\w-]{43}$/.test(body.ticket), 401);
+        const who = await post(address(process.env.AUTH_PORT) + '/peek', service, { game, token: body.ticket });
+        return { url: await enterUrl(game, body.ticket, who) };
     }
     if (route === 'POST /identify') {
         requireThat(matches(auth, 'Bearer ' + service), 401);
@@ -263,7 +390,7 @@ const server = listen(Number(process.env.POLICY_PORT), async (route, auth, body,
         requireThat(process.env.PREVIEW_KEY, 503);
         const { game, ticket } = await post(address(process.env.AUTH_PORT) + '/preview', process.env.PREVIEW_KEY,
             { operator: SITE_OPERATOR, player: guest.id, game: body.game, name: guest.name, display:room?.display, variant: room?.variant ?? variantOf(body.game, body.variant), room: room?.id, privateBots: room?.bots, privatePlayers: room?.players });
-        return { url: launchUrl(Number(process.env.POLICY_PORT), game, ticket) };
+        return { url: await enterUrl(game, ticket, { operator: SITE_OPERATOR, player: guest.id, room: room?.id }) };
     }
     if (route === 'POST /v1/play') {
         allowSite(req, res);
@@ -281,7 +408,7 @@ const server = listen(Number(process.env.POLICY_PORT), async (route, auth, body,
         if (seats.has(body.game)) requireThat(multiplayer(SITE_OPERATOR,body.game,name),403);
         const { game, ticket } = await post(address(process.env.AUTH_PORT) + '/preview', process.env.PREVIEW_KEY,
             { operator: SITE_OPERATOR, player: account.id, game: body.game, name, variant, room: room?.id, privateBots: room?.bots, privatePlayers: room?.players });
-        return { url: launchUrl(Number(process.env.POLICY_PORT), game, ticket) };
+        return { url: await enterUrl(game, ticket, { operator: SITE_OPERATOR, player: account.id, room: room?.id }) };
     }
     const who = await access(auth);
     requireThat(who, 401);
@@ -324,6 +451,10 @@ const server = listen(Number(process.env.POLICY_PORT), async (route, auth, body,
                 categoryOf,
             },
         };
+    }
+    if (/^(GET|POST) \/v1\/servers(\/\w+)?$/.test(route)) {
+        main();
+        return servers(route, body);
     }
     if (route === 'POST /v1/database') {
         main();
@@ -395,6 +526,7 @@ const server = listen(Number(process.env.POLICY_PORT), async (route, auth, body,
             sessions: true,
             finance: !!process.env.REPORT_KEY,
             preview: !!process.env.PREVIEW_KEY,
+            servers: who.global && !!fleet,
         };
     }
     // Every player of the online games, people and bot-players, with the mark „бот“: the main admins only.
@@ -414,8 +546,8 @@ const server = listen(Number(process.env.POLICY_PORT), async (route, auth, body,
     if (route === 'POST /v1/preview' && process.env.PREVIEW_KEY) {
         requireThat(Object.hasOwn(engineRegistry, body.game) && mine(body.operator), 403);
         return post(address(process.env.AUTH_PORT) + '/preview', process.env.PREVIEW_KEY,
-            { ...body, room:undefined, privateBots:undefined, privatePlayers:undefined, display:undefined }).then(({ game, ticket }) => ({
-            url: launchUrl(Number(process.env.POLICY_PORT), game, ticket),
+            { ...body, room:undefined, privateBots:undefined, privatePlayers:undefined, display:undefined }).then(async ({ game, ticket }) => ({
+            url: await enterUrl(game, ticket, { operator: body.operator, player: body.player }),
         }));
     }
     if (process.env.REPORT_KEY) {

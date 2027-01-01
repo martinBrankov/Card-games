@@ -108,7 +108,7 @@ test('the session`s cookie: only for the game`s address, not for scripts, and be
         const port = await freePort();
         await service(t, flight, port, { GAME_PORT: port, AUTH_PORT: auth.port, SERVICE_KEY: key('s'), CLIENT_URL: 'https://gamuko.com/', PUBLIC_URL: address });
         const res = await fetch('http://127.0.0.1:' + port + '/games/flight', { method: 'POST', headers: { authorization: 'Bearer ' + 'T'.repeat(43) } });
-        assert.equal(res.headers.get('set-cookie'), 'session=' + 'S'.repeat(43) + '; HttpOnly; SameSite=Strict; Max-Age=3600; Path=/games/flight' + secure);
+        assert.equal(res.headers.get('set-cookie'), 'session=' + 'S'.repeat(43) + '; HttpOnly; SameSite=Strict; Max-Age=43200; Path=/games/flight' + secure);
     }
 });
 

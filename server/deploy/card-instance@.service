@@ -1,0 +1,32 @@
+# One instance of the platform's game servers (server/platform/instance.mjs) in slot %i: a version that runs until its last
+# player has gone. update.sh starts a new version in a free slot; the hub sends the players over, and the old instance
+# ends by itself (exit 0, so it is not started again). Settings: /etc/card-games/machine.env (the machine) and
+# slot-%i.env (the version). Its code is a copy of its own in /opt/card-instances/%i.
+[Unit]
+Description=Card Games instance %i
+After=network-online.target card-platform.service
+Wants=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+User=games
+Group=games
+WorkingDirectory=/opt/card-instances/%i
+EnvironmentFile=/etc/card-games/machine.env
+EnvironmentFile=/etc/card-games/slot-%i.env
+ExecStart=/usr/bin/node instance.mjs
+Restart=on-failure
+RestartSec=3
+MemoryMax=900M
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+[Install]
+WantedBy=multi-user.target

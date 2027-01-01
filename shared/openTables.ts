@@ -1,3 +1,5 @@
+import { isGameServer } from './gameServers';
+
 /**
  * The unfinished online games of this browser. The game's page writes them down (`keepTable`), the lobby asks our server
  * whether they still go on (`openTables`) and offers the way back. Only the server knows the time that is left.
@@ -24,14 +26,14 @@ export function keepTable(game: string, url: string | null): void {
     try { localStorage.setItem(KEY, JSON.stringify(kept)); } catch { /* storage is off: no way back from the lobby */ }
 }
 
-/** The game's address on the server, if `url` is really a page of this site with a table of that server. */
+/** The game's address on its server, if `url` is really a page of this site with a table of one of our servers. */
 function serverOf(game: string, url: string, page: string, server: string): string | null {
     try {
         const at = new URL(url);
         const table = new URL(at.searchParams.get('server') ?? '');
         table.protocol = table.protocol === 'wss:' ? 'https:' : 'http:';
         const right = at.origin === new URL(page).origin && at.pathname.endsWith('/play.html') && at.searchParams.get('game') === game;
-        return right && table.href === new URL('games/' + game, server).href ? table.href : null;
+        return right && (isGameServer(table.href, game) || table.href === new URL('games/' + game, server).href) ? table.href : null;
     } catch { return null; }
 }
 

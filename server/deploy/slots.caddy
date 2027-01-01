@@ -1,0 +1,33 @@
+# The slots of the instances on this machine (server/platform/instance.mjs): /s92/games/chess → port 9209 and so on, the
+# offsets of server/platform/games.mjs. An instance that runs keeps its slot; a new version starts in a free one.
+# Used by Caddyfile (the hub) and Caddyfile.instance (another machine). stream_close_delay: who plays keeps the
+# connection when these files change.
+(slot-game) {
+	handle /s{args[0]}/games/{args[1]}* {
+		uri strip_prefix /s{args[0]}
+		reverse_proxy 127.0.0.1:{args[0]}{args[2]} {
+			header_up Host 127.0.0.1:{args[0]}{args[2]}
+			stream_close_delay 1h
+		}
+	}
+}
+(slot) {
+	import slot-game {args[0]} associations 02
+	import slot-game {args[0]} flight 03
+	import slot-game {args[0]} chess 09
+	import slot-game {args[0]} belot 10
+	import slot-game {args[0]} billiards 14
+	import slot-game {args[0]} snooker 14
+	import slot-game {args[0]} cannons 14
+	import slot-game {args[0]} curling 14
+	import slot-game {args[0]} penalties 14
+	import slot-game {args[0]} air-hockey 14
+	import slot-game {args[0]} table-tennis 14
+	import slot-game {args[0]} "" 13
+}
+(slots) {
+	import slot 92
+	import slot 93
+	import slot 94
+	import slot 95
+}

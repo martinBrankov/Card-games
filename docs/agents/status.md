@@ -99,6 +99,7 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- 2027-01-02 · **Instances of the game servers** (Martin: „н на брой инстанции на различни локации… без даунтайм… издава се токен“). The platform is split: the hub (`serve.mjs`: policy, tickets, bots; restarts at any time, sessions in SQLite, Caddy holds its callers) and instances (`instance.mjs`, unit `card-instance@92…95`, addresses `/s92/games/<id>`). A new version starts beside the old one, which drains: `server:move` with a new one-time ticket (`game.mjs`, `GameNetworkClient.move`). `fleet.mjs` picks the instance for every ticket; `hetzner.mjs` + backoffice „Сървъри“ order machines elsewhere (needs Martin's Hetzner token and NS records for `rt.gamuko.com`; not tried against the real Hetzner yet). The addresses of our servers are in `shared/gameServers.ts`: never compare with `api.gamuko.com/games/` by hand. The stand-alone „Съзвучия“ and „Полет“ still wait for quiet. Sessions slide while somebody plays (they ended after an hour before). The `before-instances` routes in the Caddyfile may go later.
 - 2027-01-01 · **Forest Sprint 3D**. Five-stotinki coins (source gpt-originals 6ac8c322) and optional raised wooden paths. Shared ramp height in sprintTrack.ts for physics, WebGL and Canvas. Run node tools/check/logic.mjs forest-sprint in app for deck and landing tests.
 
 - 2027-01-01 · **Flappy**. Gold swallow coin (gpt-originals 5fcc81c4) uses the sprite pool and stays visible edge-on. Scoring and pickup bounds unchanged.

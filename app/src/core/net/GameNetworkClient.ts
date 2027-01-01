@@ -3,6 +3,7 @@ import type { GameNetwork, GameNetworkOptions, NetState, WireMessage } from '../
 import { MatchPanel } from './MatchPanel';
 import { TableShare } from './TableShare';
 import { roster } from './tableFriends';
+import { isGameServer } from '../../../../shared/gameServers';
 import { NetworkClient, RequestError } from './NetworkClient';
 
 /** Our servers answer every message at once; this long without a word and the connection is dead. */
@@ -37,10 +38,20 @@ export class GameNetworkClient implements GameNetwork {
             this.received$.subscribe((message) => this.match!.receive(message));
             this.share = new TableShare(this);
             this.received$.subscribe((message) => this.share!.receive(message));
+            this.received$.subscribe((message) => this.move(message));
         }
-        if (options.url?.startsWith('wss://api.gamuko.com/games/') && !new URLSearchParams(location.search).has('private')) {
+        if (options.url && isGameServer(options.url) && !new URLSearchParams(location.search).has('private')) {
             this.received$.subscribe(roster);
         }
+    }
+
+    /**
+     * This server gets a new version or is full: the next game is on another one. The address comes with a one-time
+     * ticket, so the player stays who they are. Only a server of ours may be named.
+     */
+    private move({ type, payload }: WireMessage): void {
+        const url = (payload as { url?: unknown } | undefined)?.url;
+        if (type === 'server:move' && typeof url === 'string' && isGameServer(url, undefined, true)) location.replace(url);
     }
 
     connect(): Promise<void> {

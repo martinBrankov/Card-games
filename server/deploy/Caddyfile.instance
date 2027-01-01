@@ -1,0 +1,12 @@
+# A machine that runs only instances of the game servers (setup.sh with ROLE=instance). HOST: its name in rt.gamuko.com.
+import slots.caddy
+
+HOST {
+	import slots
+	handle /health {
+		respond "ok"
+	}
+	handle {
+		respond 404
+	}
+}

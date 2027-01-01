@@ -5,6 +5,7 @@
  * (`GET /v1/me`: the main admins everything, an operator's admin only its operator). Rendered into the shared `main`
  * of the shell; the shell owns the settings sections (site.ts).
  */
+import { serversView } from './servers';
 import { notify } from './ui';
 import { supabaseAccessToken, supabaseAccount } from '../shared/supabaseAuth';
 import { ApiError, apiRequest, signInWithKey, signInWithToken, signOutOfApi, useApi } from './api';
@@ -20,6 +21,7 @@ export const TITLES = {
     providers: 'Интеграции',
     test: 'Тестова сесия',
     roster: 'Играчи и ботове',
+    servers: 'Сървъри',
 } as const;
 export type PlatformView = keyof typeof TITLES;
 
@@ -33,6 +35,7 @@ const PATHS: Record<PlatformView, string> = {
     history: 'M2 10a10 10 0 1 1 1 7 M2 4v6h6 M12 7v6l4 2',
     providers: 'M10 14l4 -4 M8 10l-4 4a4 4 0 0 0 6 6l4 -4 M10 8l4 -4a4 4 0 0 1 6 6l-4 4',
     test: 'M6 3l14 9L6 21z',
+    servers: 'M4 4h16v7H4z M4 13h16v7H4z M7.5 7.5h.1 M7.5 16.5h.1 M11 7.5h6 M11 16.5h6',
     roster: 'M7 7a3 3 0 1 0 6 0a3 3 0 1 0 -6 0 M3 20q0 -6 7 -6t7 6 M17 4h5v5h-5z M18.5 6h.1 M20.5 6h.1',
 };
 
@@ -670,7 +673,7 @@ export async function navigate(next: PlatformView, operator = op, target = 0, pl
         data = cfg;
         for (const g of data.games) names[g.id] = g.name || names[g.id] || g.id;
         // The real server runs no wallet yet: its sections come with it.
-        for (const btn of document.querySelectorAll<HTMLElement>('nav [data-go]')) btn.hidden = !data.finance && MONEY_VIEWS.includes(btn.dataset.go as PlatformView);
+        for (const btn of document.querySelectorAll<HTMLElement>('nav [data-go]')) btn.hidden = (!data.finance && MONEY_VIEWS.includes(btn.dataset.go as PlatformView)) || (!data.servers && btn.dataset.go === 'servers');
         if (!op) op = data.operators[0];
         if (!data.operators.includes(op)) throw Error('Операторът не е наличен.');
         select.replaceChildren(...data.operators.map((x: string) => new Option(display(x), x)));
@@ -720,6 +723,9 @@ export async function navigate(next: PlatformView, operator = op, target = 0, pl
             case 'roster':
                 await roster(id);
                 break;
+            case 'servers':
+                await serversView(main, () => id === serial && main.isConnected && view === 'servers');
+                break;
             case 'test':
                 preview();
         }
@@ -732,7 +738,7 @@ export async function navigate(next: PlatformView, operator = op, target = 0, pl
 }
 
 /** The platform sections of the global settings; the others belong to the selected operator. */
-export const GLOBAL_VIEWS: PlatformView[] = ['home', 'operators', 'roster'];
+export const GLOBAL_VIEWS: PlatformView[] = ['home', 'operators', 'roster', 'servers'];
 /** The sections that need the wallet (`finance` of GET /v1/networks). */
 const MONEY_VIEWS: PlatformView[] = ['wallet', 'history'];
 export const OPERATOR_VIEWS: PlatformView[] = ['games', 'bots', 'players', 'wallet', 'history', 'providers', 'test'];

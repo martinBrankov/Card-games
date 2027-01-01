@@ -2,6 +2,7 @@
  * Tests of the unfinished online games of a browser (shared/openTables.ts): what is asked, kept and forgotten.
  * Run by `node lobby/check.mjs`, like lobby.test.ts.
  */
+import { isGameServer } from '../../shared/gameServers';
 import { keepTable, openTables } from '../../shared/openTables';
 
 function equal(actual: unknown, expected: unknown, message: string): void {
@@ -34,6 +35,18 @@ async function browser(answer: (url: string) => Response, run: (asked: string[])
 }
 
 export const TESTS: [string, () => Promise<void>][] = [
+    ['the servers of the games: ours, with their slots, and nobody else`s', async () => {
+        for (const url of ['wss://api.gamuko.com/games/chess', 'https://api.gamuko.com/s92/games/chess?watch', 'wss://fsn1-a1b2.rt.gamuko.com/s93/games/chess'])
+            equal(isGameServer(url, 'chess'), true, url);
+        equal(isGameServer('https://api.gamuko.com/s92/games/chess/enter#ticket', undefined, true), true, 'the page that takes a ticket');
+        for (const url of ['wss://api.gamuko.com/s92/games/belot', 'wss://rt.gamuko.com.evil.com/games/chess', 'wss://evil.com/api.gamuko.com/games/chess', 'https://gamuko.com/games/chess', 'https://api.gamuko.com/s92/games/chess/enter', 'javascript:alert(1)', ''])
+            equal(isGameServer(url, 'chess'), false, url);
+        await browser(() => Response.json({ table: { left: 1, opponents: [] } }), async (asked) => {
+            keepTable('chess', table('chess', 'wss://api.gamuko.com/s93/games/chess'));
+            equal((await openTables(API, PAGE)).length, 1, 'a table on an instance');
+            equal(asked, ['https://api.gamuko.com/s93/games/chess'], 'asked where it is');
+        });
+    }],
     ['open tables: a game that goes on is offered, one that is over is forgotten', async () => {
         const tables: Record<string, unknown> = { chess: { left: 12000, opponents: ['Мира'] }, ludo: null };
         await browser((url) => Response.json({ table: tables[url.split('/').at(-1)!] }), async (asked) => {

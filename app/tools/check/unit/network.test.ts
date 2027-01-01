@@ -189,3 +189,19 @@ test('WebSocketTransport: text frames in, bad frames and binary are errors, a wr
     await until(() => events.length >= 2);
     assert.deepEqual(events, ['error', 'close']);
 });
+
+test('the server sends the player to another one: only to a server of ours', (t) => {
+    const before = globalThis.location;
+    const went: string[] = [];
+    Object.defineProperty(globalThis, 'location', { configurable: true, value: { search: '', href: 'https://gamuko.com/play.html', protocol: 'https:', replace: (url: string) => went.push(url) } });
+    t.after(() => Object.defineProperty(globalThis, 'location', { configurable: true, value: before }));
+    const client = new GameNetworkClient({ url: 'wss://api.gamuko.com/s92/games/chess' });
+    t.after(() => client.destroy());
+    const say = (url: unknown, type = 'server:move') => (client as unknown as { move(m: object): void }).move({ type, payload: { url }, ts: 0 });
+    const next = 'https://fsn1-a1b2.rt.gamuko.com/s93/games/chess/enter#ticket';
+    for (const url of ['https://evil.com/s93/games/chess/enter#t', 'javascript:alert(1)', undefined, 'https://api.gamuko.com/s93/games/chess']) say(url);
+    say(next, 'table:view');
+    assert.deepEqual(went, []);
+    say(next);
+    assert.deepEqual(went, [next]);
+});

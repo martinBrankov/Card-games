@@ -1,39 +1,41 @@
 # HTTPS in front of the real-time game servers and the operator platform. Caddy gets and renews
 # the certificate by itself once DNS points the domain at this server.
 #   /associations, /flight          the stand-alone servers (wss://api.gamuko.com/<game>, prefix stripped)
+#   /s92/games/<game> … /s95/…      the instances of the platform's game servers on this machine (slots.caddy)
+#   /fleet/…                        where the instances, also those on other machines, reach the hub (with their key)
+#   /games/<game>/enter             the tickets of operators: the hub picks the instance
 #   /platform/v1/…                  the platform's operator API (the backoffice on admin.gamuko.com reaches it
 #                                   through Vercel's /v1/ proxy); /platform/v1/launch = tickets for operators
-#   /games/<game>, …/enter          the platform's game servers (ticket page, WebSocket with the session cookie)
 #   /site/<lobby|flags>.json        the site's live settings (public, read by the lobby and the game pages)
-# stream_close_delay: who plays keeps the connection when this file changes.
+# The hub starts anew within seconds while people play: lb_try_duration lets its callers wait instead of failing.
 # The platform's services answer only to Host 127.0.0.1:<port>, so the proxy sets it.
-(platform-game) {
-	handle /games/{args[0]}/enter {
-		rewrite * /enter
-		reverse_proxy 127.0.0.1:{args[1]} {
-			header_up Host 127.0.0.1:{args[1]}
-			stream_close_delay 1h
-		}
-	}
-	handle /games/{args[0]} {
-		reverse_proxy 127.0.0.1:{args[1]} {
-			header_up Host 127.0.0.1:{args[1]}
-			stream_close_delay 1h
-		}
+import slots.caddy
+
+(hub) {
+	reverse_proxy 127.0.0.1:{args[0]} {
+		header_up Host 127.0.0.1:{args[0]}
+		lb_try_duration 20s
+		lb_try_interval 250ms
 	}
 }
 
-# A process with many games (server/platform/games.mjs: the common tables): it gets the whole path.
-(platform-table) {
+# Until the first start as a hub the platform still ran the games itself, on these ports: who plays there stays until the
+# end of the game, and the hub answers once that process is gone. (May go once every server has the instances.)
+(before-instances) {
 	handle /games/{args[0]}* {
-		reverse_proxy 127.0.0.1:{args[1]} {
-			header_up Host 127.0.0.1:{args[1]}
+		reverse_proxy 127.0.0.1:{args[1]} 127.0.0.1:9120 {
+			header_up Host {upstream_hostport}
+			lb_policy first
+			lb_try_duration 20s
+			lb_try_interval 250ms
+			fail_duration 5s
 			stream_close_delay 1h
 		}
 	}
 }
 
 api.gamuko.com {
+	import slots
 	handle_path /associations* {
 		reverse_proxy 127.0.0.1:8787 {
 			stream_close_delay 1h
@@ -44,40 +46,32 @@ api.gamuko.com {
 			stream_close_delay 1h
 		}
 	}
-	handle /site/* {
-		reverse_proxy 127.0.0.1:9120 {
-			header_up Host 127.0.0.1:9120
-		}
-	}
 	handle /platform/v1/launch {
 		uri strip_prefix /platform
-		reverse_proxy 127.0.0.1:9121 {
-			header_up Host 127.0.0.1:9121
-		}
+		import hub 9121
 	}
 	handle /platform/v1/* {
 		uri strip_prefix /platform
-		reverse_proxy 127.0.0.1:9120 {
-			header_up Host 127.0.0.1:9120
-		}
+		import hub 9120
 	}
-	import platform-game associations 9122
-	import platform-game flight 9123
-	import platform-game chess 9129
-	import platform-game belot 9130
-	import platform-table billiards 9134
-	import platform-table snooker 9134
-	import platform-table cannons 9134
-	import platform-table curling 9134
-	import platform-table penalties 9134
-	import platform-table air-hockey 9134
-	import platform-table table-tennis 9134
-	handle /games/* {
-		reverse_proxy 127.0.0.1:9133 {
-			header_up Host 127.0.0.1:9133
-			stream_close_delay 1h
-		}
+	handle /site/* {
+		import hub 9120
 	}
+	handle /fleet/* {
+		import hub 9120
+	}
+	import before-instances associations 9122
+	import before-instances flight 9123
+	import before-instances chess 9129
+	import before-instances belot 9130
+	import before-instances billiards 9134
+	import before-instances snooker 9134
+	import before-instances cannons 9134
+	import before-instances curling 9134
+	import before-instances penalties 9134
+	import before-instances air-hockey 9134
+	import before-instances table-tennis 9134
+	import before-instances "" 9133
 	handle /health {
 		respond "ok"
 	}

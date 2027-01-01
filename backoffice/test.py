@@ -72,7 +72,24 @@ with sync_playwright() as pw:
     calls = []
     networks = {'operatorNames': {'gamuko': 'Gamuko'}, 'version': 1, 'rows': [], 'blocks': [], 'operators': ['gamuko'],
                 'games': [{'id': 'belot', 'name': 'Белот', 'category': 'cards', 'label': 'Карти', 'hidden': False, 'online': True}],
-                'bots': False, 'sessions': True, 'finance': False, 'preview': False, 'global': True, 'banned': {'gamuko': []}}
+                'bots': False, 'sessions': True, 'finance': False, 'preview': False, 'global': True, 'servers': True, 'banned': {'gamuko': []}}
+
+    instance = {'id': '92-a', 'slot': '92', 'version': '5d8d83c9', 'started': 1798800000000, 'people': 12, 'load': 0.2, 'memory': 0.5, 'state': 'active', 'busy': False}
+    fleet = {'connected': False, 'domain': 'rt.gamuko.com', 'zone': None, 'locations': None, 'machines': [
+        {'id': 'main', 'name': 'Основен сървър', 'main': True, 'type': '', 'price': '', 'capacity': 400, 'stopping': False, 'created': 0,
+         'instances': [instance, dict(instance, id='93-b', version='ff41d089', people=3, state='drain')]}]}
+
+    def servers(name, body):
+        if name == 'servers/token':
+            fleet.update(connected=True, zone={'servers': ['helium.ns.hetzner.de', 'oxygen.ns.hetzner.com'], 'ready': False}, locations=[
+                {'id': 'fsn1', 'name': 'Falkenstein, DE', 'types': [{'id': 'cpx11', 'cores': 2, 'memory': 2, 'price': '5.10'}]},
+                {'id': 'ash', 'name': 'Ashburn, US', 'types': [{'id': 'cpx11', 'cores': 2, 'memory': 2, 'price': '6.20'}]}])
+        if name == 'servers' and body:
+            fleet['machines'].append({'id': 'ash-aa', 'name': 'Ashburn, US', 'main': False, 'type': body['type'], 'price': body['price'], 'capacity': 800, 'stopping': False,
+                                      'created': 1, 'instances': [dict(instance, id='92-c', people=0)]})
+        if name == 'servers/stop':
+            fleet['machines'][1]['stopping'] = body['stopping']
+        return fleet
 
     def with_platform(route):
         html = route.fetch().text().replace('<meta name="platform" content="">', '<meta name="platform" content="/v1/">')
@@ -87,6 +104,8 @@ with sync_playwright() as pw:
             return route.fulfill(json={'global': True, 'operators': ['gamuko']})
         if name == 'admins':
             return route.fulfill(json={'admins': []})
+        if name.split('/')[0] == 'servers':
+            return route.fulfill(json=servers(name, body))
         if name == 'networks':
             return route.fulfill(json=networks)
         if name == 'site/gamuko' and request.method == 'GET':
@@ -265,6 +284,31 @@ with sync_playwright() as pw:
     page.locator('[data-stop=gamuko]').wait_for()
     page.screenshot(path=lobby / '.cache/operators-list.png', full_page=True)
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    # Servers: the instances, Hetzner's token once, the names' servers, then an order at the price that was agreed to.
+    menu(page, '#global-nav [data-go=servers]')
+    main = page.locator('[data-machine=main]')
+    main.wait_for()
+    assert 'Версия 5d8d83c9' in main.inner_text() and 'Довършва игрите' in main.inner_text(), main.inner_text()
+    assert main.get_by_text('Спри', exact=True).count() == 0
+    page.locator('main input[type=password]').fill('T' * 64)
+    page.screenshot(path=lobby / '.cache/servers.png', full_page=True)
+    page.get_by_text('Свържи', exact=True).click()
+    page.get_by_text('helium.ns.hetzner.de').wait_for()
+    assert page.get_by_text('Добави сървър').count() == 0
+    fleet['zone']['ready'] = True
+    page.click('#refresh')
+    page.locator('main select').first.select_option('ash')
+    asked = []
+    page.once('dialog', lambda d: (asked.append(d.message), d.accept()))
+    page.get_by_text('Добави сървър').click()
+    other = page.locator('[data-machine=ash-aa]')
+    other.wait_for()
+    assert '6.20 € на месец' in asked[0], asked
+    page.screenshot(path=lobby / '.cache/servers-order.png', full_page=True)
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    page.once('dialog', lambda d: d.accept())
+    other.get_by_text('Спри', exact=True).click()
+    other.get_by_text('Върни в употреба').wait_for()
     assert not errors, errors
     browser.close()
     print('Backoffice smoke passed')

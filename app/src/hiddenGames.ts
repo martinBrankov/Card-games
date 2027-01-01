@@ -1,3 +1,4 @@
+import { isGameServer } from '../../shared/gameServers';
 import { liveSetting } from '../../shared/siteApi';
 import { currentCategories, type RuleLobby } from '../../shared/siteRules';
 import { GAME_CATEGORIES } from './core/game/categories.generated';
@@ -27,6 +28,6 @@ export function hiddenIn(lobby: SavedLobby | null, game: string): boolean {
  * operators may offer a game that our own lobby hides.
  */
 export async function gameHidden(game: string, params: URLSearchParams, lobby = liveLobby()): Promise<boolean> {
-    if ((params.get('server') ?? '').startsWith('wss://api.gamuko.com/games/')) return false;
+    if (isGameServer(params.get('server') ?? '')) return false;
     return hiddenIn(await lobby, game);
 }

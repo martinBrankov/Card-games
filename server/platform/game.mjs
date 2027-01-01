@@ -4,7 +4,9 @@ import { flightWallet } from './flight-wallet.mjs';
 import { createHmac, randomFillSync, randomInt } from 'node:crypto';
 import { acceptUpgrade } from '../associations/ws.ts';
 import { engines } from 'selected-engine';
-import { address, listen, matches, post, requireThat, secret } from './http.mjs';
+import { listen, matches, requireThat, secret } from './http.mjs';
+import { ask, inFleet } from './hub.mjs';
+import { seatHash } from './seat-hash.mjs';
 import { TABLE_GAMES, processOf, socketUrl } from './games.mjs';
 
 // The games of this process (build.mjs): one with a server of its own, or many at the common tables.
@@ -41,10 +43,11 @@ if (tables) {
 }
 /** Whose players have profiles on the site (friends, invitations): the operator of the site itself, as in policy.mjs. */
 const SITE_OPERATOR = process.env.SITE_OPERATOR || 'gamuko';
-const pathOf = (game) => '/games/' + game;
+/** The path of a game as the browser sees it: an instance has a prefix of its own (`/s92/games/chess`). */
+const pathOf = (game) => (process.env.PUBLIC_URL ? new URL(process.env.PUBLIC_URL).pathname : '/') + 'games/' + game;
 const port = Number(process.env.GAME_PORT);
 const service = secret('SERVICE_KEY');
-const auth = (action, token, game) => post(address(process.env.AUTH_PORT) + '/' + action, service, { game, token });
+const auth = (action, token, game) => ask('auth', '/' + action, { game, token });
 const client = new URL('play.html', process.env.CLIENT_URL);
 /** The site's pages, and the same pages on an iPhone: there the app has them at capacitor://<site>. */
 const ORIGINS = [client.origin, client.origin.replace(/^https:/, 'capacitor:')];
@@ -57,7 +60,7 @@ const played = new Map(
         url.searchParams.set('game', game);
         url.searchParams.set('server', socketUrl(port, game));
         const pools = new Map();
-        matchmaker(game, pools, (operator) => post(address(process.env.POLICY_PORT) + '/resolve', service, { game, operator, table: true }));
+        matchmaker(game, pools, (operator) => ask('policy', '/resolve', { game, operator, table: true }));
         if (tables) tablePersonas(game, pools);
         return [game, { game, pools, rated: ratings(game), url: url.href }];
     }),
@@ -112,7 +115,7 @@ const server = listen(port, async (route, authorization, body, res, req) => {
     requireThat(played.has(game), 404);
     requireThat(/^Bearer [\w-]{43}$/.test(authorization), 401);
     const { token, room, variant } = await auth('redeem', authorization.slice(7), game);
-    res.setHeader('Set-Cookie', 'session=' + token + '; HttpOnly; SameSite=Strict; Max-Age=3600; Path=' + pathOf(game) + secure);
+    res.setHeader('Set-Cookie', 'session=' + token + '; HttpOnly; SameSite=Strict; Max-Age=43200; Path=' + pathOf(game) + secure);
     const url = new URL(played.get(game).url);
     if (room) url.searchParams.set('private','1');
     if (variant) url.searchParams.set('variant',variant);
@@ -190,18 +193,32 @@ function watch(req, socket, { pools }) {
     });
 }
 
+// ---- draining (instance.mjs): a newer version runs beside this one. A game that is played goes on to its end; whoever
+// looks for one, or asks for the next, gets a ticket for the other instance and the page goes there (`server:move`).
+let draining = false;
+/** Everybody connected, to send them on. */
+const attached = new Set();
+/** Messages that begin something new. */
+const BEGINS = /^(?:table|chess|belot|flight):join$|^room:create$/;
+/** Who only looks at a finished game is sent on after this long. */
+const IDLE_MS = 180000;
+/** A page that does not know `server:move` stays: then its message is answered here after all. */
+const STAYS_MS = 5000;
+
 let sockets = 0;
 function attach(ws, identity, token, { game, pools, rated }) {
     // Only the signed-in ticket determines the queue. Never take a room id from a websocket frame.
     const pool = poolOf(identity);
     if (!pools.has(pool)) {
-        const group = { privateBots: identity.privateBots ?? 0, private: !!identity.room, connections: 0, members: new Map(), bots: { enabled: false, delay: 10 } };
+        const group = { privateBots: identity.privateBots ?? 0, private: !!identity.room, connections: 0, members: new Map(), /** Who came, for `seated`: now connected, and everybody. */ players: new Map(), seats: new Map(), bots: { enabled: false, delay: 10 } };
         group.engine = engines[game]({ private: group.private, privateBots: group.privateBots, players: identity.privatePlayers, variant: identity.variant, random: () => randomInt(2 ** 40) / 2 ** 40, bots: () => ({ enabled: group.bots.enabled, delay: group.bots.delay * 1000 }) });
         pools.set(pool, group);
     }
     const group = pools.get(pool);
     const socket = ++sockets;
     group.members.set(socket, identity.operator);
+    group.players.set(socket, identity);
+    if (group.engine.openTable) group.seats.set(identity.player + '\n' + identity.operator, identity);
     if (tables) void refreshBots(game, group);
     rated.watch(group.engine);
     group.connections++;
@@ -214,11 +231,37 @@ function attach(ws, identity, token, { game, pools, rated }) {
         messages = 0;
     const wallet =
         game === 'flight' && process.env.CASINO_PORT ? flightWallet(identity, (frame) => ws.send(JSON.stringify(frame))) : null;
+    /** Looks for players now; when the last game ended (or the connection began). */
+    let searching = false,
+        idle = Date.now(),
+        moving = null;
+    const unfinished = () => group.engine.openTable?.(identity) ?? null;
+    /** Sends the player to another instance. False: there is none, or the page did not go. */
+    function move() {
+        return (moving ??= ask('fleet', '/move', { token, game, from: process.env.INSTANCE_ID }, 6000)
+            .then(({ url }) => {
+                if (closed) return true;
+                ws.send(JSON.stringify({ type: 'server:move', payload: { url }, ts: Date.now() }));
+                return new Promise((done) => setTimeout(() => done(closed), STAYS_MS));
+            })
+            .catch(() => false)
+            .finally(() => (moving = null)));
+    }
+    /** Called every now and then while the instance drains. */
+    function sendOn() {
+        if (unfinished()) return void (idle = Date.now());
+        if (searching || (group.engine.openTable && Date.now() - idle > IDLE_MS)) void move();
+    }
+    attached.add(sendOn);
     const session = group.engine.connect(
         {
             send(frame) {
                 wallet?.onFrame(frame);
                 if (closed) return;
+                if (/^(?:table|chess|belot|match):waiting$/.test(frame.type)) searching = true;
+                else if (/:(?:start|view|found)$/.test(frame.type)) searching = false;
+                // the rooms of this game never end: between two rounds
+                if (draining && game === 'flight' && frame.type === 'flight:view' && frame.payload?.phase === 'crashed' && !moving) setTimeout(() => !closed && void move(), 2500);
                 if (game === 'associations' && process.env.BOT_PORT && frame.type === 'room:create' && frame.payload?.code) {
                     const { code, player } = frame.payload;
                     fillLobby(group.engine.room(code), player, identity.operator, () => !closed);
@@ -234,8 +277,10 @@ function attach(ws, identity, token, { game, pools, rated }) {
         if (closed) return;
         closed = true;
         clearInterval(timer);
+        attached.delete(sendOn);
         group.connections--;
         group.members.delete(socket);
+        group.players.delete(socket);
         if (wallet) wallet.disconnect(() => session.close());
         else session.close();
         ws.close(1008, 'Session closed');
@@ -244,7 +289,10 @@ function attach(ws, identity, token, { game, pools, rated }) {
     function check() {
         return (checking ??= auth('inspect', token, game)
             .then(
-                () => (trusted = Date.now()),
+                ({ expires }) => {
+                    trusted = Date.now();
+                    identity.expires = expires;
+                },
                 (error) => {
                     const now = Date.now();
                     // with money at stake every doubt ends the session
@@ -280,6 +328,7 @@ function attach(ws, identity, token, { game, pools, rated }) {
                 ) {
                     return ws.send(JSON.stringify({ type, replyTo: id, error: 'forbidden', ts: Date.now() }));
                 }
+                if (draining && BEGINS.test(type) && !Number.isInteger(payload?.resume) && !unfinished() && ((await move()) || closed)) return;
                 if (wallet && !(await wallet.before({ type, payload, id }))) return;
                 if (!closed) session.receive({ type, payload, id, ts: Date.now() });
             })
@@ -323,7 +372,27 @@ server.on('upgrade', async (req, socket, head) => {
 
 /** For serve.mjs, before a new version starts: the connected players, and the tables that wait for somebody to come back. */
 const people = () => [...played.values()].flatMap(({ pools }) => [...pools.values()]).reduce((sum, { connections, engine }) => sum + (connections || engine.roomCount), 0);
-process.on('message', (message) => message === 'people' && process.send(people()));
+/** Who sits at an unfinished game here, also while they are away: the hub sends them back to it. */
+const seated = () => [...played.values()].flatMap(({ game, pools }) => [...pools.values()].flatMap((group) =>
+    [...group.seats.values()].filter((identity) => {
+        if (group.engine.openTable(identity)) return true;
+        if (![...group.players.values()].includes(identity)) group.seats.delete(identity.player + '\n' + identity.operator);
+        return false;
+    }).map(({ operator, player }) => seatHash(operator, player, game))));
+const waitingFor = () => Object.fromEntries([...played.values()].map(({ game, pools }) =>
+    [game, [...pools.values()].reduce((sum, { private: own, engine }) => sum + (own ? 0 : engine.waitingIds?.length ?? 0), 0)]).filter(([, n]) => n));
+process.on('message', (message) => {
+    if (message === 'people') process.send(people());
+    if (message === 'state') process.send({ people: people() + watching, waiting: waitingFor(), seated: seated() });
+    if (message === 'drain' || message === 'open') {
+        draining = message === 'drain';
+        if (draining) for (const sendOn of attached) sendOn();
+    }
+});
+setInterval(() => {
+    if (draining) for (const sendOn of attached) sendOn();
+}, 15000).unref();
+if (inFleet) server.once('listening', () => process.send('ready'));
 
 setInterval(() => {
     for (const { pools } of played.values())

@@ -1,9 +1,9 @@
 import { randomInt, randomUUID } from 'node:crypto';
-import { address, post } from '../http.mjs';
+import { ask } from '../hub.mjs';
 import { isGuest } from '../guests.mjs';
 import { TABLE_GAMES, engineRegistry } from '../games.mjs';
 
-const call = (path, data, timeout) => post(address(process.env.BOT_PORT) + path, process.env.BOT_KEY, data, timeout);
+const call = (path, data, timeout) => ask('bots', path, data, timeout);
 /** A chess bot stays at a finished table this long for a new game, then leaves. */
 const TABLE_MS = 60000;
 /** Every wait of a persona is multiplied by this (tests make them quick). */

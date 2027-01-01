@@ -1,4 +1,8 @@
-import { randomBytes } from 'node:crypto';
+// Tickets and sessions. A ticket is good once, for 30 s; it becomes a session, which lasts as long as its player is there.
+// The sessions are kept in a file (AUTH_DB), so the hub may start anew while people play. Who has to go to another
+// instance gets a new ticket for it from their session (POST /move): nobody signs in again.
+import { createHash, randomBytes } from 'node:crypto';
+import { DatabaseSync } from 'node:sqlite';
 import { address, listen, matches, post, requireThat, secret } from './http.mjs';
 
 const service = secret('SERVICE_KEY');
@@ -9,16 +13,36 @@ if (
     new Set(keys.map(([, k]) => k)).size !== keys.length
 )
     throw Error('Invalid operator keys');
-const tickets = new Map(),
-    sessions = new Map();
+const tickets = new Map();
+/** A session ends this long after its player was seen last. */
+const SESSION_MS = 3600000;
+/** …and is written down again at most this often. */
+const TOUCH_MS = 600000;
+/** The sessions by their token; the file has only its hash. */
+const sessions = (() => {
+    const db = new DatabaseSync(process.env.AUTH_DB || ':memory:');
+    db.exec(`PRAGMA journal_mode=WAL;
+        CREATE TABLE IF NOT EXISTS sessions (id TEXT PRIMARY KEY, operator TEXT NOT NULL, expires INTEGER NOT NULL, value TEXT NOT NULL);
+        CREATE INDEX IF NOT EXISTS sessions_operator ON sessions(operator, expires);`);
+    const hash = (token) => createHash('sha256').update(String(token)).digest('hex');
+    const read = (row) => row && { ...JSON.parse(row.value), expires: row.expires };
+    const [get, set, touch, drop, of] = ['SELECT * FROM sessions WHERE id=?', 'INSERT INTO sessions(id,operator,expires,value) VALUES(?,?,?,?)',
+        'UPDATE sessions SET expires=? WHERE id=?', 'DELETE FROM sessions WHERE expires<=?', 'SELECT * FROM sessions WHERE operator=? AND expires>?'].map((sql) => db.prepare(sql));
+    return {
+        get: (token) => read(get.get(hash(token))),
+        set: (token, { expires, ...value }) => set.run(hash(token), value.operator, expires, JSON.stringify(value)),
+        touch: (token, expires) => touch.run(expires, hash(token)),
+        sweep: () => drop.run(Date.now()),
+        of: (operator) => of.all(operator, Date.now()).map(read),
+    };
+})();
 const resolve = (data) => post(address(process.env.POLICY_PORT) + '/resolve', service, data);
 const random = () => randomBytes(32).toString('base64url');
 const active = new Set(process.env.GAMES.split(','));
 
 setInterval(() => {
-    for (const store of [tickets, sessions]) {
-        for (const [id, value] of store) if (value.expires <= Date.now()) store.delete(id);
-    }
+    for (const [id, value] of tickets) if (value.expires <= Date.now()) tickets.delete(id);
+    sessions.sweep();
 }, 30000).unref();
 
 listen(Number(process.env.AUTH_PORT), async (route, auth, body) => {
@@ -50,11 +74,21 @@ listen(Number(process.env.AUTH_PORT), async (route, auth, body) => {
     requireThat(matches(auth, 'Bearer ' + service), 401);
     if (route === 'POST /sessions') {
         requireThat(typeof body.operator === 'string');
-        const active = [];
-        for (const { operator, player, game, expires } of sessions.values()) {
-            if (operator === body.operator && expires > Date.now()) active.push({ player, game, expires });
-        }
-        return { sessions: active };
+        return { sessions: sessions.of(body.operator).map(({ player, game, expires }) => ({ player, game, expires })) };
+    }
+    // Who holds a ticket, without using it up: the hub picks the instance by it (policy.mjs).
+    if (route === 'POST /peek') {
+        const record = tickets.get(body.token);
+        requireThat(record && record.expires > Date.now() && record.game === body.game, 403);
+        return { operator: record.operator, player: record.player, room: record.room };
+    }
+    // A player whose instance drains: the same identity, a new ticket.
+    if (route === 'POST /move') {
+        const record = sessions.get(body.token);
+        requireThat(record && record.expires > Date.now() && record.game === body.game, 403);
+        const ticket = random();
+        tickets.set(ticket, { ...record, expires: Date.now() + 30000 });
+        return { ticket, operator: record.operator, player: record.player, room: record.room };
     }
     const redeem = route === 'POST /redeem';
     requireThat(redeem || route === 'POST /inspect', 404);
@@ -63,8 +97,16 @@ listen(Number(process.env.AUTH_PORT), async (route, auth, body) => {
     if (redeem) tickets.delete(body.token);
     const { pool } = await resolve({ operator: record.operator, game: record.game, name:record.name });
     requireThat(pool === record.pool, 403);
-    if (!redeem) return record;
+    if (!redeem) {
+        // whoever plays keeps the session, however long the game is
+        const expires = Date.now() + SESSION_MS;
+        if (expires - record.expires > TOUCH_MS) {
+            sessions.touch(body.token, expires);
+            record.expires = expires;
+        }
+        return record;
+    }
     const token = random();
-    sessions.set(token, { ...record, expires: Date.now() + 3600000 });
+    sessions.set(token, { ...record, expires: Date.now() + SESSION_MS });
     return { token, room:record.room, variant:record.variant };
 });
