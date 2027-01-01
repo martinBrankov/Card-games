@@ -17,7 +17,7 @@ import type { SignalBus } from '../components';
 import { launchGame, type AnyGame } from './game/launch';
 import type { PictureQueue } from './game/PictureQueue';
 import { SceneGate } from './game/SceneGate';
-import type { GoogleAds } from './ads/GoogleAds';
+import type { GameAds } from './ads/NativeAds';
 import { actionBreak, atServer, dialogBreak } from './ads/roundBreaks';
 
 export interface AppOptions {
@@ -44,8 +44,8 @@ export interface PlayOptions {
     pack: string | null;
     /** Only watch the table with this code. */
     watch?: string | null;
-    /** Google's full-screen ads between rounds (play.html); left out = none. */
-    ads?: GoogleAds;
+    /** Full-screen ads between rounds (play.html: Google's or ours, in the mobile app AdMob's); left out = none. */
+    ads?: GameAds;
     /** The page's UI material (`pageLook`): every part gets it through the theme. Left out = classic. */
     look?: UiLook;
     /** The page's pictures by priority: the first screen, then the rest behind the game. Left out = every pack is loaded whole. */
@@ -151,7 +151,7 @@ export class App {
      * a button that begins the next level or round (`roundBreaks.ts`) may show one. None at a table with other people:
      * they would wait. Google hears the mute button.
      */
-    private wireAds(ads: GoogleAds, gameId: string): void {
+    private wireAds(ads: GameAds, gameId: string): void {
         const sound = this.injector.get(SOUND);
         const ticker = this.stage.ticker;
         ads.sound(!sound.muted);

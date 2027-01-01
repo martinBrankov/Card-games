@@ -2,6 +2,7 @@ import { GoogleAds, FREQUENCY_MS } from './core/ads/GoogleAds';
 import { HouseBreak } from './core/ads/HouseBreak';
 import { mountSideAd } from './core/ads/SideAd';
 import type { GameInfo } from './core/game/catalog';
+import { NATIVE_APP } from '../../shared/appFiles';
 import { houseAds } from '../../shared/houseAds';
 import { lobbyUrl, type Player } from './playerAccess';
 import { liveLobby, type SavedLobby } from './hiddenGames';
@@ -26,7 +27,7 @@ export function softwarePanels(game: GameInfo, player: Player | null) {
     let next = () => {};
     const lobby = liveLobby();
     void loadFeatures(player, undefined, game.id).then((features) => {
-        const panels = webPanels(features.ads, lobby);
+        const panels = webPanels(features.ads && !NATIVE_APP, lobby);
         panels.mount(game);
         next = () => panels.ads.next(game.id + '-next', true);
     });

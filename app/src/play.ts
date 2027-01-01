@@ -1,3 +1,6 @@
+import { NATIVE_APP } from '../../shared/appFiles';
+import { noBanner } from '../../shared/nativeAds';
+import { NativeAds } from './core/ads/NativeAds';
 import { groupFor } from './core/cardTable';
 import { pageLook, type CardTheme } from './core/pageLook';
 import { currentPlayer, lobbyUrl, signIn } from './playerAccess';
@@ -97,8 +100,10 @@ if (info && !params.get('server') && (info.id === 'tabla' || online)) {
 // AdSense is for websites: the app builds of one game (mobile, operators) show no web ads.
 // The flag „Google реклами“ (backoffice → Флагове) switches them off for everyone or for groups of players.
 // Where Google has no ad, our own of the lobby's settings takes the place.
-const panels = features && lobby ? webPanels(features.ads, lobby) : undefined;
-const ads = panels?.ads;
+// The app for phones has AdMob's in their place (shared/nativeAds.ts), by the same flag.
+const panels = features && lobby ? webPanels(features.ads && !NATIVE_APP, lobby) : undefined;
+if (NATIVE_APP) void noBanner();
+const ads = NATIVE_APP ? (features?.ads && watch === null ? new NativeAds() : undefined) : panels?.ads;
 
 App.play({ stageHost: byId('stage'), controls: byId('play-controls'), game: gameId, pack, topInset, watch, linkMenu: watch === null ? linkMenu : undefined, ads, look, pictures, onBusy: sceneLoader })
     .then(async ({ app, game }) => {

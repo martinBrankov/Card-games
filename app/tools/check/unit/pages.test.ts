@@ -2,6 +2,7 @@
 import './dom';
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
+import { NativeAds } from '../../../src/core/ads/NativeAds';
 import { GoogleAds } from '../../../src/core/ads/GoogleAds';
 import { sideAdSize } from '../../../src/core/ads/SideAd';
 import { actionBreak, atServer, dialogBreak } from '../../../src/core/ads/roundBreaks';
@@ -174,6 +175,42 @@ test('ads: nothing from Google without an account, for an automated browser, or 
     }
     assert.equal(scripts(), 0);
     assert.equal(GoogleAds.forPage({ search: '?ads=test', automated: true }).enabled, true);
+});
+
+test('ads in the mobile app: at a break when one is ready, not too often, not among other people; the game goes on after it', async () => {
+    const heard: Record<string, () => void> = {};
+    const calls: string[] = [];
+    const does = (name: string, answer: unknown = undefined) => async () => (calls.push(name), answer);
+    (globalThis as { Capacitor?: unknown }).Capacitor = { getPlatform: () => 'android', Plugins: { AdMob: {
+        requestConsentInfo: does('consent', { status: 'REQUIRED', isConsentFormAvailable: true, canRequestAds: false }),
+        showConsentForm: does('form', { status: 'OBTAINED', canRequestAds: true }),
+        initialize: does('init'), setApplicationMuted: does('mute'), prepareInterstitial: does('load'), showInterstitial: does('show'),
+        addListener: (event: string, work: () => void) => (heard[event] = work),
+    } } };
+    sessionStorage.removeItem('gamuko.adAt');
+    const ads = new NativeAds(0, 60);
+    const covered: boolean[] = [];
+    ads.paused$.subscribe((v) => covered.push(v));
+    await ads.preroll();
+    ads.next('chess-new');
+    assert.ok(!calls.includes('show'), 'none is ready');
+    await until(() => calls.includes('load'));
+    await sleep(5);
+    assert.deepEqual(calls.filter((c) => c !== 'mute'), ['consent', 'form', 'init', 'load']);
+    ads.next('chess-new', true);
+    assert.equal(ads.covering, false, 'others would wait');
+    ads.next('chess-new');
+    assert.equal(ads.covering, true);
+    heard.interstitialAdDismissed();
+    await sleep(5);
+    ads.next('chess-new');
+    assert.equal(calls.filter((c) => c === 'show').length, 1, 'too soon');
+    await sleep(70);
+    ads.next('chess-new');
+    assert.equal(calls.filter((c) => c === 'show').length, 2);
+    heard.interstitialAdFailedToShow();
+    assert.deepEqual(covered, [false, true, false, true, false]);
+    delete (globalThis as { Capacitor?: unknown }).Capacitor;
 });
 
 test('ads: the game waits for the ad before it, once; a blocked script does not stop it', async () => {

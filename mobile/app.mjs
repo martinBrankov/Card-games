@@ -29,6 +29,7 @@ const BANNERS = join(ROOT, 'lobby/banners');
 const OUT = join(MOBILE, '.build/app');
 const WWW = join(OUT, 'www');
 const settings = JSON.parse(readFileSync(join(MOBILE, 'app.json'), 'utf8'));
+const ADMOB = JSON.parse(readFileSync(join(ROOT, 'shared/admob.json'), 'utf8'));
 /** The first Chrome / Android System WebView that runs our build (`es2022`: static blocks in classes). */
 const WEBVIEW = 94;
 const version = (process.env.GITHUB_SHA ?? `local-${Date.now()}`).slice(0, 12);
@@ -143,10 +144,13 @@ function prepareAndroid() {
     cpSync(join(MOBILE, 'android/res'), join(main, 'res'), { recursive: true });
     const manifest = join(main, 'AndroidManifest.xml');
     const internet = '<uses-permission android:name="android.permission.INTERNET" />';
+    // AdMob's id of the app (shared/admob.json): its SDK stops an app without one.
+    const admob = `        <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="${ADMOB.android.app}" />\n`;
     const permissions = readFileSync(manifest, 'utf8');
     if (!permissions.includes(internet)) fail('AndroidManifest.xml of Capacitor has no INTERNET permission any more');
+    if (!permissions.includes('    </application>')) fail('AndroidManifest.xml of Capacitor has another shape');
     // For `navigator.onLine`: without it the WebView always says that there is internet.
-    writeFileSync(manifest, permissions.replace(internet, internet + '\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />'));
+    writeFileSync(manifest, permissions.replace(internet, internet + '\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />').replace('    </application>', admob + '    </application>'));
     for (const name of ['MainActivity.java', 'AppFiles.java']) {
         const code = readFileSync(join(MOBILE, 'android', name), 'utf8').replace('__PACKAGE__', settings.id);
         writeFileSync(join(main, 'java', ...settings.id.split('.'), name), code);

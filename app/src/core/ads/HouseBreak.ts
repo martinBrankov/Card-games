@@ -5,6 +5,23 @@ const LAST_KEY = 'gamuko.adAt';
 /** Nobody closes it: the game goes on by itself (people may wait at a table). */
 const OPEN_MS = 15_000;
 
+/** When the last full-screen ad was, whoever showed it (ms; 0 = none in this tab). */
+export function lastAd(): number {
+    try {
+        return Number(sessionStorage.getItem(LAST_KEY));
+    } catch {
+        return 0;
+    }
+}
+
+export function markAd(): void {
+    try {
+        sessionStorage.setItem(LAST_KEY, String(Date.now()));
+    } catch {
+        // Without storage every page counts for itself.
+    }
+}
+
 /** Our own full-screen ad, in the places of Google's (`GoogleAds`). */
 export interface HousePlace {
     /** The operator's settings have come (or will not). */
@@ -37,11 +54,7 @@ export class HouseBreak implements HousePlace {
     }
 
     googleShown(): void {
-        try {
-            sessionStorage.setItem(LAST_KEY, String(Date.now()));
-        } catch {
-            // Without storage every page counts for itself.
-        }
+        markAd();
     }
 
     /** An ad of one of the sponsors, its parts with the classes `<name>-badge`, `-photo`, `-brand`, `-title`, `-action`; null = no active one. */
@@ -108,10 +121,6 @@ export class HouseBreak implements HousePlace {
     }
 
     private get due(): boolean {
-        try {
-            return Date.now() - Number(sessionStorage.getItem(LAST_KEY)) >= this.frequencyMs;
-        } catch {
-            return true;
-        }
+        return Date.now() - lastAd() >= this.frequencyMs;
     }
 }

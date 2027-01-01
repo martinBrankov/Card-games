@@ -1,6 +1,6 @@
 {
     "title": "Игри",
-    "categoryRevision": 3,
+    "categoryRevision": 4,
     "allLabel": "Всички",
     "defaultShape": "square",
     "play": "Играй",
@@ -35,7 +35,6 @@
                 { "id": "bridge", "shape": "square", "mark": "♠" },
                 { "id": "358", "shape": "wide", "mark": "♣" },
                 { "id": "war", "shape": "square", "mark": "⚔" },
-                { "id": "svara", "shape": "square", "mark": "♣", "badge": "Ново" },
                 { "id": "hearts", "shape": "square", "mark": "♥", "badge": "Ново" },
                 { "id": "spades", "shape": "square", "mark": "♠", "badge": "Ново" },
                 { "id": "rummy", "shape": "square", "mark": "♦", "badge": "Ново" },
@@ -66,6 +65,7 @@
                 { "id": "blackjack", "shape": "square", "mark": "21" },
                 { "id": "poker", "shape": "square", "mark": "♣" },
                 { "id": "omaha", "shape": "hero", "mark": "♦" },
+                { "id": "svara", "shape": "square", "mark": "♣", "badge": "Ново" },
                 { "id": "flight", "shape": "landscape", "mark": "✈", "badge": "Ново" },
                 { "id": "roulette", "shape": "tall", "mark": "0" },
                 { "id": "samurai", "shape": "landscape", "mark": "日", "badge": "Ново" },

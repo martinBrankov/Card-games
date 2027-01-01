@@ -205,6 +205,33 @@ async function downloads() {
     }
 }
 
+/** AdMob's test ads: a banner in the lobby that a game does not have, and a full-screen one that „Back“ or its × closes. */
+async function ads() {
+    const admob = (call) => send('Runtime.evaluate', { expression: `Capacitor.Plugins.AdMob.${call}.then(v => JSON.stringify(v ?? null), e => 'error: ' + (e?.message ?? e))`, awaitPromise: true, returnByValue: true }).then(({ result }) => result.value);
+    const banner = async () => JSON.parse(await admob('getBannerSize()')).height;
+    internet(true);
+    await until('internet', () => ask('navigator.onLine'));
+    await ask('location.reload()');
+    await until('the lobby', inLobby);
+    await until('the banner in the lobby', async () => (await banner()) > 0);
+    await until('its room in the page', () => ask('parseFloat(document.body.style.paddingBottom) > 0'));
+    await sleep(3000);
+    await shot('ads-banner');
+    await open('sudoku');
+    await started('sudoku');
+    if (await banner()) problems.push('the banner stays over a game');
+    await sleep(17000); // NativeAds has asked for one by itself
+    console.log(`full-screen ad: ${await admob('showInterstitial()')}`);
+    await sleep(6000);
+    writeFileSync(join(SHOTS, 'device-ads-full.png'), adb('exec-out', 'screencap', '-p'));
+    if (!/AdActivity/.test(shell('dumpsys', 'activity', 'activities'))) problems.push('no full-screen ad on the screen');
+    shell('input', 'keyevent', 'KEYCODE_BACK');
+    await sleep(2000);
+    await until('the game after the ad', () => ask("location.search.includes('game=sudoku')"));
+    await back('sudoku');
+    console.log('ads: the banner and the full-screen ad');
+}
+
 async function main() {
     mkdirSync(SHOTS, { recursive: true });
     // A smaller screen (360 × 740 CSS pixels): the emulator draws without a graphics card.
@@ -246,6 +273,7 @@ async function main() {
         console.log(`${table}: at a table of the server`);
     }
     await downloads();
+    await ads();
     shell('input', 'keyevent', 'KEYCODE_BACK');
     await until('„Back“ out of the lobby', () => !/topResumedActivity.*com\.gamuko/.test(shell('dumpsys', 'activity', 'activities')), 15000);
 }

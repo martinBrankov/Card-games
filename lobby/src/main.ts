@@ -27,6 +27,7 @@ import { mountAccount } from './view/Account';
 import { mountAds } from './view/Ads';
 import { mountAdSettings } from './view/adSettings';
 import { mountDownloads } from './view/Downloads';
+import { lobbyBanner, nativeAdSettings } from '../../shared/nativeAds';
 import { LobbyPage } from './view/LobbyPage';
 import { mountOpenTables } from './view/OpenTables';
 
@@ -71,8 +72,12 @@ if (!draft) {
 }
 const flags = parseFlags(liveFlags ?? bundledFlags);
 const client = document.querySelector<HTMLMetaElement>('meta[name="google-adsense-account"]')?.content ?? '';
-const ads = draft ? 'house' : adsMode(location.search, { allowed: isOn(flags, 'ads', player?.name), client, automated: navigator.webdriver });
-if (NATIVE_APP) mountDownloads(root);
+const ads = NATIVE_APP ? 'off' : draft ? 'house' : adsMode(location.search, { allowed: isOn(flags, 'ads', player?.name), client, automated: navigator.webdriver });
+if (NATIVE_APP) {
+    mountDownloads(root);
+    nativeAdSettings(root);
+    if (isOn(flags, 'ads', player?.name)) void lobbyBanner(document.body);
+}
 else mountAdSettings(root);
 if (ads !== 'off') mountAds(page, {
     client: ads === 'house' ? '' : client,

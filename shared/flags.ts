@@ -74,10 +74,6 @@ export const SKINS = { emerald: 'Оникс', glass: 'Стъкло', classic: '�
 export type Skin = keyof typeof SKINS;
 export const DEFAULT_SKIN: Skin = 'emerald';
 
-declare const __NATIVE_APP__: boolean | undefined;
-/** The build of the mobile app (shared/appFiles.ts): it reads the live flags too, but AdSense is only for websites. */
-const NATIVE_APP = typeof __NATIVE_APP__ === 'boolean' && __NATIVE_APP__;
-
 /** The skin of all games, with a category's and a game's own instead of it. */
 export interface SkinRule {
     all: Skin;
@@ -284,7 +280,6 @@ function decide(config: FlagsConfig, id: string, groups: string[], game?: string
  * disagree, off wins (a flag exists to switch things off: ads off in children's games stay off for every group).
  */
 export function isOn(config: FlagsConfig, id: FeatureId, user?: string | null, game?: string | null): boolean {
-    if (id === 'ads' && NATIVE_APP) return false;
     // Each layer with its own groups; the extra layers (the global limits) with the categories of the config.
     return decide(config, id, groupsOf(config, user), game) && (config.extra ?? []).every((layer) =>
         decide({ ...layer, categoryOf: layer.categoryOf ?? config.categoryOf }, id, groupsOf(layer, user), game));

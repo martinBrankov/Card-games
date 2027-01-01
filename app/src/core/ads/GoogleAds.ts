@@ -1,6 +1,7 @@
 import { BehaviorSubject, distinctUntilChanged, type Observable } from 'rxjs';
 import settings from './ads.json';
 import type { HousePlace } from './HouseBreak';
+import type { GameAds } from './NativeAds';
 
 /** Where Google may show a full-screen ad. */
 export interface AdPlacements {
@@ -102,7 +103,7 @@ type AdQueue = Array<AdBreak | AdConfig | Record<string, never>>;
  * While an ad covers the game `paused$` is true: core silences the sound and stops the stage.
  * The consent message of the EEA (GDPR) is Google's own, set up in AdSense → Privacy & messaging.
  */
-export class GoogleAds {
+export class GoogleAds implements GameAds {
     private readonly paused = new BehaviorSubject(false);
     /** True while an ad covers the game. */
     readonly paused$: Observable<boolean> = this.paused.pipe(distinctUntilChanged());
