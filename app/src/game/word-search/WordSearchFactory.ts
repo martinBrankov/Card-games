@@ -1,7 +1,8 @@
-import { ActionBar, CellGrid, Modal, TextPlate } from '../../components';
+import { ActionBar, CellGrid, TextPlate } from '../../components';
+import { PuzzleFactory } from '../puzzle-kit/PuzzleFactory';
 import { GameFactory } from '../base/GameFactory';
-import { GOLD, GoldSkin } from '../skins/GoldSkin';
-import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
+import { GOLD } from '../skins/GoldSkin';
+import { PUZZLE_WIDE_ROLES } from '../puzzle-kit/PuzzleKit';
 import type { PuzzleScreen } from '../puzzle-kit/PuzzleGame';
 import { WordSearchLogic } from './WordSearchLogic';
 import type { WordSearchConfig } from './config';
@@ -21,14 +22,11 @@ const TITLE = 'wordSearchTitle';
 const BACKGROUND = GameFactory.backgroundRole('word-search');
 
 /** Creates the „Търсене на думи“ screen in the gold skin: the letters on Судоку's parchment, the word list, the tools. */
-export class WordSearchFactory extends GameFactory<WordSearchConfig, WordSearchComponents, WordSearchLogic> {
-    protected readonly assetRoles = PUZZLE_ROLES;
+export class WordSearchFactory extends PuzzleFactory<WordSearchConfig, WordSearchComponents, WordSearchLogic> {
     protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, 'sudokuBoard', 'sudokuBoxDone', 'wordSearchPaper', TITLE, BACKGROUND];
-    private kitCache: PuzzleKit | null = null;
 
-    private get kit(): PuzzleKit {
-        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles), this.optionalAsset(BACKGROUND));
-        return this.kitCache;
+    protected override get backgroundPicture(): string | null {
+        return this.optionalAsset(BACKGROUND);
     }
 
     createLogic(): WordSearchLogic {
@@ -72,9 +70,5 @@ export class WordSearchFactory extends GameFactory<WordSearchConfig, WordSearchC
             body: [grid, list, tools],
             all: [backdrop, title, menu, theme, count, grid, status, list, tools, banner],
         };
-    }
-
-    dialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.kit.dialog(settings);
     }
 }

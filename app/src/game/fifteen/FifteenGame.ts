@@ -1,7 +1,6 @@
-import type { Modal, Settings } from '../../components';
+import type { Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame, clock } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { FifteenFactory, type FifteenComponents } from './FifteenFactory';
 import type { FifteenLogic } from './FifteenLogic';
 import { DEFAULT_FIFTEEN_CONFIG, type FifteenConfig } from './config';
@@ -25,29 +24,12 @@ type Emitted<T extends FifteenEmitted['type']> = Extract<FifteenEmitted, { type:
  * slides it (and those between) towards the empty place. This class connects the board
  * (`SlidingBoard`) to `FifteenLogic`: taps → SLIDE, the logic's boards → the tiles, counters, the end.
  */
-export class FifteenGame extends PuzzleGame<FifteenConfig, FifteenCommands, FifteenOutput> {
-    private readonly factory: FifteenFactory;
-    private logic!: FifteenLogic;
+export class FifteenGame extends PuzzleGame<FifteenConfig, FifteenCommands, FifteenOutput, FifteenComponents, FifteenLogic> {
+    protected readonly factory: FifteenFactory;
 
     constructor(settings: Settings<FifteenConfig> | undefined, host: GameHost) {
         super('Fifteen', DEFAULT_FIFTEEN_CONFIG, settings, host);
         this.factory = new FifteenFactory(host, this.config);
-    }
-
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): FifteenComponents {
-        return this.parts as FifteenComponents;
-    }
-
-    protected screen(): FifteenComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
     }
 
     protected startLogic(level: string): void {
@@ -58,13 +40,8 @@ export class FifteenGame extends PuzzleGame<FifteenConfig, FifteenCommands, Fift
         this.logic.send({ type: 'NEW_GAME', level });
     }
 
-    protected stopLogic(): void {
-        this.logic?.destroy();
-    }
-
     protected wire(): void {
         const p = this.p;
-        this.logic = this.factory.createLogic();
         this.listen(p.board.output.on('tap'), (place) => this.logic.send({ type: 'SLIDE', place }));
         this.listen(p.tools.output.on('action'), () => this.newGame(this.level));
         const on = <T extends FifteenEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);

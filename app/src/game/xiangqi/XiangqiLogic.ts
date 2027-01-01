@@ -1,17 +1,8 @@
 import { enqueueActions, setup } from 'xstate';
 import { GameLogic } from '../base/GameLogic';
-import { botPlays, createContext, mayMove, move, newGame, type XiangqiInput, type Step } from './moves';
+import { commit } from '../base/step';
+import { botPlays, createContext, mayMove, move, newGame, type XiangqiInput } from './moves';
 import type { XiangqiContext, XiangqiEmitted, XiangqiEvent, XiangqiPhase } from './types';
-
-interface Enqueue {
-    assign(assigner: () => XiangqiContext): void;
-    emit(event: XiangqiEmitted): void;
-}
-
-function commit(enqueue: Enqueue, step: Step): void {
-    enqueue.assign(() => step.context);
-    for (const event of step.events) enqueue.emit(event);
-}
 
 const machine = setup({
     types: { input: {} as XiangqiInput, context: {} as XiangqiContext, events: {} as XiangqiEvent, emitted: {} as XiangqiEmitted, tags: {} as XiangqiPhase },

@@ -1,7 +1,7 @@
-import { ActionBar, Dice, Modal, TextPlate } from '../../components';
+import { ActionBar, Dice, TextPlate } from '../../components';
+import { PuzzleFactory } from '../puzzle-kit/PuzzleFactory';
 import { GameFactory } from '../base/GameFactory';
-import { GOLD, GoldSkin } from '../skins/GoldSkin';
-import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, fillHeight, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
+import { PUZZLE_WIDE_ROLES, fillHeight } from '../puzzle-kit/PuzzleKit';
 import type { PuzzleScreen } from '../puzzle-kit/PuzzleGame';
 import { SicBoLogic } from './SicBoLogic';
 import type { SicBoConfig } from './config';
@@ -27,14 +27,11 @@ const BACKGROUND = GameFactory.backgroundRole('sic-bo');
 const TABLE = { width: 340, height: 140, most: 340, die: 64, dieGrow: 1.4 };
 
 /** Creates the „Сик бо“ screen in the gold skin: the three dice on the felt, the bets, the stake and „Хвърли“. */
-export class SicBoFactory extends GameFactory<SicBoConfig, SicBoComponents, SicBoLogic> {
-    protected readonly assetRoles = PUZZLE_ROLES;
+export class SicBoFactory extends PuzzleFactory<SicBoConfig, SicBoComponents, SicBoLogic> {
     protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, TITLE, BACKGROUND];
-    private kitCache: PuzzleKit | null = null;
 
-    private get kit(): PuzzleKit {
-        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles), this.optionalAsset(BACKGROUND));
-        return this.kitCache;
+    protected override get backgroundPicture(): string | null {
+        return this.optionalAsset(BACKGROUND);
     }
 
     createLogic(): SicBoLogic {
@@ -90,9 +87,5 @@ export class SicBoFactory extends GameFactory<SicBoConfig, SicBoComponents, SicB
             },
             all: [backdrop, title, menu, bank, win, table, dice, result, mains, numbers, sizes, actions, banner],
         };
-    }
-
-    dialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.kit.dialog(settings);
     }
 }

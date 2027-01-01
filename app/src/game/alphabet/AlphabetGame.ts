@@ -1,8 +1,7 @@
-import type { Modal, Settings } from '../../components';
+import type { Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { NEXT_ROUND_MS, starLine } from '../kids-kit/KidsKit';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { AlphabetFactory, type AlphabetComponents } from './AlphabetFactory';
 import type { AlphabetLogic } from './AlphabetLogic';
 import { DEFAULT_ALPHABET_CONFIG, type AlphabetConfig } from './config';
@@ -30,30 +29,13 @@ const NEXT_QUESTION_MS = 1300;
  * a tile → CHOOSE, the logic's answer → the tile flies into its place or shakes; a moment later ADVANCE brings
  * the next question; a round → „Браво!“ with stars and confetti, then the next round by itself.
  */
-export class AlphabetGame extends PuzzleGame<AlphabetConfig, AlphabetCommands, AlphabetOutput> {
-    private readonly factory: AlphabetFactory;
-    private logic!: AlphabetLogic;
+export class AlphabetGame extends PuzzleGame<AlphabetConfig, AlphabetCommands, AlphabetOutput, AlphabetComponents, AlphabetLogic> {
+    protected readonly factory: AlphabetFactory;
     private wait: ReturnType<typeof setTimeout> | null = null;
 
     constructor(settings: Settings<AlphabetConfig> | undefined, host: GameHost) {
         super('Alphabet', DEFAULT_ALPHABET_CONFIG, settings, host);
         this.factory = new AlphabetFactory(host, this.config);
-    }
-
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): AlphabetComponents {
-        return this.parts as AlphabetComponents;
-    }
-
-    protected screen(): AlphabetComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
     }
 
     protected startLogic(level: string): void {
@@ -86,7 +68,6 @@ export class AlphabetGame extends PuzzleGame<AlphabetConfig, AlphabetCommands, A
     protected wire(): void {
         const p = this.p;
         const t = this.config.texts;
-        this.logic = this.factory.createLogic();
         this.listen(p.card.output.on('choose'), (index) => this.logic.send({ type: 'CHOOSE', index }));
         this.listen(p.tools.output.on('action'), () => this.newGame(this.level));
         const on = <T extends AlphabetEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);

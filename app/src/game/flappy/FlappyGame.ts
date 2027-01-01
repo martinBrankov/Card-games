@@ -1,9 +1,8 @@
-import { readLevels, writeLevel } from '../base/GameStorage';
+import { keepBest, readLevels } from '../base/GameStorage';
 import { type Subscription } from 'rxjs';
-import type { Modal, Settings } from '../../components';
+import type { Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { FlappyFactory, type FlappyComponents } from './FlappyFactory';
 import type { FlappyLogic } from './FlappyLogic';
 import { DEFAULT_FLAPPY_CONFIG, type FlappyConfig } from './config';
@@ -28,31 +27,14 @@ const BEST_KEY = 'flappy.best';
 const MAX_FRAME = 0.05;
 
 /** „Летящо птиче“: every animation frame a TICK, a tap on the sky (`FlyerField`) a FLAP; the sky gets the state each frame. */
-export class FlappyGame extends PuzzleGame<FlappyConfig, FlappyCommands, FlappyOutput> {
-    private readonly factory: FlappyFactory;
-    private logic!: FlappyLogic;
+export class FlappyGame extends PuzzleGame<FlappyConfig, FlappyCommands, FlappyOutput, FlappyComponents, FlappyLogic> {
+    protected readonly factory: FlappyFactory;
     private loop: Subscription | null = null;
     private shown = { score: '', best: '', status: '', phase: '' };
 
     constructor(settings: Settings<FlappyConfig> | undefined, host: GameHost) {
         super('Flappy', DEFAULT_FLAPPY_CONFIG, settings, host);
         this.factory = new FlappyFactory(host, this.config);
-    }
-
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): FlappyComponents {
-        return this.parts as FlappyComponents;
-    }
-
-    protected screen(): FlappyComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
     }
 
     protected startLogic(level: string): void {
@@ -93,7 +75,6 @@ export class FlappyGame extends PuzzleGame<FlappyConfig, FlappyCommands, FlappyO
     protected wire(): void {
         const p = this.p;
         const t = this.config.texts;
-        this.logic = this.factory.createLogic();
         this.listen(p.sky.output.on('tap'), () => this.logic.send({ type: 'FLAP' }));
         this.listen(p.tools.output.on('action'), (id) => id === 'NEW' && this.newGame(this.level));
         const on = <T extends FlappyEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);
@@ -102,9 +83,7 @@ export class FlappyGame extends PuzzleGame<FlappyConfig, FlappyCommands, FlappyO
         on('passed', () => this.notify('passed'));
         on('coin', () => this.notify('coin'));
         on('crashed', (e) => {
-            const best = readLevels(this.host.storage, BEST_KEY)[this.level] ?? 0;
-            const record = e.score > best;
-            if (record) writeLevel(this.host.storage, BEST_KEY, this.level, e.score);
+            const record = keepBest(this.host.storage, BEST_KEY, this.level, e.score);
             this.showBanner({ title: t.over, subtitle: t.overDetails.replace('{score}', String(e.score)).replace('{coins}', String(e.coins)) + (record ? t.record : ''), tone: record ? 'success' : 'info' });
             this.notify('crashed');
         });

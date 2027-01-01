@@ -1,7 +1,6 @@
-import type { Modal, NumberState, Settings } from '../../components';
+import type { NumberState, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { chips, loadBank, loadPicks, saveBank, savePicks, times } from '../casino-kit/bank';
 import { LottoFactory, type LottoComponents } from './LottoFactory';
 import type { LottoLogic } from './LottoLogic';
@@ -35,29 +34,12 @@ const BONUS_COLOR = 0xa01818;
  * gold and pay by the prize table (≈ 86 % return). The logic takes the bet and pays; the game draws the
  * balls and shows them. The ticket and the bank are kept on the device.
  */
-export class LottoGame extends PuzzleGame<LottoConfig, LottoCommands, LottoOutput> {
-    private readonly factory: LottoFactory;
-    private logic!: LottoLogic;
+export class LottoGame extends PuzzleGame<LottoConfig, LottoCommands, LottoOutput, LottoComponents, LottoLogic> {
+    protected readonly factory: LottoFactory;
 
     constructor(settings: Settings<LottoConfig> | undefined, host: GameHost) {
         super('Lotto', DEFAULT_LOTTO_CONFIG, settings, host);
         this.factory = new LottoFactory(host, this.config);
-    }
-
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): LottoComponents {
-        return this.parts as LottoComponents;
-    }
-
-    protected screen(): LottoComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
     }
 
     protected startLogic(): void {
@@ -79,7 +61,6 @@ export class LottoGame extends PuzzleGame<LottoConfig, LottoCommands, LottoOutpu
     protected wire(): void {
         const p = this.p;
         const t = this.config.texts;
-        this.logic = this.factory.createLogic();
         this.listen(p.board.output.on('tap'), (cell) => this.logic.send({ type: 'TOGGLE', number: cell + 1 }));
         this.listen(p.bets.output.on('action'), (id) => {
             if (id === 'BET_DOWN' || id === 'BET_UP') this.logic.send({ type: 'BET_STEP', step: id === 'BET_UP' ? 1 : -1 });
@@ -197,5 +178,4 @@ export class LottoGame extends PuzzleGame<LottoConfig, LottoCommands, LottoOutpu
         this.p.actions.commands.emit('setEnabled', { id: 'QUICK', enabled: phase !== 'drawing' && ctx.picks.length < PICKS });
         this.p.actions.commands.emit('setEnabled', { id: 'CLEAR', enabled: phase !== 'drawing' && ctx.picks.length > 0 });
     }
-
 }

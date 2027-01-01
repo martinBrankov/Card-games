@@ -1,7 +1,7 @@
-import { ActionBar, Modal, ScratchCard, TextPlate, type ScratchSymbol } from '../../components';
+import { ActionBar, ScratchCard, TextPlate, type ScratchSymbol } from '../../components';
+import { PuzzleFactory } from '../puzzle-kit/PuzzleFactory';
 import { GameFactory } from '../base/GameFactory';
-import { GOLD, GoldSkin } from '../skins/GoldSkin';
-import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
+import { PUZZLE_WIDE_ROLES } from '../puzzle-kit/PuzzleKit';
 import type { PuzzleScreen } from '../puzzle-kit/PuzzleGame';
 import { ScratchLogic } from './ScratchLogic';
 import type { ScratchConfig } from './config';
@@ -37,14 +37,11 @@ const BACKGROUND = GameFactory.backgroundRole('scratch');
 const WINDOW = { left: 0.098, top: 0.188, right: 0.099, bottom: 0.168 };
 
 /** Creates the „Скратч“ screen in the gold skin: the ticket, the result, the legend, the price and the buttons. */
-export class ScratchFactory extends GameFactory<ScratchConfig, ScratchComponents, ScratchLogic> {
-    protected readonly assetRoles = PUZZLE_ROLES;
+export class ScratchFactory extends PuzzleFactory<ScratchConfig, ScratchComponents, ScratchLogic> {
     protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...Object.values(SCRATCH_ART), ...SCRATCH_SYMBOLS, TITLE, BACKGROUND];
-    private kitCache: PuzzleKit | null = null;
 
-    private get kit(): PuzzleKit {
-        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles), this.optionalAsset(BACKGROUND));
-        return this.kitCache;
+    protected override get backgroundPicture(): string | null {
+        return this.optionalAsset(BACKGROUND);
     }
 
     createLogic(): ScratchLogic {
@@ -98,9 +95,5 @@ export class ScratchFactory extends GameFactory<ScratchConfig, ScratchComponents
             body: [card, result, legend, bets, actions],
             all: [backdrop, title, menu, bank, win, card, result, legend, bets, actions, banner],
         };
-    }
-
-    dialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.kit.dialog(settings);
     }
 }

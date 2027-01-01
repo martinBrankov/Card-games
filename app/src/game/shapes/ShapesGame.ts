@@ -1,8 +1,7 @@
-import type { Modal, Settings } from '../../components';
+import type { Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { NEXT_ROUND_MS, starLine } from '../kids-kit/KidsKit';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { ShapesFactory, type ShapesComponents } from './ShapesFactory';
 import type { ShapesLogic } from './ShapesLogic';
 import { DEFAULT_SHAPES_CONFIG, type ShapesConfig } from './config';
@@ -28,30 +27,13 @@ type Emitted<T extends ShapesEmitted['type']> = Extract<ShapesEmitted, { type: T
  * board (`ShapeSorter`) to `ShapesLogic`: drops → DROP, the logic's answer → the piece slides in or
  * goes back; a full board → „Браво!“ with stars, then a new board by itself.
  */
-export class ShapesGame extends PuzzleGame<ShapesConfig, ShapesCommands, ShapesOutput> {
-    private readonly factory: ShapesFactory;
-    private logic!: ShapesLogic;
+export class ShapesGame extends PuzzleGame<ShapesConfig, ShapesCommands, ShapesOutput, ShapesComponents, ShapesLogic> {
+    protected readonly factory: ShapesFactory;
     private nextTimer: ReturnType<typeof setTimeout> | null = null;
 
     constructor(settings: Settings<ShapesConfig> | undefined, host: GameHost) {
         super('Shapes', DEFAULT_SHAPES_CONFIG, settings, host);
         this.factory = new ShapesFactory(host, this.config);
-    }
-
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): ShapesComponents {
-        return this.parts as ShapesComponents;
-    }
-
-    protected screen(): ShapesComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
     }
 
     protected startLogic(level: string): void {
@@ -75,7 +57,6 @@ export class ShapesGame extends PuzzleGame<ShapesConfig, ShapesCommands, ShapesO
 
     protected wire(): void {
         const p = this.p;
-        this.logic = this.factory.createLogic();
         this.listen(p.sorter.output.on('grab'), () => this.notify('grabbed'));
         this.listen(p.sorter.output.on('drop'), ({ piece, slot }) => this.logic.send({ type: 'DROP', piece, slot }));
         this.listen(p.tools.output.on('action'), () => this.newGame(this.level));

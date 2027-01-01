@@ -1,8 +1,7 @@
-import { readLevels, writeLevel } from '../base/GameStorage';
-import type { Modal, Settings } from '../../components';
+import { keepBest } from '../base/GameStorage';
+import type { Settings } from '../../components';
 import type { GameHost, SceneSize } from '../base/GameHost';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { isWide } from '../base/FrameLayout';
 import { FallingBlocksFactory, type FallingBlocksComponents } from './FallingBlocksFactory';
 import type { FallingBlocksLogic } from './FallingBlocksLogic';
@@ -28,17 +27,12 @@ const BEST_KEY = 'falling-blocks.best';
 /** The fall clock's resolution, ms. */
 const CLOCK_MS = 40;
 
-/** The best score per level. */
-
-const pageHidden = () => (globalThis as { document?: { hidden?: boolean } }).document?.hidden === true;
-
 /**
  * „Падащи блокчета“: the game's own clock sends the fall steps (paused while a dialog is open or the page is
  * hidden); slides and taps on the well (`BlockWell`) and the buttons move, turn and drop the piece.
  */
-export class FallingBlocksGame extends PuzzleGame<FallingBlocksConfig, FallingBlocksCommands, FallingBlocksOutput> {
-    private readonly factory: FallingBlocksFactory;
-    private logic!: FallingBlocksLogic;
+export class FallingBlocksGame extends PuzzleGame<FallingBlocksConfig, FallingBlocksCommands, FallingBlocksOutput, FallingBlocksComponents, FallingBlocksLogic> {
+    protected readonly factory: FallingBlocksFactory;
     private clock: ReturnType<typeof setInterval> | null = null;
     private waited = 0;
     private lastBeat = Date.now();
@@ -48,22 +42,6 @@ export class FallingBlocksGame extends PuzzleGame<FallingBlocksConfig, FallingBl
     constructor(settings: Settings<FallingBlocksConfig> | undefined, host: GameHost) {
         super('FallingBlocks', DEFAULT_FALLING_BLOCKS_CONFIG, settings, host);
         this.factory = new FallingBlocksFactory(host, this.config);
-    }
-
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): FallingBlocksComponents {
-        return this.parts as FallingBlocksComponents;
-    }
-
-    protected screen(): FallingBlocksComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
     }
 
     protected startLogic(level: string): void {
@@ -99,7 +77,7 @@ export class FallingBlocksGame extends PuzzleGame<FallingBlocksConfig, FallingBl
         const passed = Math.min(500, now - this.lastBeat);
         this.lastBeat = now;
         const s = this.logic?.snapshot;
-        if (!s || !s.hasTag('playing') || this.dialogOpen || pageHidden()) return;
+        if (!s || !s.hasTag('playing') || this.dialogOpen || this.host.page.hidden) return;
         this.waited += passed;
         if (this.waited < stepMs(s.context.level, s.context.speed)) return;
         this.waited = 0;
@@ -109,7 +87,6 @@ export class FallingBlocksGame extends PuzzleGame<FallingBlocksConfig, FallingBl
     protected wire(): void {
         const p = this.p;
         const t = this.config.texts;
-        this.logic = this.factory.createLogic();
         this.listen(p.well.output.on('tap'), () => this.logic.send({ type: 'TURN' }));
         this.listen(p.well.output.on('slide'), (dir) => this.logic.send({ type: dir === 'left' ? 'LEFT' : dir === 'right' ? 'RIGHT' : 'DROP' }));
         this.listen(p.rotate.output.on('action'), () => this.logic.send({ type: 'TURN' }));
@@ -132,9 +109,7 @@ export class FallingBlocksGame extends PuzzleGame<FallingBlocksConfig, FallingBl
             this.notify('cleared', e.rows.length);
         });
         on('over', (e) => {
-            const best = readLevels(this.host.storage, BEST_KEY)[this.level] ?? 0;
-            const record = e.score > best;
-            if (record) writeLevel(this.host.storage, BEST_KEY, this.level, e.score);
+            const record = keepBest(this.host.storage, BEST_KEY, this.level, e.score);
             const details = t.overDetails.replace('{score}', String(e.score)).replace('{lines}', String(e.lines));
             this.showBanner({ title: t.over, subtitle: details + (record && e.score > 0 ? t.record : ''), tone: record ? 'success' : 'info' });
             this.notify('over');

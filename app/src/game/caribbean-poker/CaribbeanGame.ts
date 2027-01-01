@@ -1,8 +1,7 @@
-import type { Modal, Settings } from '../../components';
+import type { Settings } from '../../components';
 import { deckCards, shuffle } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { chips, loadBank, saveBank } from '../casino-kit/bank';
 import { CaribbeanFactory, type CaribbeanComponents } from './CaribbeanFactory';
 import type { CaribbeanLogic } from './CaribbeanLogic';
@@ -33,29 +32,12 @@ const BIG = 7;
  * ante or fold; the dealer plays with ace-king or better, the better hand wins (the raise by the pay table).
  * The bank is kept on the device.
  */
-export class CaribbeanGame extends PuzzleGame<CaribbeanConfig, CaribbeanCommands, CaribbeanOutput> {
-    private readonly factory: CaribbeanFactory;
-    private logic!: CaribbeanLogic;
+export class CaribbeanGame extends PuzzleGame<CaribbeanConfig, CaribbeanCommands, CaribbeanOutput, CaribbeanComponents, CaribbeanLogic> {
+    protected readonly factory: CaribbeanFactory;
 
     constructor(settings: Settings<CaribbeanConfig> | undefined, host: GameHost) {
         super('CaribbeanPoker', DEFAULT_CARIBBEAN_CONFIG, settings, host);
         this.factory = new CaribbeanFactory(host, this.config);
-    }
-
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): CaribbeanComponents {
-        return this.parts as CaribbeanComponents;
-    }
-
-    protected screen(): CaribbeanComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
     }
 
     protected startLogic(): void {
@@ -67,10 +49,6 @@ export class CaribbeanGame extends PuzzleGame<CaribbeanConfig, CaribbeanCommands
     protected newGame(): void {
         if (this.logic.snapshot?.hasTag('deciding')) return;
         this.clearTable();
-    }
-
-    protected stopLogic(): void {
-        this.logic?.destroy();
     }
 
     private clearTable(): void {
@@ -86,7 +64,6 @@ export class CaribbeanGame extends PuzzleGame<CaribbeanConfig, CaribbeanCommands
     protected wire(): void {
         const p = this.p;
         const t = this.config.texts;
-        this.logic = this.factory.createLogic();
         this.listen(p.bets.output.on('action'), (id) => {
             if (id === 'BET_DOWN' || id === 'BET_UP') this.logic.send({ type: 'BET_STEP', step: id === 'BET_UP' ? 1 : -1 });
         });

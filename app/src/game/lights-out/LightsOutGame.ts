@@ -1,7 +1,6 @@
-import type { Modal, Settings } from '../../components';
+import type { Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { LightsOutFactory, type LightsOutComponents } from './LightsOutFactory';
 import type { LightsOutLogic } from './LightsOutLogic';
 import { DEFAULT_LIGHTS_OUT_CONFIG, type LightsOutConfig } from './config';
@@ -24,31 +23,14 @@ type Emitted<T extends LightsOutEmitted['type']> = Extract<LightsOutEmitted, { t
  * „Изгаси светлините“: the lamps are raised `CellGrid` squares, gold when lit. A tap presses a lamp (it and
  * its neighbours flash and switch); „Подсказка“ rings the next lamp of a fewest-presses way.
  */
-export class LightsOutGame extends PuzzleGame<LightsOutConfig, LightsOutCommands, LightsOutOutput> {
-    private readonly factory: LightsOutFactory;
-    private logic!: LightsOutLogic;
+export class LightsOutGame extends PuzzleGame<LightsOutConfig, LightsOutCommands, LightsOutOutput, LightsOutComponents, LightsOutLogic> {
+    protected readonly factory: LightsOutFactory;
     private hinted: number | null = null;
     private shownSize = 0;
 
     constructor(settings: Settings<LightsOutConfig> | undefined, host: GameHost) {
         super('LightsOut', DEFAULT_LIGHTS_OUT_CONFIG, settings, host);
         this.factory = new LightsOutFactory(host, this.config);
-    }
-
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): LightsOutComponents {
-        return this.parts as LightsOutComponents;
-    }
-
-    protected screen(): LightsOutComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
     }
 
     protected startLogic(level: string): void {
@@ -59,14 +41,9 @@ export class LightsOutGame extends PuzzleGame<LightsOutConfig, LightsOutCommands
         this.logic.send({ type: 'NEW_GAME', level });
     }
 
-    protected stopLogic(): void {
-        this.logic?.destroy();
-    }
-
     protected wire(): void {
         const p = this.p;
         const t = this.config.texts;
-        this.logic = this.factory.createLogic();
         this.listen(p.grid.output.on('tap'), (cell) => this.logic.send({ type: 'PRESS', cell }));
         this.listen(p.tools.output.on('action'), (id) => {
             if (id === 'HINT') this.logic.send({ type: 'HINT' });

@@ -1,7 +1,6 @@
-import type { GridLetter, Modal, RackLetter, Settings } from '../../components';
+import type { GridLetter, RackLetter, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { WordBoardFactory, type WordBoardComponents } from './WordBoardFactory';
 import type { WordBoardLogic } from './WordBoardLogic';
 import { DEFAULT_WORD_BOARD_CONFIG, type WordBoardConfig } from './config';
@@ -27,9 +26,8 @@ type Emitted<T extends WordBoardEmitted['type']> = Extract<WordBoardEmitted, { t
  * square; a tap on a laid tile takes it back) and plays them; an unknown word asks whether to accept it.
  * The tiles laid this turn live here (`pending`) until the logic takes the move.
  */
-export class WordBoardGame extends PuzzleGame<WordBoardConfig, WordBoardCommands, WordBoardOutput> {
-    private readonly factory: WordBoardFactory;
-    private logic!: WordBoardLogic;
+export class WordBoardGame extends PuzzleGame<WordBoardConfig, WordBoardCommands, WordBoardOutput, WordBoardComponents, WordBoardLogic> {
+    protected readonly factory: WordBoardFactory;
     /** Board square → rack slot of a tile laid this turn. */
     private pending = new Map<number, number>();
     private selected: number | null = null;
@@ -43,22 +41,10 @@ export class WordBoardGame extends PuzzleGame<WordBoardConfig, WordBoardCommands
         this.factory = new WordBoardFactory(host, this.config);
     }
 
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): WordBoardComponents {
-        return this.parts as WordBoardComponents;
-    }
-
     protected screen(): WordBoardComponents {
         const parts = this.factory.createComponents();
         if (this.spectating) parts.rack.visible = false;
         return parts;
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
     }
 
     protected startLogic(level: string): void {
@@ -67,10 +53,6 @@ export class WordBoardGame extends PuzzleGame<WordBoardConfig, WordBoardCommands
 
     protected newGame(level: string): void {
         this.logic.send({ type: 'NEW_GAME', level });
-    }
-
-    protected stopLogic(): void {
-        this.logic?.destroy();
     }
 
     private phase(): WordBoardPhase | null {
@@ -85,7 +67,6 @@ export class WordBoardGame extends PuzzleGame<WordBoardConfig, WordBoardCommands
     protected wire(): void {
         const p = this.p;
         const t = this.config.texts;
-        this.logic = this.factory.createLogic();
         this.listen(p.rack.output.on('tap'), (slot) => this.tapRack(slot));
         this.listen(p.board.output.on('tap'), (cell) => this.tapBoard(cell));
         this.listen(p.actions.output.on('action'), (id) => {

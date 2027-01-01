@@ -64,10 +64,7 @@ export class SantaseFactory extends GameFactory<SantaseConfig, SantaseComponents
 Правилата са чисти функции в `moves.ts`: контекст → `Step { context, events }` (новият контекст и какво да се обяви). Машината само решава **кога** се случва нещо и прилага стъпката:
 
 ```ts
-function commit(enqueue, step: Step) {
-  enqueue.assign(() => step.context);        // във функция: в обект XState би извикал shuffle като assigner
-  for (const event of step.events) enqueue.emit(event);
-}
+import { commit } from '../base/step';   // новите данни, после обявленията; null = правилото отказва
 playerPlays: enqueueActions(({ context, enqueue }, params: { card }) => commit(enqueue, playCard(context, 'player', params.card))),
 ```
 
@@ -83,6 +80,8 @@ this.listen(this.logic.on$('cardDealt'), (e) => this.parts.shoe.commands.emit('d
 // състояние → изглед
 this.listen(this.logic.state$.pipe(map(phaseOf), distinctUntilChanged()), (phase) => this.showPhase(phase));
 ```
+
+**Общата основа.** Почти всяка игра наследява `ScreenGame` (`game/base`): той държи частите и логиката, маха ги накрая, показва по един прозорец наведнъж и прави обичайното меню (`showMenu`). `PuzzleGame` е върху него и добавя екрана на пъзелите, настолните, физичните и казино игрите, а фабриките им наследяват `PuzzleFactory`. В самата игра остава само нейното.
 
 **Подреждане.** Всяка игра има рамка за дизайна (`FRAME`, 400 точки широка): частите се слагат на координати в рамката, а тя се мащабира, за да се побере на екрана. `Backdrop` винаги покрива целия екран.
 

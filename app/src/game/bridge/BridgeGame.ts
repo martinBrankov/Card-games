@@ -1,6 +1,6 @@
 import { timer, type Subscription } from 'rxjs';
-import { cardLayoutMotion, fadeShown, isShown, Modal, cardCode, type BannerMessage, type CardData, type Settings } from '../../components';
-import { Game } from '../base/Game';
+import { cardLayoutMotion, fadeShown, isShown, cardCode, type BannerMessage, type CardData, type Settings } from '../../components';
+import { ScreenGame } from '../base/ScreenGame';
 import type { GameHost, SceneSize } from '../base/GameHost';
 import { message } from '../base/messages';
 import { WIDE_FRAME, fitFrame, handWidth, isWide } from '../base/FrameLayout';
@@ -95,10 +95,8 @@ const HISTORY_COLUMN = { width: 56, gap: 4 };
  * - logic announcements (dealt, called, played, trick taken…) → component commands
  * - the logic's state → what is shown (history, bars, hints, who may be tapped)
  */
-export class BridgeGame extends Game<BridgeConfig, BridgeCommands, BridgeOutput> {
-    private readonly factory: BridgeFactory;
-    private parts!: BridgeComponents;
-    private logic!: BridgeLogic;
+export class BridgeGame extends ScreenGame<BridgeConfig, BridgeCommands, BridgeOutput, BridgeComponents, BridgeLogic> {
+    protected readonly factory: BridgeFactory;
     private armed: string | null = null;
     private bannerTimer: Subscription | null = null;
     private readonly tableMotion = cardLayoutMotion(this.host.look.tableLayout);
@@ -106,26 +104,17 @@ export class BridgeGame extends Game<BridgeConfig, BridgeCommands, BridgeOutput>
         if (this.tableMotion) this.tableMotion.morph(this.sceneOrder(), () => this.layout(this.size));
         else this.layout(this.size);
     }
-    private size: SceneSize = { ...TALL.frame };
-    private menu: Modal | null = null;
-    /** „Правила“ was chosen: show the rules when the menu is gone. */
-    private rulesNext = false;
     /** Whose cards the top hand shows: the partner's (hidden) until the opening lead, then the dummy's. */
     private topSeat: Seat = 'north';
     private level: number | null = null;
     private strain: Strain | null = null;
     private phase: BridgePhase | null = null;
     /** Last text / flag sent to each part, so that the state watcher only talks when something changed. */
-    private readonly shown = new Map<unknown, string>();
 
     constructor(settings: Settings<BridgeConfig> | undefined, host: GameHost) {
         super('Bridge', DEFAULT_BRIDGE_CONFIG, settings, host);
         this.factory = new BridgeFactory(host, this.config);
         this.onCommand('restart', () => this.restart());
-    }
-
-    protected get assetPack() {
-        return this.factory.assetPack;
     }
 
     // ---------------------------------------------------------------- lifecycle
@@ -149,15 +138,10 @@ export class BridgeGame extends Game<BridgeConfig, BridgeCommands, BridgeOutput>
         this.logic.start({ rules: this.config.rules });
     }
 
-    protected teardown(): void {
+    protected override teardown(): void {
         this.bannerTimer?.unsubscribe();
-        this.closeMenu();
-        this.logic?.destroy();
-        if (!this.parts) return;
-        const parts = this.sceneOrder();
         this.tableMotion?.dispose();
-        this.host.scene.remove(...parts);
-        for (const part of parts) part.destroy({ children: true });
+        super.teardown();
     }
 
     private restart(): void {
@@ -166,7 +150,7 @@ export class BridgeGame extends Game<BridgeConfig, BridgeCommands, BridgeOutput>
         this.logic.send({ type: 'NEW_GAME' });
     }
 
-    private sceneOrder() {
+    protected sceneOrder() {
         const p = this.parts;
         const history = SEATS.map((seat) => p.history[seat]);
         return [p.backdrop, p.menu, p.message, ...history, p.result, p.portraits.north, p.portraits.west, p.portraits.east, p.top, p.trick, p.portraits.south, p.levels, p.strains, p.calls, p.hand, p.banner];
@@ -397,61 +381,11 @@ export class BridgeGame extends Game<BridgeConfig, BridgeCommands, BridgeOutput>
         this.parts.banner.commands.emit('hide');
     }
 
-    private openMenu(message = ''): void {
-        if (this.menu) return;
-        const m = this.config.texts.menu;
-        const look = this.factory.menuLook;
-        const menu = this.host.create(Modal, {
-            texts: { title: m.title, message },
-            buttons: [
-                { label: m.newGame, value: 'new', assets: look.gold },
-                { label: m.rules, value: 'rules', assets: look.dark },
-                { label: m.back, value: 'back', assets: look.dark },
-            ],
-            buttonLayout: 'column',
-            font: 'serif',
-            textColor: look.text,
-            dismissValue: 'back',
-            width: 320,
-            assets: { dialog: look.dialog, dim: 0.6 },
-        });
-        this.menu = menu;
-        this.host.scene.add(menu);
-        menu.commands.emit('setScreen', this.size);
-        menu.output.on('close').subscribe((value) => this.onMenuChoice(value));
-        menu.output.on('closed').subscribe(() => {
-            this.closeMenu(menu);
-            this.openRulesIfAsked();
-        });
-    }
-
-    private onMenuChoice(value: string): void {
-        if (value === 'new') this.restart();
-        if (value === 'rules') this.rulesNext = true;
-    }
-
-    /** „Правила“ in the menu: the rules open once the menu has faded out (its `closed`), not after a guessed delay. */
-    private openRulesIfAsked(): void {
-        if (!this.rulesNext) return;
-        this.rulesNext = false;
-        this.openMenu(this.config.texts.rules);
-    }
-
-    private closeMenu(menu: Modal | null = this.menu): void {
-        if (!menu) return;
-        if (this.menu === menu) this.menu = null;
-        this.host.scene.remove(menu);
-        menu.destroy({ children: true });
+    private openMenu(): void {
+        this.showMenu(this.config.texts, (dialog) => this.factory.dialog(dialog), () => this.restart());
     }
 
     // ---------------------------------------------------------------- logic state → components
-
-    /** Send only changes: `key` identifies the part and aspect, `value` what it should show. */
-    private once(key: unknown, value: string, apply: () => void): void {
-        if (this.shown.get(key) === value) return;
-        this.shown.set(key, value);
-        apply();
-    }
 
     private text(plate: { commands: { emit(name: 'setText', value: string): void } }, text: string): void {
         this.once(plate, text, () => plate.commands.emit('setText', text));
@@ -653,12 +587,11 @@ export class BridgeGame extends Game<BridgeConfig, BridgeCommands, BridgeOutput>
     /** The backdrop fills the scene; everything else sits on a design frame scaled to fit (wide one on desktop). */
     protected layout(size: SceneSize): void {
         if (this.tableMotion && !this.tableMotion.morphing) this.tableMotion.settle();
-        this.size = size;
+        this.setScreen(size);
         const { width, height } = size;
         const p = this.parts;
         if (!p) return;
         p.backdrop.commands.emit('setSize', { width, height });
-        this.menu?.commands.emit('setScreen', size);
 
         const L = isWide(size) ? WIDE : TALL;
         const fit = fitFrame(size, L.frame);

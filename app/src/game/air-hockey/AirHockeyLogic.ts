@@ -1,17 +1,8 @@
 import { enqueueActions, setup } from 'xstate';
 import { GameLogic } from '../base/GameLogic';
-import { createContext, goal, newGame, type AirHockeyInput, type Step } from './moves';
+import { commit } from '../base/step';
+import { createContext, goal, newGame, type AirHockeyInput } from './moves';
 import type { AirHockeyContext, AirHockeyEmitted, AirHockeyEvent, AirHockeyPhase } from './types';
-
-interface Enqueue {
-    assign(assigner: () => AirHockeyContext): void;
-    emit(event: AirHockeyEmitted): void;
-}
-
-function commit(enqueue: Enqueue, step: Step): void {
-    enqueue.assign(() => step.context);
-    for (const event of step.events) enqueue.emit(event);
-}
 
 const machine = setup({
     types: {

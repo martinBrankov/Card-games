@@ -1,7 +1,7 @@
 import { ActionBar, Backdrop, Banner, BattleshipBoard, NavalShot, Modal, Portrait, TextPlate } from '../../components';
 import { messagePlate } from '../base/messages';
 import { GameFactory } from '../base/GameFactory';
-import { GoldSkin } from '../skins/GoldSkin';
+import { GoldSkin, type GoldDialog } from '../skins/GoldSkin';
 import { BattleshipLogic } from './BattleshipLogic';
 import type { BattleshipConfig } from './config';
 
@@ -93,17 +93,7 @@ export class BattleshipFactory extends GameFactory<BattleshipConfig, BattleshipC
     }
 
     /** A dialog in the gold look (menu, rules). */
-    dialog(settings: { title: string; message?: string; buttons: { label: string; value: string; gold?: boolean }[] }): Modal {
-        const look = this.gold.dialog();
-        return this.create(Modal, {
-            texts: { title: settings.title, message: settings.message ?? '' },
-            buttons: settings.buttons.map((b) => ({ label: b.label, value: b.value, assets: b.gold ? look.gold : look.dark })),
-            buttonLayout: 'column',
-            font: 'serif',
-            textColor: look.text,
-            dismissValue: 'back',
-            width: 320,
-            assets: { dialog: look.dialog, dim: 0.6 },
-        });
+    dialog(settings: GoldDialog): Modal {
+        return this.create(Modal, this.gold.modal(settings));
     }
 }

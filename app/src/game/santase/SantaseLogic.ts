@@ -1,6 +1,7 @@
 import { assign, enqueueActions, setup } from 'xstate';
 import type { CardData } from '../../components';
 import { GameLogic } from '../base/GameLogic';
+import { commit } from '../base/step';
 import {
     botTurn,
     canClose,
@@ -21,24 +22,8 @@ import {
     startHand,
     takeTrick,
     type SantaseInput,
-    type Step,
 } from './moves';
 import type { SantaseContext, SantaseEmitted, SantaseEvent, SantasePhase } from './types';
-
-/** The bits of XState's `enqueue` that a Step needs. */
-interface Enqueue {
-    assign(assigner: () => SantaseContext): void;
-    emit(event: SantaseEmitted): void;
-}
-
-/**
- * Apply a pure Step: new context + its announcements.
- * (The context goes in through a function: in an object, XState would call `shuffle` as an assigner.)
- */
-function commit(enqueue: Enqueue, step: Step): void {
-    enqueue.assign(() => step.context);
-    for (const event of step.events) enqueue.emit(event);
-}
 
 const santaseMachine = setup({
     types: {

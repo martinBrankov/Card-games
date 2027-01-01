@@ -1,11 +1,10 @@
 import { readJson, writeJson } from '../base/GameStorage';
-import type { FieldBody, FieldGuide, FieldPoint, Modal, PhysicsField, Settings } from '../../components';
+import type { FieldBody, FieldGuide, FieldPoint, PhysicsField, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { reach } from '../build-kit/dressing';
 import type { StepEvents } from '../physics';
 import { PhysicsGame } from '../physics/PhysicsGame';
 import type { Vec } from '../physics/vec';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { ContraptionFactory, type ContraptionComponents } from './ContraptionFactory';
 import type { ContraptionLogic } from './ContraptionLogic';
 import { DEFAULT_CONTRAPTION_CONFIG, type ContraptionConfig } from './config';
@@ -72,9 +71,8 @@ interface Drag {
  * tap it to turn it, drag it back to take it away; „Старт“ runs the machine, „Отново“ resets the ball.
  * Six puzzles (`levels.ts`); stars for using few parts (`ContraptionLogic`).
  */
-export class ContraptionGame extends PhysicsGame<ContraptionConfig, ContraptionCommands, ContraptionOutput> {
-    private readonly factory: ContraptionFactory;
-    private logic!: ContraptionLogic;
+export class ContraptionGame extends PhysicsGame<ContraptionConfig, ContraptionCommands, ContraptionOutput, ContraptionComponents, ContraptionLogic> {
+    protected readonly factory: ContraptionFactory;
     private shop: Shop | null = null;
     private placed: Placed[] = [];
     private views = new Map<Placed, number>();
@@ -91,24 +89,8 @@ export class ContraptionGame extends PhysicsGame<ContraptionConfig, ContraptionC
         this.factory = new ContraptionFactory(host, this.config);
     }
 
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): ContraptionComponents {
-        return this.parts as ContraptionComponents;
-    }
-
     protected get field(): PhysicsField {
         return this.p.field;
-    }
-
-    protected screen(): ContraptionComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
     }
 
     private get puzzle(): MachineLevel {
@@ -136,7 +118,6 @@ export class ContraptionGame extends PhysicsGame<ContraptionConfig, ContraptionC
 
     protected wire(): void {
         const p = this.p;
-        this.logic = this.factory.createLogic();
         this.listen(p.field.output.on('press'), (pt) => this.press(pt));
         this.listen(p.field.output.on('drag'), (pt) => this.move(pt));
         this.listen(p.field.output.on('release'), (pt) => this.release(pt));

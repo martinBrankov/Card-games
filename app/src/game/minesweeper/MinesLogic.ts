@@ -1,17 +1,8 @@
 import { enqueueActions, setup } from 'xstate';
 import { GameLogic } from '../base/GameLogic';
-import { createContext, flag, lost, newGame, reveal, won, type MinesInput, type Step } from './moves';
+import { commit } from '../base/step';
+import { createContext, flag, lost, newGame, reveal, won, type MinesInput } from './moves';
 import type { MinesContext, MinesEmitted, MinesEvent, MinesPhase } from './types';
-
-interface Enqueue {
-    assign(assigner: () => MinesContext): void;
-    emit(event: MinesEmitted): void;
-}
-
-function commit(enqueue: Enqueue, step: Step): void {
-    enqueue.assign(() => step.context);
-    for (const event of step.events) enqueue.emit(event);
-}
 
 const machine = setup({
     types: {

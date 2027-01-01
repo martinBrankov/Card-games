@@ -1,17 +1,8 @@
 import { enqueueActions, setup } from 'xstate';
 import { GameLogic } from '../base/GameLogic';
-import { createContext, drain, hit, lastBall, type PinballInput, type Step } from './moves';
+import { commit } from '../base/step';
+import { createContext, drain, hit, lastBall, type PinballInput } from './moves';
 import type { PinballContext, PinballEmitted, PinballEvent, PinballPhase } from './types';
-
-interface Enqueue {
-    assign(assigner: () => PinballContext): void;
-    emit(event: PinballEmitted): void;
-}
-
-function commit(enqueue: Enqueue, step: Step): void {
-    enqueue.assign(() => step.context);
-    for (const event of step.events) enqueue.emit(event);
-}
 
 const machine = setup({
     types: {

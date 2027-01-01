@@ -1,6 +1,6 @@
 import { distinctUntilChanged, map } from 'rxjs';
 import { fadeShown, type CardData, type Settings } from '../../components';
-import { Game } from '../base/Game';
+import { ScreenGame } from '../base/ScreenGame';
 import type { GameHost, SceneSize } from '../base/GameHost';
 import { WIDE_FRAME, fitFrame, isWide } from '../base/FrameLayout';
 import type { BlackjackEvent, BlackjackEmitted, BlackjackLogic, BlackjackPhase } from './BlackjackLogic';
@@ -53,10 +53,8 @@ interface PendingCard {
  * - logic announcements (card dealt, round settled…) → component commands
  * - one component's output → another's command (shoe → hand, bank → bet chips)
  */
-export class BlackjackGame extends Game<BlackjackConfig, BlackjackCommands, BlackjackOutput> {
-    private readonly factory: BlackjackFactory;
-    private parts!: BlackjackComponents;
-    private logic!: BlackjackLogic;
+export class BlackjackGame extends ScreenGame<BlackjackConfig, BlackjackCommands, BlackjackOutput, BlackjackComponents, BlackjackLogic> {
+    protected readonly factory: BlackjackFactory;
     /** Cards announced by the logic, waiting for the shoe to hand them out. */
     private readonly pendingCards: PendingCard[] = [];
 
@@ -64,10 +62,6 @@ export class BlackjackGame extends Game<BlackjackConfig, BlackjackCommands, Blac
         super('Blackjack', DEFAULT_BLACKJACK_CONFIG, settings, host);
         this.factory = new BlackjackFactory(host, this.config);
         this.onCommand('restart', () => this.restart());
-    }
-
-    protected get assetPack() {
-        return this.factory.assetPack;
     }
 
     // ---------------------------------------------------------------- lifecycle
@@ -84,14 +78,6 @@ export class BlackjackGame extends Game<BlackjackConfig, BlackjackCommands, Blac
 
     protected run(): void {
         this.logic.start({ rules: this.config.rules });
-    }
-
-    protected teardown(): void {
-        this.logic?.destroy();
-        if (!this.parts) return;
-        const parts = this.sceneOrder();
-        this.host.scene.remove(...parts);
-        for (const part of parts) part.destroy({ children: true });
     }
 
     private restart(): void {
@@ -117,7 +103,7 @@ export class BlackjackGame extends Game<BlackjackConfig, BlackjackCommands, Blac
     }
 
     /** Back to front: the backdrop first, the banner on top. */
-    private sceneOrder() {
+    protected sceneOrder() {
         const p = this.parts;
         return [p.backdrop, p.discard, p.shoe, p.dealerSeat, p.dealerHand, p.betChips, p.playerHand, p.playerSeat, p.bank, p.betStepper, p.actions, p.banner];
     }

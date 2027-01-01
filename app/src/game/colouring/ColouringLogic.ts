@@ -1,18 +1,9 @@
 import { enqueueActions, setup } from 'xstate';
 import { GameLogic } from '../base/GameLogic';
-import { createContext, newGame, next, paint, pick, undo, type ColouringInput, type Step } from './moves';
+import { commit } from '../base/step';
+import { createContext, newGame, next, paint, pick, undo, type ColouringInput } from './moves';
 import { LEVELS } from './rules';
 import type { ColouringContext, ColouringEmitted, ColouringEvent, ColouringPhase } from './types';
-
-interface Enqueue {
-    assign(assigner: () => ColouringContext): void;
-    emit(event: ColouringEmitted): void;
-}
-
-function commit(enqueue: Enqueue, step: Step): void {
-    enqueue.assign(() => step.context);
-    for (const event of step.events) enqueue.emit(event);
-}
 
 const machine = setup({
     types: { input: {} as ColouringInput, context: {} as ColouringContext, events: {} as ColouringEvent, emitted: {} as ColouringEmitted, tags: {} as ColouringPhase },

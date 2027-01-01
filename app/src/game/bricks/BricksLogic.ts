@@ -1,17 +1,8 @@
 import { enqueueActions, setup } from 'xstate';
 import { GameLogic } from '../base/GameLogic';
-import { advance, aimAt, createContext, launch, newGame, nextStage, type BricksInput, type Step } from './moves';
+import { commit } from '../base/step';
+import { advance, aimAt, createContext, launch, newGame, nextStage, type BricksInput } from './moves';
 import type { BricksContext, BricksEmitted, BricksEvent, BricksPhase } from './types';
-
-interface Enqueue {
-    assign(assigner: () => BricksContext): void;
-    emit(event: BricksEmitted): void;
-}
-
-function commit(enqueue: Enqueue, step: Step): void {
-    enqueue.assign(() => step.context);
-    for (const event of step.events) enqueue.emit(event);
-}
 
 const machine = setup({
     types: { input: {} as BricksInput, context: {} as BricksContext, events: {} as BricksEvent, emitted: {} as BricksEmitted, tags: {} as BricksPhase },

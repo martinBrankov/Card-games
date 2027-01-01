@@ -1,45 +1,10 @@
 import { assign, enqueueActions, setup } from 'xstate';
 import type { CardData } from '../../components';
 import { GameLogic } from '../base/GameLogic';
-import {
-    announceMatch,
-    biddingOver,
-    botCall,
-    botPlay,
-    canPlay,
-    clearTable,
-    createContext,
-    dealNext,
-    dealRest,
-    everyonePassed,
-    findAllDeclarations,
-    finishHand,
-    handsEmpty,
-    legalCalls,
-    makeCall,
-    matchWinner,
-    passTheDeal,
-    playCard,
-    resetMatch,
-    startHand,
-    takeTrick,
-    type BelotInput,
-    type Step,
-} from './moves';
+import { commit } from '../base/step';
+import { announceMatch, biddingOver, botCall, botPlay, canPlay, clearTable, createContext, dealNext, dealRest, everyonePassed, findAllDeclarations, finishHand, handsEmpty, legalCalls, makeCall, matchWinner, passTheDeal, playCard, resetMatch, startHand, takeTrick, type BelotInput } from './moves';
 import type { Call } from './rules';
 import type { BelotContext, BelotEmitted, BelotEvent, BelotPhase } from './types';
-
-/** The bits of XState's `enqueue` that a Step needs. */
-interface Enqueue {
-    assign(assigner: () => BelotContext): void;
-    emit(event: BelotEmitted): void;
-}
-
-/** Apply a pure Step (the context goes in through a function so XState doesn't call `shuffle`). */
-function commit(enqueue: Enqueue, step: Step): void {
-    enqueue.assign(() => step.context);
-    for (const event of step.events) enqueue.emit(event);
-}
 
 const belotMachine = setup({
     types: {

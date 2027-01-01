@@ -1,8 +1,7 @@
-import { readLevels, writeLevel } from '../base/GameStorage';
-import type { Modal, Settings } from '../../components';
+import { keepBest, readLevels } from '../base/GameStorage';
+import type { Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { SnakeFactory, type SnakeComponents } from './SnakeFactory';
 import type { SnakeLogic } from './SnakeLogic';
 import { DEFAULT_SNAKE_CONFIG, type SnakeConfig } from './config';
@@ -26,18 +25,14 @@ const BEST_KEY = 'snake.best';
 /** The clock's resolution, ms. */
 const CLOCK_MS = 30;
 
-/** The best score per level. */
-
-const pageHidden = () => (globalThis as { document?: { hidden?: boolean } }).document?.hidden === true;
 const ARROWS: Record<string, Dir> = { LEFT: 'left', UP: 'up', DOWN: 'down', RIGHT: 'right' };
 
 /**
  * „Змия“: the game's own clock sends the steps by real elapsed time (paused while a dialog is open or the page is
  * hidden); slides on the field (`SnakeField`) and the arrows turn the snake.
  */
-export class SnakeGame extends PuzzleGame<SnakeConfig, SnakeCommands, SnakeOutput> {
-    private readonly factory: SnakeFactory;
-    private logic!: SnakeLogic;
+export class SnakeGame extends PuzzleGame<SnakeConfig, SnakeCommands, SnakeOutput, SnakeComponents, SnakeLogic> {
+    protected readonly factory: SnakeFactory;
     private clock: ReturnType<typeof setInterval> | null = null;
     private waited = 0;
     private lastBeat = Date.now();
@@ -47,22 +42,6 @@ export class SnakeGame extends PuzzleGame<SnakeConfig, SnakeCommands, SnakeOutpu
     constructor(settings: Settings<SnakeConfig> | undefined, host: GameHost) {
         super('Snake', DEFAULT_SNAKE_CONFIG, settings, host);
         this.factory = new SnakeFactory(host, this.config);
-    }
-
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): SnakeComponents {
-        return this.parts as SnakeComponents;
-    }
-
-    protected screen(): SnakeComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
     }
 
     protected startLogic(level: string): void {
@@ -88,7 +67,7 @@ export class SnakeGame extends PuzzleGame<SnakeConfig, SnakeCommands, SnakeOutpu
         const passed = Math.min(400, now - this.lastBeat);
         this.lastBeat = now;
         const s = this.logic?.snapshot;
-        if (!s || !s.hasTag('playing') || s.context.waiting || this.dialogOpen || pageHidden()) return;
+        if (!s || !s.hasTag('playing') || s.context.waiting || this.dialogOpen || this.host.page.hidden) return;
         this.waited += passed;
         if (this.waited < stepMs(s.context.level, s.context.eaten)) return;
         this.waited = 0;
@@ -98,7 +77,6 @@ export class SnakeGame extends PuzzleGame<SnakeConfig, SnakeCommands, SnakeOutpu
     protected wire(): void {
         const p = this.p;
         const t = this.config.texts;
-        this.logic = this.factory.createLogic();
         this.listen(p.field.output.on('swipe'), (dir) => this.logic.send({ type: 'TURN', dir }));
         this.listen(p.pad.output.on('action'), (id) => {
             if (ARROWS[id]) this.logic.send({ type: 'TURN', dir: ARROWS[id] });
@@ -112,9 +90,7 @@ export class SnakeGame extends PuzzleGame<SnakeConfig, SnakeCommands, SnakeOutpu
             this.notify('gem');
         });
         on('crashed', (e) => {
-            const best = readLevels(this.host.storage, BEST_KEY)[this.level] ?? 0;
-            const record = e.score > best;
-            if (record) writeLevel(this.host.storage, BEST_KEY, this.level, e.score);
+            const record = keepBest(this.host.storage, BEST_KEY, this.level, e.score);
             this.showBanner({ title: t.over, subtitle: t.overDetails.replace('{score}', String(e.score)).replace('{eaten}', String(e.eaten)) + (record ? t.record : ''), tone: record ? 'success' : 'info' });
             this.notify('crashed');
         });

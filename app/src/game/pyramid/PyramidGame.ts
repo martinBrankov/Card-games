@@ -1,8 +1,7 @@
 import { readNumber } from '../base/GameStorage';
-import type { CardData, Modal, Settings, SolitairePile, SolitaireSpot } from '../../components';
+import type { CardData, Settings, SolitairePile, SolitaireSpot } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame, clock } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { DEFAULT_PYRAMID_CONFIG, type PyramidConfig } from './config';
 import { PYRAMID_TABLE, PyramidFactory, type PyramidComponents } from './PyramidFactory';
 import type { PyramidLogic } from './PyramidLogic';
@@ -53,9 +52,8 @@ function placeXY(n: number): { x: number; y: number } {
  * time and goes round as often as the level allows. Tap two cards (the first keeps a ring) or drag one onto the
  * other; a king goes with one tap. ↶ ВЪРНИ undoes, ПОДСКАЗКА shows a pair, ОБЪРНИ (or a tap on the stock) turns a card.
  */
-export class PyramidGame extends PuzzleGame<PyramidConfig, PyramidCommands, PyramidOutput> {
-    private readonly factory: PyramidFactory;
-    private logic!: PyramidLogic;
+export class PyramidGame extends PuzzleGame<PyramidConfig, PyramidCommands, PyramidOutput, PyramidComponents, PyramidLogic> {
+    protected readonly factory: PyramidFactory;
     private shownDeal = 0;
     private hintText = '';
     private hintUntil = 0;
@@ -67,14 +65,6 @@ export class PyramidGame extends PuzzleGame<PyramidConfig, PyramidCommands, Pyra
         this.factory = new PyramidFactory(host, this.config);
     }
 
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): PyramidComponents {
-        return this.parts as PyramidComponents;
-    }
-
     private get ctx(): PyramidContext | null {
         return this.logic?.snapshot?.context ?? null;
     }
@@ -84,14 +74,6 @@ export class PyramidGame extends PuzzleGame<PyramidConfig, PyramidCommands, Pyra
         return s?.hasTag('won') ? 'won' : s?.hasTag('stuck') ? 'stuck' : 'playing';
     }
 
-    protected screen(): PyramidComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
-    }
-
     protected startLogic(level: string): void {
         this.shownDeal = 0;
         this.logic.start({ maxPasses: PASSES[level] ?? 2, seed: newSeed() });
@@ -99,10 +81,6 @@ export class PyramidGame extends PuzzleGame<PyramidConfig, PyramidCommands, Pyra
 
     protected newGame(level: string): void {
         this.logic.send({ type: 'NEW', maxPasses: PASSES[level] ?? 2, seed: newSeed() });
-    }
-
-    protected stopLogic(): void {
-        this.logic?.destroy();
     }
 
     protected tick(): void {
@@ -115,7 +93,6 @@ export class PyramidGame extends PuzzleGame<PyramidConfig, PyramidCommands, Pyra
 
     protected wire(): void {
         const p = this.p;
-        this.logic = this.factory.createLogic();
         this.listen(p.table.output.on('tap'), (spot) => this.tap(spot));
         this.listen(p.table.output.on('drop'), (d) => {
             this.choose(null);

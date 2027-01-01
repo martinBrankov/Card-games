@@ -1,4 +1,5 @@
-import { Container, Graphics, Rectangle, Ticker, type FederatedPointerEvent } from 'pixi.js';
+import { Container, Graphics, Rectangle, type FederatedPointerEvent } from 'pixi.js';
+import { confettiRain } from './base/confettiRain';
 import { ease, tween, type Settings } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
 
@@ -268,32 +269,7 @@ export class ColouringBoard extends Component<ColouringBoardConfig, ColouringBoa
     /** Confetti in the paints' colours falls over the paper. */
     private confetti(): void {
         const { width, paperHeight, palette } = this.config;
-        const bits: { g: Graphics; vx: number; vy: number; spin: number }[] = [];
-        for (let k = 0; k < 36; k++) {
-            const g = new Graphics().rect(-4, -2.5, 8, 5).fill(palette[k % palette.length]);
-            g.position.set(20 + ((k * 97) % (width - 40)), -10 - ((k * 53) % 60));
-            g.rotation = k;
-            this.fx.addChild(g);
-            bits.push({ g, vx: ((k % 7) - 3) * 12, vy: 160 + ((k * 31) % 120), spin: ((k % 5) - 2) * 3 });
-        }
-        let age = 0;
-        const step = (ticker: Ticker) => {
-            const dt = ticker.deltaMS / 1000;
-            age += ticker.deltaMS;
-            for (const b of bits) {
-                if (b.g.destroyed) continue;
-                b.g.x += b.vx * dt;
-                b.g.y += b.vy * dt;
-                b.g.rotation += b.spin * dt;
-                b.g.alpha = Math.max(0, 1 - Math.max(0, age - CONFETTI_MS * 0.6) / (CONFETTI_MS * 0.4));
-                if (b.g.y > paperHeight) b.g.alpha = 0;
-            }
-            if (age >= CONFETTI_MS || this.destroyed) {
-                Ticker.shared.remove(step);
-                for (const b of bits) if (!b.g.destroyed) b.g.destroy();
-            }
-        };
-        Ticker.shared.add(step);
+        confettiRain(this.fx, { width, top: 0, bottom: paperHeight, colours: palette, speed: 160, duration: CONFETTI_MS });
     }
 }
 

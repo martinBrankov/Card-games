@@ -1,8 +1,7 @@
-import type { Modal, Settings } from '../../components';
+import type { Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { NEXT_ROUND_MS, starLine } from '../kids-kit/KidsKit';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { BalloonsFactory, type BalloonsComponents } from './BalloonsFactory';
 import type { BalloonsLogic } from './BalloonsLogic';
 import { DEFAULT_BALLOONS_CONFIG, type BalloonsConfig } from './config';
@@ -26,31 +25,14 @@ type Emitted<T extends BalloonsEmitted['type']> = Extract<BalloonsEmitted, { typ
  * the sky (`BalloonSky`) to `BalloonsLogic`: a clock asks for balloons (SPAWN), taps → TAP, balloons
  * that fly away → ESCAPED; a finished round → every balloon bursts, „Браво!“, then a new round by itself.
  */
-export class BalloonsGame extends PuzzleGame<BalloonsConfig, BalloonsCommands, BalloonsOutput> {
-    private readonly factory: BalloonsFactory;
-    private logic!: BalloonsLogic;
+export class BalloonsGame extends PuzzleGame<BalloonsConfig, BalloonsCommands, BalloonsOutput, BalloonsComponents, BalloonsLogic> {
+    protected readonly factory: BalloonsFactory;
     private clock: ReturnType<typeof setInterval> | null = null;
     private nextTimer: ReturnType<typeof setTimeout> | null = null;
 
     constructor(settings: Settings<BalloonsConfig> | undefined, host: GameHost) {
         super('Balloons', DEFAULT_BALLOONS_CONFIG, settings, host);
         this.factory = new BalloonsFactory(host, this.config);
-    }
-
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): BalloonsComponents {
-        return this.parts as BalloonsComponents;
-    }
-
-    protected screen(): BalloonsComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
     }
 
     protected startLogic(level: string): void {
@@ -77,7 +59,6 @@ export class BalloonsGame extends PuzzleGame<BalloonsConfig, BalloonsCommands, B
 
     protected wire(): void {
         const p = this.p;
-        this.logic = this.factory.createLogic();
         this.listen(p.sky.output.on('tap'), (id) => this.logic.send({ type: 'TAP', id }));
         this.listen(p.sky.output.on('escaped'), (id) => this.logic.send({ type: 'ESCAPED', id }));
         this.listen(p.tools.output.on('action'), () => this.newGame(this.level));

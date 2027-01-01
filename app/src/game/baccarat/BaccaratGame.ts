@@ -1,6 +1,6 @@
 import { distinctUntilChanged, map } from 'rxjs';
 import { fadeShown, type CardData, type Settings } from '../../components';
-import { Game } from '../base/Game';
+import { ScreenGame } from '../base/ScreenGame';
 import type { GameHost, SceneSize } from '../base/GameHost';
 import { WIDE_FRAME, fitFrame, isWide } from '../base/FrameLayout';
 import type { BaccaratEmitted, BaccaratEvent, BaccaratLogic, BaccaratPhase } from './BaccaratLogic';
@@ -58,10 +58,8 @@ export function formatChips(cents: number): string {
  * - logic announcements (card dealt, round settled…) → component commands
  * - one component's output → another's command (shoe → hand, bank → bet chips)
  */
-export class BaccaratGame extends Game<BaccaratConfig, BaccaratCommands, BaccaratOutput> {
-    private readonly factory: BaccaratFactory;
-    private parts!: BaccaratComponents;
-    private logic!: BaccaratLogic;
+export class BaccaratGame extends ScreenGame<BaccaratConfig, BaccaratCommands, BaccaratOutput, BaccaratComponents, BaccaratLogic> {
+    protected readonly factory: BaccaratFactory;
     /** Cards announced by the logic, waiting for the shoe to hand them out. */
     private readonly pendingCards: PendingCard[] = [];
 
@@ -69,10 +67,6 @@ export class BaccaratGame extends Game<BaccaratConfig, BaccaratCommands, Baccara
         super('Baccarat', DEFAULT_BACCARAT_CONFIG, settings, host);
         this.factory = new BaccaratFactory(host, this.config);
         this.onCommand('restart', () => this.restart());
-    }
-
-    protected get assetPack() {
-        return this.factory.assetPack;
     }
 
     // ---------------------------------------------------------------- lifecycle
@@ -89,14 +83,6 @@ export class BaccaratGame extends Game<BaccaratConfig, BaccaratCommands, Baccara
 
     protected run(): void {
         this.logic.start({ rules: this.config.rules });
-    }
-
-    protected teardown(): void {
-        this.logic?.destroy();
-        if (!this.parts) return;
-        const parts = this.sceneOrder();
-        this.host.scene.remove(...parts);
-        for (const part of parts) part.destroy({ children: true });
     }
 
     private restart(): void {
@@ -123,7 +109,7 @@ export class BaccaratGame extends Game<BaccaratConfig, BaccaratCommands, Baccara
     }
 
     /** Back to front: the backdrop first, the banner on top. */
-    private sceneOrder() {
+    protected sceneOrder() {
         const p = this.parts;
         return [p.backdrop, p.discard, p.shoe, p.dealerSeat, p.playerHand, p.bankerHand, p.playerLabel, p.bankerLabel, p.choice, p.chosenPlate, p.balancePlate, p.betChips, p.bank, p.betStepper, p.actions, p.banner];
     }

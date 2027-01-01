@@ -1,7 +1,7 @@
-import { ActionBar, MancalaBoard, Modal, type PlayerScore, TextPlate, type MancalaArt } from '../../components';
+import { ActionBar, MancalaBoard, type PlayerScore, TextPlate, type MancalaArt } from '../../components';
+import { PuzzleFactory } from '../puzzle-kit/PuzzleFactory';
 import { GameFactory } from '../base/GameFactory';
-import { GOLD, GoldSkin } from '../skins/GoldSkin';
-import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
+import { PUZZLE_WIDE_ROLES } from '../puzzle-kit/PuzzleKit';
 import type { PuzzleScreen } from '../puzzle-kit/PuzzleGame';
 import { MancalaLogic } from './MancalaLogic';
 import type { MancalaConfig } from './config';
@@ -32,14 +32,11 @@ const BOARD_PLACES: MancalaArt = {
 const BACKGROUND = GameFactory.backgroundRole('mancala');
 
 /** Creates the „Манкала“ screen in the gold skin: the wooden board with two rows of pits and two stores. */
-export class MancalaFactory extends GameFactory<MancalaConfig, MancalaComponents, MancalaLogic> {
-    protected readonly assetRoles = PUZZLE_ROLES;
+export class MancalaFactory extends PuzzleFactory<MancalaConfig, MancalaComponents, MancalaLogic> {
     protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...MANCALA_ART, BACKGROUND];
-    private kitCache: PuzzleKit | null = null;
 
-    private get kit(): PuzzleKit {
-        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles), this.optionalAsset(BACKGROUND));
-        return this.kitCache;
+    protected override get backgroundPicture(): string | null {
+        return this.optionalAsset(BACKGROUND);
     }
 
     createLogic(): MancalaLogic {
@@ -74,9 +71,5 @@ export class MancalaFactory extends GameFactory<MancalaConfig, MancalaComponents
             body: [board, tools],
             all: [backdrop, title, menu, you, bot, board, status, tools, banner],
         };
-    }
-
-    dialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.kit.dialog(settings);
     }
 }

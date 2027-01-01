@@ -1,7 +1,7 @@
-import { ActionBar, Modal, StoneBoard, type PlayerScore, TextPlate } from '../../components';
+import { ActionBar, StoneBoard, type PlayerScore, TextPlate } from '../../components';
+import { PuzzleFactory } from '../puzzle-kit/PuzzleFactory';
 import { GameFactory } from '../base/GameFactory';
-import { GOLD, GoldSkin } from '../skins/GoldSkin';
-import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
+import { PUZZLE_WIDE_ROLES } from '../puzzle-kit/PuzzleKit';
 import type { PuzzleScreen } from '../puzzle-kit/PuzzleGame';
 import { GoLogic } from './GoLogic';
 import type { GoConfig } from './config';
@@ -22,14 +22,11 @@ const GO_ART: readonly string[] = ['goBoard', 'goStoneBlack', 'goStoneWhite'];
 const BACKGROUND = GameFactory.backgroundRole('go');
 
 /** Creates the „Го“ screen in the gold skin: a wooden 9 × 9 board with star points, the captures, pass / new game. */
-export class GoFactory extends GameFactory<GoConfig, GoComponents, GoLogic> {
-    protected readonly assetRoles = PUZZLE_ROLES;
+export class GoFactory extends PuzzleFactory<GoConfig, GoComponents, GoLogic> {
     protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...GO_ART, BACKGROUND];
-    private kitCache: PuzzleKit | null = null;
 
-    private get kit(): PuzzleKit {
-        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles), this.optionalAsset(BACKGROUND));
-        return this.kitCache;
+    protected override get backgroundPicture(): string | null {
+        return this.optionalAsset(BACKGROUND);
     }
 
     createLogic(): GoLogic {
@@ -69,9 +66,5 @@ export class GoFactory extends GameFactory<GoConfig, GoComponents, GoLogic> {
             body: [board, tools],
             all: [backdrop, title, menu, you, bot, board, status, tools, banner],
         };
-    }
-
-    dialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.kit.dialog(settings);
     }
 }

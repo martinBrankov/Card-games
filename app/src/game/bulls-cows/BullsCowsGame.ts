@@ -1,8 +1,7 @@
 import { readLevels, writeLevel, type GameStorage } from '../base/GameStorage';
-import type { GridCell, Modal, Settings } from '../../components';
+import type { GridCell, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { BullsCowsFactory, type BullsCowsComponents } from './BullsCowsFactory';
 import type { BullsCowsLogic } from './BullsCowsLogic';
 import { DEFAULT_BULLS_COWS_CONFIG, type BullsCowsConfig } from './config';
@@ -43,30 +42,13 @@ const COLORS = { typing: 0xf3e2a8, bulls: 0xe2c983, cows: 0xbfd8cc, won: 0xf0c96
  * the guess and its bulls / cows – and the row being typed; the digit keys type (a digit once), „Провери“
  * scores. The best result per level is kept on the device.
  */
-export class BullsCowsGame extends PuzzleGame<BullsCowsConfig, BullsCowsCommands, BullsCowsOutput> {
-    private readonly factory: BullsCowsFactory;
-    private logic!: BullsCowsLogic;
+export class BullsCowsGame extends PuzzleGame<BullsCowsConfig, BullsCowsCommands, BullsCowsOutput, BullsCowsComponents, BullsCowsLogic> {
+    protected readonly factory: BullsCowsFactory;
     private shownLevel = '';
 
     constructor(settings: Settings<BullsCowsConfig> | undefined, host: GameHost) {
         super('BullsCows', DEFAULT_BULLS_COWS_CONFIG, settings, host);
         this.factory = new BullsCowsFactory(host, this.config);
-    }
-
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): BullsCowsComponents {
-        return this.parts as BullsCowsComponents;
-    }
-
-    protected screen(): BullsCowsComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
     }
 
     protected startLogic(level: string): void {
@@ -78,14 +60,9 @@ export class BullsCowsGame extends PuzzleGame<BullsCowsConfig, BullsCowsCommands
         this.logic.send({ type: 'NEW_GAME', level });
     }
 
-    protected stopLogic(): void {
-        this.logic?.destroy();
-    }
-
     protected wire(): void {
         const p = this.p;
         const t = this.config.texts;
-        this.logic = this.factory.createLogic();
         const typeDigit = (digit: string) => this.logic.send({ type: 'KEY', digit });
         this.listen(p.keysTop.output.on('action'), typeDigit);
         this.listen(p.keysBottom.output.on('action'), typeDigit);

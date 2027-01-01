@@ -1,10 +1,9 @@
 import { readJson, writeJson } from '../base/GameStorage';
 import { type Subscription } from 'rxjs';
-import type { FieldGuide, FieldPose, Modal, Settings } from '../../components';
+import type { FieldGuide, FieldPose, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import type { Vec } from '../physics/vec';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { DEFAULT_RAILS_CONFIG, type RailsConfig } from './config';
 import type { RailsEmitted, RailsPhase } from './moves';
 import { RAILS_FIELD, RailsFactory, type RailsComponents } from './RailsFactory';
@@ -49,9 +48,8 @@ const DEPARTURE_PAUSE = 0.22;
  * station joins the lower one, the train rides it. Puzzles are made from a seed (`rules.ts`): endless
  * in each of three modes (menu levels); stars for few taps (`RailsLogic`).
  */
-export class RailsGame extends PuzzleGame<RailsConfig, RailsCommands, RailsOutput> {
-    private readonly factory: RailsFactory;
-    private logic!: RailsLogic;
+export class RailsGame extends PuzzleGame<RailsConfig, RailsCommands, RailsOutput, RailsComponents, RailsLogic> {
+    protected readonly factory: RailsFactory;
     private loop: Subscription | null = null;
     private cell = 50;
     private origin: Vec = { x: 0, y: 0 };
@@ -66,22 +64,6 @@ export class RailsGame extends PuzzleGame<RailsConfig, RailsCommands, RailsOutpu
     constructor(settings: Settings<RailsConfig> | undefined, host: GameHost) {
         super('Rails', DEFAULT_RAILS_CONFIG, settings, host);
         this.factory = new RailsFactory(host, this.config);
-    }
-
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): RailsComponents {
-        return this.parts as RailsComponents;
-    }
-
-    protected screen(): RailsComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
     }
 
     private get phase(): RailsPhase {
@@ -117,7 +99,6 @@ export class RailsGame extends PuzzleGame<RailsConfig, RailsCommands, RailsOutpu
 
     protected wire(): void {
         const p = this.p;
-        this.logic = this.factory.createLogic();
         this.listen(p.field.output.on('press'), (pt) => {
             if (this.phase !== 'turning') return;
             const x = Math.floor((pt.x - this.origin.x) / this.cell);

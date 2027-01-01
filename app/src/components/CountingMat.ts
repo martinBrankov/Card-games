@@ -1,4 +1,5 @@
-import { Container, Graphics, Rectangle, Sprite, Text, Ticker, type FederatedPointerEvent } from 'pixi.js';
+import { Container, Graphics, Rectangle, Sprite, Text, type FederatedPointerEvent } from 'pixi.js';
+import { confettiRain } from './base/confettiRain';
 import { ease, tween, type Settings } from '../elements';
 import { Component, type ComponentContext } from './base/Component';
 
@@ -272,30 +273,6 @@ export class CountingMat extends Component<CountingMatConfig, CountingMatCommand
     private confetti(): void {
         const { width, bandHeight, matHeight, assets } = this.config;
         const colours = [...assets.tiles, assets.gold, 0xe53935, 0x43a047];
-        const bits: { g: Graphics; vx: number; vy: number; spin: number }[] = [];
-        for (let k = 0; k < 36; k++) {
-            const g = new Graphics().rect(-4, -2.5, 8, 5).fill(colours[k % colours.length]);
-            g.position.set(20 + ((k * 97) % (width - 40)), bandHeight - 10 - ((k * 53) % 60));
-            g.rotation = k;
-            this.fx.addChild(g);
-            bits.push({ g, vx: ((k % 7) - 3) * 12, vy: 170 + ((k * 31) % 120), spin: ((k % 5) - 2) * 3 });
-        }
-        let age = 0;
-        const step = (ticker: Ticker) => {
-            const dt = ticker.deltaMS / 1000;
-            age += ticker.deltaMS;
-            for (const b of bits) {
-                if (b.g.destroyed) continue;
-                b.g.x += b.vx * dt;
-                b.g.y += b.vy * dt;
-                b.g.rotation += b.spin * dt;
-                b.g.alpha = b.g.y > bandHeight + matHeight ? 0 : Math.max(0, 1 - Math.max(0, age - CONFETTI_MS * 0.6) / (CONFETTI_MS * 0.4));
-            }
-            if (age >= CONFETTI_MS || this.destroyed) {
-                Ticker.shared.remove(step);
-                for (const b of bits) if (!b.g.destroyed) b.g.destroy();
-            }
-        };
-        Ticker.shared.add(step);
+        confettiRain(this.fx, { width, top: bandHeight, bottom: bandHeight + matHeight, colours, speed: 170, duration: CONFETTI_MS });
     }
 }

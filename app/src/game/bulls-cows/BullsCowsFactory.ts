@@ -1,7 +1,7 @@
-import { ActionBar, CellGrid, Modal, TextPlate } from '../../components';
+import { ActionBar, CellGrid, TextPlate } from '../../components';
+import { PuzzleFactory } from '../puzzle-kit/PuzzleFactory';
 import { GameFactory } from '../base/GameFactory';
-import { GOLD, GoldSkin } from '../skins/GoldSkin';
-import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
+import { PUZZLE_WIDE_ROLES } from '../puzzle-kit/PuzzleKit';
 import type { PuzzleScreen } from '../puzzle-kit/PuzzleGame';
 import { BullsCowsLogic } from './BullsCowsLogic';
 import type { BullsCowsConfig } from './config';
@@ -26,14 +26,11 @@ const TITLE = 'bullsCowsTitle';
 const BACKGROUND = GameFactory.backgroundRole('bulls-cows');
 
 /** Creates the „Бикове и крави“ screen in the gold skin: the tries on parchment, the digit keys, „Провери“. */
-export class BullsCowsFactory extends GameFactory<BullsCowsConfig, BullsCowsComponents, BullsCowsLogic> {
-    protected readonly assetRoles = PUZZLE_ROLES;
+export class BullsCowsFactory extends PuzzleFactory<BullsCowsConfig, BullsCowsComponents, BullsCowsLogic> {
     protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, PANEL, TITLE, BACKGROUND];
-    private kitCache: PuzzleKit | null = null;
 
-    private get kit(): PuzzleKit {
-        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles), this.optionalAsset(BACKGROUND));
-        return this.kitCache;
+    protected override get backgroundPicture(): string | null {
+        return this.optionalAsset(BACKGROUND);
     }
 
     createLogic(): BullsCowsLogic {
@@ -84,9 +81,5 @@ export class BullsCowsFactory extends GameFactory<BullsCowsConfig, BullsCowsComp
             body: [grid, legend, keysTop, keysBottom, actions],
             all: [backdrop, title, menu, tries, best, grid, legend, status, keysTop, keysBottom, actions, banner],
         };
-    }
-
-    dialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.kit.dialog(settings);
     }
 }

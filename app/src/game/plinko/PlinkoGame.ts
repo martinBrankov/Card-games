@@ -1,9 +1,8 @@
-import type { Modal, PhysicsField, Settings } from '../../components';
+import type { PhysicsField, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { World, type Body, type StepEvents } from '../physics';
 import { PhysicsGame } from '../physics/PhysicsGame';
 import { loadBank, saveBank } from '../casino-kit/bank';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { BOARD, LANDED_DEPTH, buildBoard, dropBall, nudgeBalls, pegAt, slotOf, slotX } from './board';
 import { PlinkoFactory, type PlinkoComponents } from './PlinkoFactory';
 import type { PlinkoLogic } from './PlinkoLogic';
@@ -52,9 +51,8 @@ const PEG_PULSE_SPEED = 160;
  * are real physics (`board.ts` in a `World`); `PlinkoLogic` keeps the bank, the bet and the risk (a level
  * of the menu). „Авто“ drops ten balls one after another; the bank is kept on the device.
  */
-export class PlinkoGame extends PhysicsGame<PlinkoConfig, PlinkoCommands, PlinkoOutput> {
-    private readonly factory: PlinkoFactory;
-    private logic!: PlinkoLogic;
+export class PlinkoGame extends PhysicsGame<PlinkoConfig, PlinkoCommands, PlinkoOutput, PlinkoComponents, PlinkoLogic> {
+    protected readonly factory: PlinkoFactory;
     private balls: Ball[] = [];
     private autoLeft = 0;
     private autoTimer: ReturnType<typeof setInterval> | null = null;
@@ -64,24 +62,8 @@ export class PlinkoGame extends PhysicsGame<PlinkoConfig, PlinkoCommands, Plinko
         this.factory = new PlinkoFactory(host, this.config);
     }
 
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): PlinkoComponents {
-        return this.parts as PlinkoComponents;
-    }
-
     protected get field(): PhysicsField {
         return this.p.field;
-    }
-
-    protected screen(): PlinkoComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
     }
 
     protected startLogic(level: string): void {
@@ -108,7 +90,6 @@ export class PlinkoGame extends PhysicsGame<PlinkoConfig, PlinkoCommands, Plinko
     protected wire(): void {
         const p = this.p;
         const art = (key: Parameters<PlinkoFactory['art']>[0]) => this.factory.art(key);
-        this.logic = this.factory.createLogic();
         this.world = new World({ hz: BOARD.hz });
         const board = buildBoard(this.world);
         for (const peg of board.pegs) this.show(peg, { picture: art('peg'), pictureScale: 1.9, color: 0xe2b85a, edge: 0x8a6a2a });
@@ -243,7 +224,6 @@ export class PlinkoGame extends PhysicsGame<PlinkoConfig, PlinkoCommands, Plinko
         this.forget(ball.body);
         this.balls = this.balls.filter((b) => b !== ball);
     }
-
 }
 
 /** For the design tool and tests: the first peg (the apex). */

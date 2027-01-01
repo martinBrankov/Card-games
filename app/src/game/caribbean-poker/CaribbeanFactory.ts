@@ -1,8 +1,8 @@
-import { ActionBar, Hand, Modal, TextPlate, deckCards, type PlayingCardAssets } from '../../components';
+import { ActionBar, Hand, TextPlate, deckCards, type PlayingCardAssets } from '../../components';
+import { PuzzleFactory } from '../puzzle-kit/PuzzleFactory';
 import { GameFactory } from '../base/GameFactory';
 import { cardFaceRole } from '../base/GameHost';
-import { GOLD, GoldSkin } from '../skins/GoldSkin';
-import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, fillWidth, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
+import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, fillWidth } from '../puzzle-kit/PuzzleKit';
 import type { PuzzleScreen } from '../puzzle-kit/PuzzleGame';
 import { CaribbeanLogic } from './CaribbeanLogic';
 import type { CaribbeanConfig } from './config';
@@ -26,14 +26,12 @@ const BACKGROUND = GameFactory.backgroundRole('caribbean-poker');
 const HAND = { widest: 380, narrowest: 230 };
 
 /** Creates the „Карибски покер“ screen in the gold skin: the dealer's and your five cards, the result, the ante and the raise / fold buttons. */
-export class CaribbeanFactory extends GameFactory<CaribbeanConfig, CaribbeanComponents, CaribbeanLogic> {
-    protected readonly assetRoles = [...PUZZLE_ROLES, 'cardBack'];
+export class CaribbeanFactory extends PuzzleFactory<CaribbeanConfig, CaribbeanComponents, CaribbeanLogic> {
+    protected override readonly assetRoles = [...PUZZLE_ROLES, 'cardBack'];
     protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...DECK.map(cardFaceRole), TITLE, BACKGROUND];
-    private kitCache: PuzzleKit | null = null;
 
-    private get kit(): PuzzleKit {
-        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles), this.optionalAsset(BACKGROUND));
-        return this.kitCache;
+    protected override get backgroundPicture(): string | null {
+        return this.optionalAsset(BACKGROUND);
     }
 
     createLogic(): CaribbeanLogic {
@@ -85,9 +83,5 @@ export class CaribbeanFactory extends GameFactory<CaribbeanConfig, CaribbeanComp
             fitBoard: (aspect) => playerHand.commands.emit('setMaxWidth', aspect === null ? HAND.widest : fillWidth(aspect, playerHand.layoutHeight, HAND.widest, HAND.narrowest)),
             all: [backdrop, title, menu, bank, win, dealerLine, dealerHand, playerHand, playerLine, result, bets, actions, banner],
         };
-    }
-
-    dialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.kit.dialog(settings);
     }
 }

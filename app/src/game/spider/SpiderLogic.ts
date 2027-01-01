@@ -1,19 +1,9 @@
 import { enqueueActions, setup } from 'xstate';
 import { GameLogic } from '../base/GameLogic';
-import { auto, createContext, dealCards, hint, move, newGame, undo, type SpiderInput, type Step } from './moves';
+import { commit } from '../base/step';
+import { auto, createContext, dealCards, hint, move, newGame, undo, type SpiderInput } from './moves';
 import { won } from './rules';
 import type { SpiderContext, SpiderEmitted, SpiderEvent, SpiderPhase } from './types';
-
-interface Enqueue {
-    assign(assigner: () => SpiderContext): void;
-    emit(event: SpiderEmitted): void;
-}
-
-/** Apply a pure Step: new context + its announcements. */
-function commit(enqueue: Enqueue, step: Step): void {
-    enqueue.assign(() => step.context);
-    for (const event of step.events) enqueue.emit(event);
-}
 
 const machine = setup({
     types: {

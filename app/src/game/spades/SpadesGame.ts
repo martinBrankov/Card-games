@@ -1,6 +1,6 @@
-import type { CardData, Modal, Settings } from '../../components';
+import type { CardData, Settings } from '../../components';
 import { cardCode } from '../../components';
-import { Game } from '../base/Game';
+import { ScreenGame } from '../base/ScreenGame';
 import type { GameHost, SceneSize } from '../base/GameHost';
 import { message } from '../base/messages';
 import { WIDE_FRAME, fitFrame, handWidth, isWide } from '../base/FrameLayout';
@@ -67,13 +67,8 @@ const WIDE = {
  * - logic announcements (dealt, bid, played, trick taken, hand scored…) → the hand, the trick, the portraits, the banner
  * - the logic's state → which cards may be tapped, whose turn it is, the texts
  */
-export class SpadesGame extends Game<SpadesConfig, SpadesCommands, SpadesOutput> {
-    private readonly factory: SpadesFactory;
-    private parts!: SpadesComponents;
-    private logic!: SpadesLogic;
-    private size: SceneSize = { width: 400, height: 760 };
-    private dialog: Modal | null = null;
-    private rulesNext = false;
+export class SpadesGame extends ScreenGame<SpadesConfig, SpadesCommands, SpadesOutput, SpadesComponents, SpadesLogic> {
+    protected readonly factory: SpadesFactory;
     /** The bid the buttons show (the player's choice before „Обяви“). */
     private bidValue = 3;
     /** A card lifted by the first tap (the second plays it). */
@@ -81,16 +76,11 @@ export class SpadesGame extends Game<SpadesConfig, SpadesCommands, SpadesOutput>
     private note = '';
     private noteUntil = 0;
     private noteTimer: ReturnType<typeof setTimeout> | null = null;
-    private readonly shown = new Map<string, string>();
 
     constructor(settings: Settings<SpadesConfig> | undefined, host: GameHost) {
         super('Hearts', DEFAULT_SPADES_CONFIG, settings, host);
         this.factory = new SpadesFactory(host, this.config);
         this.onCommand('restart', () => this.restart());
-    }
-
-    protected get assetPack() {
-        return this.factory.assetPack;
     }
 
     // ---------------------------------------------------------------- lifecycle
@@ -109,14 +99,9 @@ export class SpadesGame extends Game<SpadesConfig, SpadesCommands, SpadesOutput>
         this.logic.start({ rules: this.config.rules });
     }
 
-    protected teardown(): void {
+    protected override teardown(): void {
         if (this.noteTimer) clearTimeout(this.noteTimer);
-        this.closeDialog();
-        this.logic?.destroy();
-        if (!this.parts) return;
-        const parts = this.sceneOrder();
-        this.host.scene.remove(...parts);
-        for (const part of parts) part.destroy({ children: true });
+        super.teardown();
     }
 
     private restart(): void {
@@ -125,7 +110,7 @@ export class SpadesGame extends Game<SpadesConfig, SpadesCommands, SpadesOutput>
         this.run();
     }
 
-    private sceneOrder() {
+    protected sceneOrder() {
         const p = this.parts;
         return [p.backdrop, p.menu, p.message, p.portraits.north, p.portraits.west, p.portraits.east, p.trick, p.hand, p.portraits.south, p.actions, p.banner];
     }
@@ -263,13 +248,6 @@ export class SpadesGame extends Game<SpadesConfig, SpadesCommands, SpadesOutput>
 
     // ---------------------------------------------------------------- state → what is shown
 
-    /** Calls `apply` only when `value` changed since the last time for `key`. */
-    private once(key: string, value: string, apply: () => void): void {
-        if (this.shown.get(key) === value) return;
-        this.shown.set(key, value);
-        apply();
-    }
-
     private phase(snapshot: Snapshot): SpadesPhase | null {
         for (const tag of ['bidding', 'playing', 'handOver', 'gameOver'] as const) if (snapshot.hasTag(tag)) return tag;
         return null;
@@ -328,46 +306,16 @@ export class SpadesGame extends Game<SpadesConfig, SpadesCommands, SpadesOutput>
 
     // ---------------------------------------------------------------- the menu
 
-    private openMenu(message = ''): void {
-        const m = this.config.texts.menu;
-        this.openDialog(this.factory.dialog({ title: m.title, message, buttons: [{ label: m.newGame, value: 'new', gold: true }, { label: m.rules, value: 'rules' }, { label: m.back, value: 'back' }] }), (value) => {
-            if (value === 'new') this.restart();
-            if (value === 'rules') this.rulesNext = true;
-        });
-    }
-
-    private openDialog(dialog: Modal, onChoice: (value: string) => void): void {
-        if (this.dialog) {
-            dialog.destroy({ children: true });
-            return;
-        }
-        this.dialog = dialog;
-        this.host.scene.add(dialog);
-        dialog.commands.emit('setScreen', this.size);
-        dialog.output.on('close').subscribe(onChoice);
-        dialog.output.on('closed').subscribe(() => {
-            this.closeDialog(dialog);
-            if (this.rulesNext) {
-                this.rulesNext = false;
-                this.openMenu(this.config.texts.rules);
-            }
-        });
-    }
-
-    private closeDialog(dialog: Modal | null = this.dialog): void {
-        if (!dialog) return;
-        if (this.dialog === dialog) this.dialog = null;
-        this.host.scene.remove(dialog);
-        dialog.destroy({ children: true });
+    private openMenu(): void {
+        this.showMenu(this.config.texts, (dialog) => this.factory.dialog(dialog), () => this.restart());
     }
 
     // ---------------------------------------------------------------- layout
 
     protected layout(size: SceneSize): void {
-        this.size = size;
+        this.setScreen(size);
         const p = this.parts;
         p.backdrop.commands.emit('setSize', { width: size.width, height: size.height });
-        this.dialog?.commands.emit('setScreen', size);
         const L = isWide(size) ? WIDE : TALL;
         const { place, center, scale } = fitFrame(size, L.frame);
         const cx = L.frame.width / 2;

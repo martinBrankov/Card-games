@@ -1,3 +1,5 @@
+import { shuffled } from '../base/random';
+
 /**
  * Mahjong solitaire („Маджонг“) as pure data and functions: a layout of stacked tiles, which tiles are free,
  * which pairs match, and a deal that can always be cleared.
@@ -81,15 +83,6 @@ export function canMatch(tiles: readonly Tile[], a: string, b: string): boolean 
     const ta = tiles.find((t) => t.id === a);
     const tb = tiles.find((t) => t.id === b);
     return Boolean(ta && tb && a !== b && matches(ta.face, tb.face) && isFree(ta, tiles) && isFree(tb, tiles));
-}
-
-export function shuffled<T>(items: readonly T[], random: () => number): T[] {
-    const out = [...items];
-    for (let i = out.length - 1; i > 0; i--) {
-        const j = Math.floor(random() * (i + 1));
-        [out[i], out[j]] = [out[j], out[i]];
-    }
-    return out;
 }
 
 /** Pairs of faces for `count` tiles: groups in random order, two pairs (four tiles) of each, flowers / seasons as different faces. */

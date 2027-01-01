@@ -4,6 +4,7 @@
  * as in print (a number on every square that starts a word across or down).
  */
 import { CLUES } from './clues';
+import { shuffled } from '../base/random';
 
 export type Direction = 'across' | 'down';
 
@@ -28,15 +29,6 @@ export const LEVELS: Readonly<Record<string, { size: number; words: number }>> =
     medium: { size: 11, words: 11 },
     hard: { size: 13, words: 15 },
 };
-
-function shuffled<T>(items: readonly T[], random: () => number): T[] {
-    const out = [...items];
-    for (let i = out.length - 1; i > 0; i--) {
-        const j = Math.floor(random() * (i + 1));
-        [out[i], out[j]] = [out[j], out[i]];
-    }
-    return out;
-}
 
 /**
  * Where `word` may go in `grid` (size × size letters, '' = free): every square free or the same letter of a word

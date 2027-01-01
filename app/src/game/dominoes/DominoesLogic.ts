@@ -1,17 +1,8 @@
 import { enqueueActions, setup } from 'xstate';
 import { GameLogic } from '../base/GameLogic';
-import { botStep, canMove, createContext, draw, mayPlay, newGame, nextRound, pass, play, startedEvent, type DominoesInput, type Step } from './moves';
+import { commit } from '../base/step';
+import { botStep, canMove, createContext, draw, mayPlay, newGame, nextRound, pass, play, startedEvent, type DominoesInput } from './moves';
 import type { DominoesContext, DominoesEmitted, DominoesEvent, DominoesPhase } from './types';
-
-interface Enqueue {
-    assign(assigner: () => DominoesContext): void;
-    emit(event: DominoesEmitted): void;
-}
-
-function commit(enqueue: Enqueue, step: Step): void {
-    enqueue.assign(() => step.context);
-    for (const event of step.events) enqueue.emit(event);
-}
 
 const machine = setup({
     types: { input: {} as DominoesInput, context: {} as DominoesContext, events: {} as DominoesEvent, emitted: {} as DominoesEmitted, tags: {} as DominoesPhase },

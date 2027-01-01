@@ -1,17 +1,8 @@
 import { enqueueActions, setup } from 'xstate';
 import { GameLogic } from '../base/GameLogic';
-import { createContext, hint, newGame, place, type BlockPuzzleInput, type Step } from './moves';
+import { commit } from '../base/step';
+import { createContext, hint, newGame, place, type BlockPuzzleInput } from './moves';
 import type { BlockPuzzleContext, BlockPuzzleEmitted, BlockPuzzleEvent, BlockPuzzlePhase } from './types';
-
-interface Enqueue {
-    assign(assigner: () => BlockPuzzleContext): void;
-    emit(event: BlockPuzzleEmitted): void;
-}
-
-function commit(enqueue: Enqueue, step: Step): void {
-    enqueue.assign(() => step.context);
-    for (const event of step.events) enqueue.emit(event);
-}
 
 const machine = setup({
     types: { input: {} as BlockPuzzleInput, context: {} as BlockPuzzleContext, events: {} as BlockPuzzleEvent, emitted: {} as BlockPuzzleEmitted, tags: {} as BlockPuzzlePhase },

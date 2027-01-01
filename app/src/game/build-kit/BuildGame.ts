@@ -1,10 +1,9 @@
 import { readJson, readNumber } from '../base/GameStorage';
 import { type Subscription } from 'rxjs';
-import type { FieldArea, FieldBody, FieldDecor, FieldGuide, FieldPoint, FieldTrim, Modal, PhysicsField, Settings } from '../../components';
+import type { FieldArea, FieldBody, FieldDecor, FieldGuide, FieldPoint, FieldTrim, PhysicsField, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import type { Vec } from '../physics/vec';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { Truss, type TrussLink, type TrussOptions } from '../truss';
 import { GRID, addBeam, beamAt, beamEnd, costOf, emptyBlueprint, jointAt, jointById, removeBeam, restoreBlueprint, type Beam, type BeamEnd, type Blueprint, type Joint } from './blueprint';
 import { BUILD_FIELD, type BuildComponents, type BuildConfig, type BuildFactory } from './BuildFactory';
@@ -105,7 +104,7 @@ function toSegment(p: Vec, a: Vec, b: Vec): number {
  * A game gives its levels, what its test adds (`setupTest`), how it ends (`testFrame`) and how its
  * actors are shown (`showActors`, `moveActors`). `BuildLogic` holds the budget, stars and phases.
  */
-export abstract class BuildGame<C extends BuildConfig, L extends BuildLevel> extends PuzzleGame<C, BuildCommands, BuildOutput> {
+export abstract class BuildGame<C extends BuildConfig, L extends BuildLevel> extends PuzzleGame<C, BuildCommands, BuildOutput, BuildComponents, BuildLogic> {
     protected abstract readonly levels: readonly L[];
     /** Prefix of the keys it keeps in `host.storage` (the game's id). */
     protected abstract readonly storeKey: string;
@@ -117,7 +116,6 @@ export abstract class BuildGame<C extends BuildConfig, L extends BuildLevel> ext
      * past the field with broken walls (`cliffs.ts`) puts `bottom` at its rock's bottom: only that is pushed on.
      */
     protected readonly rockBounds: FloorBounds = { left: 0, right: BUILD_FIELD.width, bottom: BUILD_FIELD.height };
-    protected logic!: BuildLogic;
     protected truss: Truss | null = null;
     protected structure: Structure | null = null;
     protected design: Blueprint = emptyBlueprint([]);
@@ -171,28 +169,12 @@ export abstract class BuildGame<C extends BuildConfig, L extends BuildLevel> ext
         return {};
     }
 
-    protected get p(): BuildComponents {
-        return this.parts as BuildComponents;
-    }
-
     protected get field(): PhysicsField {
         return this.p.field;
     }
 
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
     protected get levelSpec(): L {
         return this.levels[this.logic.snapshot?.context.level ?? 0];
-    }
-
-    protected screen(): BuildComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
     }
 
     protected startLogic(level: string): void {
@@ -218,7 +200,6 @@ export abstract class BuildGame<C extends BuildConfig, L extends BuildLevel> ext
 
     protected wire(): void {
         const p = this.p;
-        this.logic = this.factory.createLogic();
         this.material = this.factory.materialIds[0];
         this.listen(p.field.output.on('press'), (pt) => this.press(pt));
         this.listen(p.field.output.on('drag'), (pt) => this.drag(pt));

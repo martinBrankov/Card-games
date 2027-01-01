@@ -1,8 +1,7 @@
-import type { Modal, Settings } from '../../components';
+import type { Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { NEXT_ROUND_MS, starLine } from '../kids-kit/KidsKit';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { destinations, starsFor } from './rules';
 import { MazeFactory, type MazeComponents } from './MazeFactory';
 import type { MazeLogic } from './MazeLogic';
@@ -27,30 +26,13 @@ type Emitted<T extends MazeEmitted['type']> = Extract<MazeEmitted, { type: T }>;
  * finger's cell → MOVE, the logic's answer → the trail (the animal glides) or a bump; the star reached → „Браво!“
  * with stars and confetti, then the next maze by itself.
  */
-export class MazeGame extends PuzzleGame<MazeConfig, MazeCommands, MazeOutput> {
-    private readonly factory: MazeFactory;
-    private logic!: MazeLogic;
+export class MazeGame extends PuzzleGame<MazeConfig, MazeCommands, MazeOutput, MazeComponents, MazeLogic> {
+    protected readonly factory: MazeFactory;
     private wait: ReturnType<typeof setTimeout> | null = null;
 
     constructor(settings: Settings<MazeConfig> | undefined, host: GameHost) {
         super('Maze', DEFAULT_MAZE_CONFIG, settings, host);
         this.factory = new MazeFactory(host, this.config);
-    }
-
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): MazeComponents {
-        return this.parts as MazeComponents;
-    }
-
-    protected screen(): MazeComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
     }
 
     protected startLogic(level: string): void {
@@ -75,7 +57,6 @@ export class MazeGame extends PuzzleGame<MazeConfig, MazeCommands, MazeOutput> {
     protected wire(): void {
         const p = this.p;
         const t = this.config.texts;
-        this.logic = this.factory.createLogic();
         this.listen(p.maze.output.on('reach'), (cell) => this.logic.send({ type: 'MOVE', cell }));
         this.listen(p.tools.output.on('action'), () => this.newGame(this.level));
         const on = <T extends MazeEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);

@@ -1,8 +1,7 @@
 import { readNumber } from '../base/GameStorage';
-import type { CardData, Modal, Settings, SolitairePile, SolitaireSpot } from '../../components';
+import type { CardData, Settings, SolitairePile, SolitaireSpot } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame, clock } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { DEFAULT_KLONDIKE_CONFIG, type KlondikeConfig } from './config';
 import { KLONDIKE_TABLE, KlondikeFactory, type KlondikeComponents } from './KlondikeFactory';
 import type { KlondikeLogic } from './KlondikeLogic';
@@ -45,9 +44,8 @@ const modeOf = (level: string): KlondikeMode => (level === 'three' ? 'three' : '
  * goes where it fits best; ↶ ВЪРНИ undoes, ПОДСКАЗКА shows a move, ДОВЪРШИ sends the rest up once all is open.
  * The table is a `SolitaireTable`; the rules are `rules.ts`, the machine `KlondikeLogic`.
  */
-export class KlondikeGame extends PuzzleGame<KlondikeConfig, KlondikeCommands, KlondikeOutput> {
-    private readonly factory: KlondikeFactory;
-    private logic!: KlondikeLogic;
+export class KlondikeGame extends PuzzleGame<KlondikeConfig, KlondikeCommands, KlondikeOutput, KlondikeComponents, KlondikeLogic> {
+    protected readonly factory: KlondikeFactory;
     /** The deal shown (a new one flies out of the stock). */
     private shownDeal = 0;
     private finishing: ReturnType<typeof setInterval> | null = null;
@@ -62,14 +60,6 @@ export class KlondikeGame extends PuzzleGame<KlondikeConfig, KlondikeCommands, K
         this.factory = new KlondikeFactory(host, this.config);
     }
 
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): KlondikeComponents {
-        return this.parts as KlondikeComponents;
-    }
-
     private get ctx(): KlondikeContext | null {
         return this.logic?.snapshot?.context ?? null;
     }
@@ -77,14 +67,6 @@ export class KlondikeGame extends PuzzleGame<KlondikeConfig, KlondikeCommands, K
     private get phase(): KlondikePhase {
         const s = this.logic.snapshot;
         return s?.hasTag('won') ? 'won' : s?.hasTag('stuck') ? 'stuck' : 'playing';
-    }
-
-    protected screen(): KlondikeComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
     }
 
     protected startLogic(level: string): void {
@@ -112,7 +94,6 @@ export class KlondikeGame extends PuzzleGame<KlondikeConfig, KlondikeCommands, K
 
     protected wire(): void {
         const p = this.p;
-        this.logic = this.factory.createLogic();
         this.listen(p.table.output.on('tap'), (spot) => this.tap(spot));
         this.listen(p.table.output.on('drop'), (d) => {
             this.tapped = false;

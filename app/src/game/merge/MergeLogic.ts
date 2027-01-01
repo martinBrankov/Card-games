@@ -1,17 +1,8 @@
 import { enqueueActions, setup } from 'xstate';
 import { GameLogic } from '../base/GameLogic';
-import { createContext, drop, merged, newGame, over, type MergeInput, type Step } from './moves';
+import { commit } from '../base/step';
+import { createContext, drop, merged, newGame, over, type MergeInput } from './moves';
 import type { MergeContext, MergeEmitted, MergeEvent, MergePhase } from './types';
-
-interface Enqueue {
-    assign(assigner: () => MergeContext): void;
-    emit(event: MergeEmitted): void;
-}
-
-function commit(enqueue: Enqueue, step: Step): void {
-    enqueue.assign(() => step.context);
-    for (const event of step.events) enqueue.emit(event);
-}
 
 const machine = setup({
     types: {

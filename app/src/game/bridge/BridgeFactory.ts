@@ -1,8 +1,8 @@
-import { ActionBar, Backdrop, Banner, Hand, Portrait, TextPlate, TrickArea, deckCards, overlappingSlots, type PlayingCardAssets } from '../../components';
+import { Modal, ActionBar, Backdrop, Banner, Hand, Portrait, TextPlate, TrickArea, deckCards, overlappingSlots, type PlayingCardAssets } from '../../components';
 import { GameFactory } from '../base/GameFactory';
 import { messagePlate } from '../base/messages';
 import { cardFaceRole } from '../base/GameHost';
-import { GoldSkin, type GoldAvatar } from '../skins/GoldSkin';
+import { GoldSkin, type GoldAvatar, type GoldDialog } from '../skins/GoldSkin';
 import { BridgeLogic } from './BridgeLogic';
 import type { BridgeConfig } from './config';
 import { LEVELS, SEATS, STRAINS, type Seat } from './rules';
@@ -74,9 +74,9 @@ export class BridgeFactory extends GameFactory<BridgeConfig, BridgeComponents, B
         };
     }
 
-    /** The design's look for dialogs (the menu). */
-    get menuLook() {
-        return this.gold.dialog();
+    /** The menu. */
+    dialog(settings: GoldDialog): Modal {
+        return this.create(Modal, this.gold.modal(settings));
     }
 
     get cardAssets(): Partial<PlayingCardAssets> {

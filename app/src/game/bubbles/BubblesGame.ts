@@ -1,8 +1,7 @@
-import { readLevels, writeLevel } from '../base/GameStorage';
-import type { Modal, Settings } from '../../components';
+import { keepBest, readLevels } from '../base/GameStorage';
+import type { Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { BubblesFactory, type BubblesComponents } from './BubblesFactory';
 import type { BubblesLogic } from './BubblesLogic';
 import { DEFAULT_BUBBLES_CONFIG, type BubblesConfig } from './config';
@@ -27,15 +26,12 @@ type Emitted<T extends BubblesEmitted['type']> = Extract<BubblesEmitted, { type:
 
 const BEST_KEY = 'bubbles.best';
 
-/** The best score per level. */
-
 /**
  * „Балончета“: the finger aims and shoots on the field (`BubbleField`); the logic finds where the bubble sticks and
  * what pops – the field shows the flight first, then the new board with the bursts and falls.
  */
-export class BubblesGame extends PuzzleGame<BubblesConfig, BubblesCommands, BubblesOutput> {
-    private readonly factory: BubblesFactory;
-    private logic!: BubblesLogic;
+export class BubblesGame extends PuzzleGame<BubblesConfig, BubblesCommands, BubblesOutput, BubblesComponents, BubblesLogic> {
+    protected readonly factory: BubblesFactory;
     /** A shot in the air: the board waits until it lands. */
     private flying: { popped: Gone[]; dropped: Gone[]; pushed: boolean } | null = null;
     private shownBoard: unknown = null;
@@ -44,22 +40,6 @@ export class BubblesGame extends PuzzleGame<BubblesConfig, BubblesCommands, Bubb
     constructor(settings: Settings<BubblesConfig> | undefined, host: GameHost) {
         super('Bubbles', DEFAULT_BUBBLES_CONFIG, settings, host);
         this.factory = new BubblesFactory(host, this.config);
-    }
-
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): BubblesComponents {
-        return this.parts as BubblesComponents;
-    }
-
-    protected screen(): BubblesComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
     }
 
     protected startLogic(level: string): void {
@@ -71,14 +51,9 @@ export class BubblesGame extends PuzzleGame<BubblesConfig, BubblesCommands, Bubb
         this.logic.send({ type: 'NEW_GAME', level });
     }
 
-    protected stopLogic(): void {
-        this.logic?.destroy();
-    }
-
     protected wire(): void {
         const p = this.p;
         const t = this.config.texts;
-        this.logic = this.factory.createLogic();
         this.listen(p.field.output.on('shoot'), (angle) => !this.flying && this.logic.send({ type: 'SHOOT', angle }));
         this.listen(p.field.output.on('swap'), () => !this.flying && this.logic.send({ type: 'SWAP' }));
         this.listen(p.field.output.on('landed'), () => this.land());
@@ -99,23 +74,16 @@ export class BubblesGame extends PuzzleGame<BubblesConfig, BubblesCommands, Bubb
         });
         on('swapped', () => this.notify('fired'));
         on('won', (e) => {
-            const record = this.record(e.score);
+            const record = keepBest(this.host.storage, BEST_KEY, this.level, e.score);
             this.showBanner({ title: t.won, subtitle: t.wonDetails.replace('{score}', String(e.score)).replace('{shots}', String(e.shots)) + (record ? t.record : ''), tone: 'success' });
             this.notify('won');
         });
         on('over', (e) => {
-            const record = this.record(e.score);
+            const record = keepBest(this.host.storage, BEST_KEY, this.level, e.score);
             this.showBanner({ title: t.over, subtitle: t.overDetails.replace('{score}', String(e.score)) + (record ? t.record : ''), tone: record ? 'success' : 'info' });
             this.notify('over');
         });
         this.listen(this.logic.state$, () => this.showState());
-    }
-
-    private record(score: number): boolean {
-        const best = readLevels(this.host.storage, BEST_KEY)[this.level] ?? 0;
-        if (score <= best) return false;
-        writeLevel(this.host.storage, BEST_KEY, this.level, score);
-        return true;
     }
 
     /** The shot landed: bursts, falls, then the new board. */

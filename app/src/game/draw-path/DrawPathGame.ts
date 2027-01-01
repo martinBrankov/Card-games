@@ -1,12 +1,11 @@
 import { readJson, writeJson } from '../base/GameStorage';
-import type { FieldBody, FieldPoint, Modal, PhysicsField, Settings } from '../../components';
+import type { FieldBody, FieldPoint, PhysicsField, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import type { BuildLogic } from '../build-kit/BuildLogic';
 import type { BuildEmitted, BuildPhase } from '../build-kit/moves';
 import type { Body, StepEvents } from '../physics';
 import { PhysicsGame } from '../physics/PhysicsGame';
 import type { Vec } from '../physics/vec';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { DEFAULT_DRAW_PATH_CONFIG, type DrawPathConfig } from './config';
 import { BALL, CUP, PIECE, Roll, addPiece, newPage, release, type Page } from './course';
 import { DrawPathFactory, type DrawPathComponents } from './DrawPathFactory';
@@ -53,9 +52,8 @@ function toSegment(p: Vec, a: Vec, b: Vec): number {
  * between tries; a tap erases one. The logic is the building games' (`BuildLogic`: the ink is the budget,
  * the ball is the test, stars for the ink left). Eight pages (`levels.ts`).
  */
-export class DrawPathGame extends PhysicsGame<DrawPathConfig, DrawPathCommands, DrawPathOutput> {
-    private readonly factory: DrawPathFactory;
-    private logic!: BuildLogic;
+export class DrawPathGame extends PhysicsGame<DrawPathConfig, DrawPathCommands, DrawPathOutput, DrawPathComponents, BuildLogic> {
+    protected readonly factory: DrawPathFactory;
     private page: Page | null = null;
     private strokes: Stroke[] = [];
     private drawing: Stroke | null = null;
@@ -67,24 +65,8 @@ export class DrawPathGame extends PhysicsGame<DrawPathConfig, DrawPathCommands, 
         this.factory = new DrawPathFactory(host, this.config);
     }
 
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): DrawPathComponents {
-        return this.parts as DrawPathComponents;
-    }
-
     protected get field(): PhysicsField {
         return this.p.field;
-    }
-
-    protected screen(): DrawPathComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
     }
 
     private get sheet(): DrawLevel {
@@ -109,13 +91,8 @@ export class DrawPathGame extends PhysicsGame<DrawPathConfig, DrawPathCommands, 
         this.logic.send({ type: 'PLAY', level: Number(level) || 0 });
     }
 
-    protected stopLogic(): void {
-        this.logic?.destroy();
-    }
-
     protected wire(): void {
         const p = this.p;
-        this.logic = this.factory.createLogic();
         this.listen(p.field.output.on('press'), (pt) => this.press(pt));
         this.listen(p.field.output.on('drag'), (pt) => this.drag(pt));
         this.listen(p.field.output.on('release'), (pt) => this.release(pt));

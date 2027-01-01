@@ -1,6 +1,6 @@
 import { ActionBar, Backdrop, Banner, Modal, Picture, TextPlate, TileBoard } from '../../components';
 import { GameFactory } from '../base/GameFactory';
-import { GoldSkin } from '../skins/GoldSkin';
+import { GoldSkin, type GoldDialog } from '../skins/GoldSkin';
 import { MahjongLogic } from './MahjongLogic';
 import type { MahjongConfig } from './config';
 import { layoutExtent, layoutSpots } from './layouts';
@@ -72,17 +72,7 @@ export class MahjongFactory extends GameFactory<MahjongConfig, MahjongComponents
     }
 
     /** A dialog in the gold look (menu, rules). */
-    dialog(settings: { title: string; message?: string; buttons: { label: string; value: string; gold?: boolean }[] }): Modal {
-        const look = this.gold.dialog();
-        return this.create(Modal, {
-            texts: { title: settings.title, message: settings.message ?? '' },
-            buttons: settings.buttons.map((b) => ({ label: b.label, value: b.value, assets: b.gold ? look.gold : look.dark })),
-            buttonLayout: 'column',
-            font: 'serif',
-            textColor: look.text,
-            dismissValue: 'back',
-            width: 320,
-            assets: { dialog: look.dialog, dim: 0.6 },
-        });
+    dialog(settings: GoldDialog): Modal {
+        return this.create(Modal, this.gold.modal(settings));
     }
 }

@@ -1,7 +1,7 @@
-import { ActionBar, Modal, PhysicsField, TextPlate } from '../../components';
+import { ActionBar, PhysicsField, TextPlate } from '../../components';
+import { PuzzleFactory } from '../puzzle-kit/PuzzleFactory';
 import { GameFactory } from '../base/GameFactory';
-import { GOLD, GoldSkin } from '../skins/GoldSkin';
-import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
+import { PUZZLE_WIDE_ROLES } from '../puzzle-kit/PuzzleKit';
 import type { PuzzleScreen } from '../puzzle-kit/PuzzleGame';
 import { BOARD } from './board';
 import { PlinkoLogic } from './PlinkoLogic';
@@ -31,14 +31,11 @@ const TITLE = 'plinkoTitle';
 const BACKGROUND = GameFactory.backgroundRole('plinko');
 
 /** Creates the „Плинко“ screen in the gold skin: the board (physics field), the bank, the bets and the drop buttons. */
-export class PlinkoFactory extends GameFactory<PlinkoConfig, PlinkoComponents, PlinkoLogic> {
-    protected readonly assetRoles = PUZZLE_ROLES;
+export class PlinkoFactory extends PuzzleFactory<PlinkoConfig, PlinkoComponents, PlinkoLogic> {
     protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...Object.values(PLINKO_ART), TITLE, BACKGROUND];
-    private kitCache: PuzzleKit | null = null;
 
-    private get kit(): PuzzleKit {
-        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles), this.optionalAsset(BACKGROUND));
-        return this.kitCache;
+    protected override get backgroundPicture(): string | null {
+        return this.optionalAsset(BACKGROUND);
     }
 
     /** A picture of the game, or null while the pack has none (the field draws it). */
@@ -88,9 +85,5 @@ export class PlinkoFactory extends GameFactory<PlinkoConfig, PlinkoComponents, P
             body: [field, bets, drops],
             all: [backdrop, title, menu, bank, win, field, bets, drops, banner],
         };
-    }
-
-    dialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.kit.dialog(settings);
     }
 }

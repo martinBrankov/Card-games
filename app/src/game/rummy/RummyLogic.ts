@@ -1,21 +1,10 @@
 import { enqueueActions, setup } from 'xstate';
 import { GameLogic } from '../base/GameLogic';
-import { botStep, canDiscard, canKnock, createContext, discard, draw, knock, resetGame, startHand, type RummyInput, type Step } from './moves';
+import { commit } from '../base/step';
+import { botStep, canDiscard, canKnock, createContext, discard, draw, knock, resetGame, startHand, type RummyInput } from './moves';
 import type { RummyContext, RummyEmitted, RummyEvent, RummyPhase } from './types';
 
 export type { RummyInput };
-
-interface Enqueue {
-    assign(assigner: () => RummyContext): void;
-    emit(event: RummyEmitted): void;
-}
-
-/** Apply a pure Step: new context + its announcements (through a function: the context holds `shuffle`). */
-function commit(enqueue: Enqueue, step: Step | null): void {
-    if (!step) return;
-    enqueue.assign(() => step.context);
-    for (const event of step.events) enqueue.emit(event);
-}
 
 const machine = setup({
     types: {

@@ -1,7 +1,7 @@
 import type { FaceDown } from '../online/hiding';
 import { distinctUntilChanged, map } from 'rxjs';
 import type { Modal, PictureCardData, Settings } from '../../components';
-import { Game } from '../base/Game';
+import { ScreenGame } from '../base/ScreenGame';
 import { showTaken } from '../base/emptySeats';
 import { WIDE_FRAME, fitFrame, isWide } from '../base/FrameLayout';
 import type { GameHost, SceneSize } from '../base/GameHost';
@@ -42,24 +42,15 @@ const view = (card: RuneCard): PictureCardData => ({ id: card.id, face: faceOf(c
  * - logic announcements (dealt, played, drew, reshuffled, round over) → component commands
  * - logic state → playable cards, buttons, counts, turn glow, status line
  */
-export class RunesGame extends Game<RunesConfig, RunesCommands, RunesOutput> {
-    private readonly factory: RunesFactory;
-    private parts!: RunesComponents;
-    private logic!: RunesLogic;
-    private size: SceneSize = { width: 390, height: 796 };
-    /** Delayed things of the running round; cleared by a new round. */
+export class RunesGame extends ScreenGame<RunesConfig, RunesCommands, RunesOutput, RunesComponents, RunesLogic> {
+    protected readonly factory: RunesFactory;
     /** Short notes on a seat („Пропуска“) on top of its normal status. */
     private readonly notes = new Map<RuneSeat, string>();
-    private dialog: Modal | null = null;
 
     constructor(settings: Settings<RunesConfig> | undefined, host: GameHost) {
         super('Runes', DEFAULT_RUNES_CONFIG, settings, host);
         this.factory = new RunesFactory(host, this.config);
         this.onCommand('restart', () => this.newRound());
-    }
-
-    protected get assetPack() {
-        return this.factory.assetPack;
     }
 
     // ---------------------------------------------------------------- lifecycle
@@ -78,15 +69,6 @@ export class RunesGame extends Game<RunesConfig, RunesCommands, RunesOutput> {
         this.logic.start({ botDelay: this.config.botDelay });
     }
 
-    protected teardown(): void {
-        this.closeDialog();
-        this.logic?.destroy();
-        if (!this.parts) return;
-        const parts = this.sceneOrder();
-        this.host.scene.remove(...parts);
-        for (const part of parts) part.destroy({ children: true });
-    }
-
     /** A clean table and a new deal; late moves and notes of the old round are dropped. */
     private newRound(): void {
         if (!this.isRunning) return;
@@ -97,7 +79,7 @@ export class RunesGame extends Game<RunesConfig, RunesCommands, RunesOutput> {
         this.logic.send({ type: 'NEW_ROUND' });
     }
 
-    private sceneOrder() {
+    protected sceneOrder() {
         const p = this.parts;
         return [p.backdrop, ...p.seats, p.playerSeat, p.message, p.drawPile, p.discard, p.hand, p.actions, p.menu, p.banner];
     }
@@ -105,7 +87,6 @@ export class RunesGame extends Game<RunesConfig, RunesCommands, RunesOutput> {
     private seatPart(seat: RuneSeat) {
         return seat === HUMAN ? this.parts.playerSeat : this.parts.seats[seat - 1];
     }
-
 
     private get context(): RunesContext | null {
         return this.logic.snapshot?.context ?? null;
@@ -117,7 +98,7 @@ export class RunesGame extends Game<RunesConfig, RunesCommands, RunesOutput> {
         const { hand, actions, menu, drawPile, discard } = this.parts;
         this.listen(hand.output.on('tap'), (card) => this.logic.send({ type: 'PLAY', seat: HUMAN, id: card.id }));
         this.listen(hand.output.on('play'), ({ card, from }) => discard.commands.emit('receive', { card, from }));
-        this.listen(drawPile.output.on('tap'), () => !this.dialog && this.logic.send({ type: 'DRAW', seat: HUMAN }));
+        this.listen(drawPile.output.on('tap'), () => !this.dialogOpen && this.logic.send({ type: 'DRAW', seat: HUMAN }));
         this.listen(actions.output.on('action'), (id) => {
             if (id === ACTION.draw) this.logic.send({ type: 'DRAW', seat: HUMAN });
             else if (id === ACTION.endTurn) this.logic.send({ type: 'END_TURN', seat: HUMAN });
@@ -216,21 +197,15 @@ export class RunesGame extends Game<RunesConfig, RunesCommands, RunesOutput> {
         );
     }
 
-    private openDialog(dialog: Modal, onChoice: (value: string) => void): void {
+    /** A new dialog takes the place of the open one; meanwhile the hand and the buttons rest. */
+    protected override openDialog(dialog: Modal, onChoice: (value: string) => void): void {
         this.closeDialog();
-        this.dialog = dialog;
-        this.host.scene.add(dialog);
-        dialog.commands.emit('setScreen', this.size);
-        dialog.output.on('close').subscribe(onChoice);
-        dialog.output.on('closed').subscribe(() => this.closeDialog(dialog));
+        super.openDialog(dialog, onChoice);
         this.refreshControls();
     }
 
-    private closeDialog(dialog: Modal | null = this.dialog): void {
-        if (!dialog) return;
-        if (this.dialog === dialog) this.dialog = null;
-        this.host.scene.remove(dialog);
-        dialog.destroy({ children: true });
+    protected override closeDialog(dialog?: Modal | null): void {
+        super.closeDialog(dialog);
         if (this.parts && !this.destroyed) this.refreshControls();
     }
 
@@ -268,7 +243,7 @@ export class RunesGame extends Game<RunesConfig, RunesCommands, RunesOutput> {
         if (!snapshot) return;
         const ctx = snapshot.context;
         const phase = phaseOf(snapshot);
-        const mine = (phase === 'humanTurn' || phase === 'humanEcho') && !this.dialog;
+        const mine = (phase === 'humanTurn' || phase === 'humanEcho') && !this.dialogOpen;
         const { hand, actions, drawPile } = this.parts;
         hand.commands.emit('setDisabled', !mine);
         hand.commands.emit('setPlayable', mine ? legalIds(ctx, HUMAN) : []);
@@ -301,11 +276,10 @@ export class RunesGame extends Game<RunesConfig, RunesCommands, RunesOutput> {
     // ---------------------------------------------------------------- layout
 
     protected layout(size: SceneSize): void {
-        this.size = size;
+        this.setScreen(size);
         const p = this.parts;
         p.backdrop.commands.emit('setSize', size);
         p.backdrop.commands.emit('setTexts', { title: size.topInset ? '' : this.config.texts.title, subtitle: this.config.texts.subtitle });
-        this.dialog?.commands.emit('setScreen', size);
         if (isWide(size)) return this.layoutWide(size);
         const { place, center } = fitFrame(size, FRAME);
         p.hand.commands.emit('setMaxWidth', 384);

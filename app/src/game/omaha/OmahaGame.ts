@@ -1,6 +1,6 @@
 import { distinctUntilChanged, map } from 'rxjs';
 import { fadeShown, type CardData, type Settings } from '../../components';
-import { Game } from '../base/Game';
+import { ScreenGame } from '../base/ScreenGame';
 import type { GameHost, SceneSize } from '../base/GameHost';
 import { showTaken } from '../base/emptySeats';
 import { WIDE_FRAME, fitFrame, isWide } from '../base/FrameLayout';
@@ -59,11 +59,8 @@ interface SeatNote {
  * - player input (action bar, raise stepper) → logic events
  * - logic announcements (card dealt, bet, showdown…) → component commands
  */
-export class OmahaGame extends Game<OmahaConfig, OmahaCommands, OmahaOutput> {
-    private readonly factory: OmahaFactory;
-    private size: SceneSize = { width: 390, height: 844 };
-    private parts!: OmahaComponents;
-    private logic!: OmahaLogic;
+export class OmahaGame extends ScreenGame<OmahaConfig, OmahaCommands, OmahaOutput, OmahaComponents, OmahaLogic> {
+    protected readonly factory: OmahaFactory;
     private dealer = 0;
     private turn: number | null = null;
     private readonly notes: SeatNote[] = Array.from({ length: 3 }, () => ({ kind: null, amount: 0, extra: '' }));
@@ -73,10 +70,6 @@ export class OmahaGame extends Game<OmahaConfig, OmahaCommands, OmahaOutput> {
         super('Omaha', DEFAULT_OMAHA_CONFIG, settings, host);
         this.factory = new OmahaFactory(host, this.config);
         this.onCommand('restart', () => this.restart());
-    }
-
-    protected get assetPack() {
-        return this.factory.assetPack;
     }
 
     // ---------------------------------------------------------------- lifecycle
@@ -95,14 +88,6 @@ export class OmahaGame extends Game<OmahaConfig, OmahaCommands, OmahaOutput> {
         this.logic.start({ rules: this.config.rules });
     }
 
-    protected teardown(): void {
-        this.logic?.destroy();
-        if (!this.parts) return;
-        const parts = this.sceneOrder();
-        this.host.scene.remove(...parts);
-        for (const part of parts) part.destroy({ children: true });
-    }
-
     private restart(): void {
         if (this.isRunning) this.logic.send({ type: 'NEW_GAME' });
     }
@@ -112,7 +97,7 @@ export class OmahaGame extends Game<OmahaConfig, OmahaCommands, OmahaOutput> {
     }
 
     /** Back to front. */
-    private sceneOrder() {
+    protected sceneOrder() {
         const p = this.parts;
         return [p.backdrop, p.street, p.board, p.pot, p.info, ...p.holes, ...p.bets, ...p.seats, p.stepper, p.actions, p.hint, p.banner];
     }
@@ -411,7 +396,7 @@ export class OmahaGame extends Game<OmahaConfig, OmahaCommands, OmahaOutput> {
     // ---------------------------------------------------------------- layout
 
     protected layout(size: SceneSize): void {
-        this.size = size;
+        this.setScreen(size);
         const { width, height } = size;
         const p = this.parts;
         p.backdrop.commands.emit('setSize', { width, height });

@@ -1,8 +1,7 @@
-import type { Modal, Settings } from '../../components';
+import type { Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { fromSide, STONE_COLORS } from '../base/sides';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { GomokuFactory, type GomokuComponents } from './GomokuFactory';
 import type { GomokuLogic } from './GomokuLogic';
 import { DEFAULT_GOMOKU_CONFIG, type GomokuConfig } from './config';
@@ -24,9 +23,8 @@ type Emitted<T extends GomokuEmitted['type']> = Extract<GomokuEmitted, { type: T
  * „Пет в редица“ against Георги. This class connects the board (`StoneBoard` on crossings) to
  * `GomokuLogic`: taps → PLAY, the logic's board → the stones, the last stone marked, the winning five lit.
  */
-export class GomokuGame extends PuzzleGame<GomokuConfig, GomokuCommands, GomokuOutput> {
-    private readonly factory: GomokuFactory;
-    private logic!: GomokuLogic;
+export class GomokuGame extends PuzzleGame<GomokuConfig, GomokuCommands, GomokuOutput, GomokuComponents, GomokuLogic> {
+    protected readonly factory: GomokuFactory;
     /** The pictures of the player's and the opponent's, as against the computer. */
     private stoneImages: (string | null)[] = [];
 
@@ -35,32 +33,12 @@ export class GomokuGame extends PuzzleGame<GomokuConfig, GomokuCommands, GomokuO
         this.factory = new GomokuFactory(host, this.config);
     }
 
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): GomokuComponents {
-        return this.parts as GomokuComponents;
-    }
-
-    protected screen(): GomokuComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
-    }
-
     protected startLogic(level: string): void {
         this.logic.start({ level, botDelay: this.config.botDelay });
     }
 
     protected newGame(level: string): void {
         this.logic.send({ type: 'NEW_GAME', level });
-    }
-
-    protected stopLogic(): void {
-        this.logic?.destroy();
     }
 
     private phase(): GomokuPhase | null {
@@ -76,7 +54,6 @@ export class GomokuGame extends PuzzleGame<GomokuConfig, GomokuCommands, GomokuO
     protected wire(): void {
         const p = this.p;
         const t = this.config.texts;
-        this.logic = this.factory.createLogic();
         const { blackImage, whiteImage } = p.board.settings.assets;
         this.stoneImages = [blackImage, whiteImage];
         this.listen(p.board.output.on('tap'), (cell) => this.logic.send({ type: 'PLAY', cell }));

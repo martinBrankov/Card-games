@@ -1,17 +1,8 @@
 import { enqueueActions, setup } from 'xstate';
 import { GameLogic } from '../base/GameLogic';
-import { botDraws, createContext, drawLine, mayDraw, newGame, type DotsInput, type Step } from './moves';
+import { commit } from '../base/step';
+import { botDraws, createContext, drawLine, mayDraw, newGame, type DotsInput } from './moves';
 import type { DotsContext, DotsEmitted, DotsEvent, DotsPhase } from './types';
-
-interface Enqueue {
-    assign(assigner: () => DotsContext): void;
-    emit(event: DotsEmitted): void;
-}
-
-function commit(enqueue: Enqueue, step: Step): void {
-    enqueue.assign(() => step.context);
-    for (const event of step.events) enqueue.emit(event);
-}
 
 const machine = setup({
     types: { input: {} as DotsInput, context: {} as DotsContext, events: {} as DotsEvent, emitted: {} as DotsEmitted, tags: {} as DotsPhase },

@@ -1,18 +1,8 @@
 import { enqueueActions, setup } from 'xstate';
 import { GameLogic } from '../base/GameLogic';
-import { agreeDraw, botAcceptsDraw, botMoves, canStep, createContext, newGame, playerRemoves, playerSteps, playersTurn, removablePoints, resign, type MorrisInput, type Step } from './moves';
+import { commit } from '../base/step';
+import { agreeDraw, botAcceptsDraw, botMoves, canStep, createContext, newGame, playerRemoves, playerSteps, playersTurn, removablePoints, resign, type MorrisInput } from './moves';
 import type { MorrisContext, MorrisEmitted, MorrisEvent, MorrisPhase } from './types';
-
-interface Enqueue {
-    assign(assigner: () => MorrisContext): void;
-    emit(event: MorrisEmitted): void;
-}
-
-/** Apply a pure Step: new context + its announcements. */
-function commit(enqueue: Enqueue, step: Step): void {
-    enqueue.assign(() => step.context);
-    for (const event of step.events) enqueue.emit(event);
-}
 
 const machine = setup({
     types: {

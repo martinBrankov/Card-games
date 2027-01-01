@@ -1,17 +1,8 @@
 import { enqueueActions, setup } from 'xstate';
 import { GameLogic } from '../base/GameLogic';
-import { check, createContext, erase, newGame, reveal, solved, type, type CrosswordInput, type Step } from './moves';
+import { commit } from '../base/step';
+import { check, createContext, erase, newGame, reveal, solved, type, type CrosswordInput } from './moves';
 import type { CrosswordContext, CrosswordEmitted, CrosswordEvent, CrosswordPhase } from './types';
-
-interface Enqueue {
-    assign(assigner: () => CrosswordContext): void;
-    emit(event: CrosswordEmitted): void;
-}
-
-function commit(enqueue: Enqueue, step: Step): void {
-    enqueue.assign(() => step.context);
-    for (const event of step.events) enqueue.emit(event);
-}
 
 const machine = setup({
     types: { input: {} as CrosswordInput, context: {} as CrosswordContext, events: {} as CrosswordEvent, emitted: {} as CrosswordEmitted, tags: {} as CrosswordPhase },

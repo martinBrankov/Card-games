@@ -1,8 +1,7 @@
 import { addToLevel, readLevels } from '../base/GameStorage';
-import type { Modal, Settings } from '../../components';
+import type { Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame, clock } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { TangramFactory, type TangramComponents } from './TangramFactory';
 import type { TangramLogic } from './TangramLogic';
 import { DEFAULT_TANGRAM_CONFIG, type TangramConfig } from './config';
@@ -25,14 +24,11 @@ type Emitted<T extends TangramEmitted['type']> = Extract<TangramEmitted, { type:
 
 const SOLVED_KEY = 'tangram.solved';
 
-/** Figures solved per level. */
-
 const flat = (pieces: Placement[]) => pieces.map((p, i) => polygonOf(KINDS[i], p).flat());
 
 /** „Танграм“: pieces dragged and tapped on the board (`TangramBoard`); the logic lands, turns and checks them. */
-export class TangramGame extends PuzzleGame<TangramConfig, TangramCommands, TangramOutput> {
-    private readonly factory: TangramFactory;
-    private logic!: TangramLogic;
+export class TangramGame extends PuzzleGame<TangramConfig, TangramCommands, TangramOutput, TangramComponents, TangramLogic> {
+    protected readonly factory: TangramFactory;
     private shownFigure: unknown = null;
     private shownPieces: unknown = null;
 
@@ -41,24 +37,8 @@ export class TangramGame extends PuzzleGame<TangramConfig, TangramCommands, Tang
         this.factory = new TangramFactory(host, this.config);
     }
 
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): TangramComponents {
-        return this.parts as TangramComponents;
-    }
-
     private get ctx(): TangramContext | undefined {
         return this.logic?.snapshot?.context;
-    }
-
-    protected screen(): TangramComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
     }
 
     protected startLogic(level: string): void {
@@ -69,14 +49,9 @@ export class TangramGame extends PuzzleGame<TangramConfig, TangramCommands, Tang
         this.logic.send({ type: 'NEW_GAME', level });
     }
 
-    protected stopLogic(): void {
-        this.logic?.destroy();
-    }
-
     protected wire(): void {
         const p = this.p;
         const t = this.config.texts;
-        this.logic = this.factory.createLogic();
         this.listen(p.board.output.on('move'), ({ piece, dx, dy }) => this.logic.send({ type: 'MOVE', piece, dx, dy }));
         this.listen(p.board.output.on('tap'), (piece) => this.logic.send({ type: 'TURN', piece }));
         this.listen(p.tools.output.on('action'), (id) => {

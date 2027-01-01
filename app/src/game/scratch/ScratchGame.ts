@@ -1,7 +1,6 @@
-import type { Modal, Settings } from '../../components';
+import type { Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { chips, loadBank, saveBank, times } from '../casino-kit/bank';
 import { ScratchFactory, type ScratchComponents } from './ScratchFactory';
 import type { ScratchLogic } from './ScratchLogic';
@@ -30,30 +29,13 @@ const BANK_KEY = 'scratch.bank';
  * „Скратч“: buy a ticket, scratch the silver foil off six cells with a finger; three of a kind win (×2 …
  * ×50 the price). The game prints the ticket, the logic takes the price and pays once every cell is open.
  */
-export class ScratchGame extends PuzzleGame<ScratchConfig, ScratchCommands, ScratchOutput> {
-    private readonly factory: ScratchFactory;
-    private logic!: ScratchLogic;
+export class ScratchGame extends PuzzleGame<ScratchConfig, ScratchCommands, ScratchOutput, ScratchComponents, ScratchLogic> {
+    protected readonly factory: ScratchFactory;
     private open = 0;
 
     constructor(settings: Settings<ScratchConfig> | undefined, host: GameHost) {
         super('Scratch', DEFAULT_SCRATCH_CONFIG, settings, host);
         this.factory = new ScratchFactory(host, this.config);
-    }
-
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): ScratchComponents {
-        return this.parts as ScratchComponents;
-    }
-
-    protected screen(): ScratchComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
     }
 
     protected startLogic(): void {
@@ -68,14 +50,9 @@ export class ScratchGame extends PuzzleGame<ScratchConfig, ScratchCommands, Scra
         if (this.logic.snapshot?.hasTag('ready')) this.logic.send({ type: 'BUY', ticket: printTicket(Math.random) });
     }
 
-    protected stopLogic(): void {
-        this.logic?.destroy();
-    }
-
     protected wire(): void {
         const p = this.p;
         const t = this.config.texts;
-        this.logic = this.factory.createLogic();
         this.listen(p.bets.output.on('action'), (id) => {
             if (id === 'BET_DOWN' || id === 'BET_UP') this.logic.send({ type: 'BET_STEP', step: id === 'BET_UP' ? 1 : -1 });
         });

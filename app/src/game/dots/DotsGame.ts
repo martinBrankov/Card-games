@@ -1,8 +1,7 @@
-import type { Modal, Settings } from '../../components';
+import type { Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { fromSide } from '../base/sides';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { DotsFactory, type DotsComponents } from './DotsFactory';
 import type { DotsLogic } from './DotsLogic';
 import { DEFAULT_DOTS_CONFIG, type DotsConfig } from './config';
@@ -26,9 +25,8 @@ type Emitted<T extends DotsEmitted['type']> = Extract<DotsEmitted, { type: T }>;
  * between two dots → DRAW; the logic's lines and boxes → the board (the last line marked), the
  * boxes each has, whose turn it is and the end.
  */
-export class DotsGame extends PuzzleGame<DotsConfig, DotsCommands, DotsOutput> {
-    private readonly factory: DotsFactory;
-    private logic!: DotsLogic;
+export class DotsGame extends PuzzleGame<DotsConfig, DotsCommands, DotsOutput, DotsComponents, DotsLogic> {
+    protected readonly factory: DotsFactory;
     /** The colours as against the computer. */
     private look!: DotsComponents['board']['settings']['assets'];
 
@@ -37,32 +35,12 @@ export class DotsGame extends PuzzleGame<DotsConfig, DotsCommands, DotsOutput> {
         this.factory = new DotsFactory(host, this.config);
     }
 
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): DotsComponents {
-        return this.parts as DotsComponents;
-    }
-
-    protected screen(): DotsComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
-    }
-
     protected startLogic(level: string): void {
         this.logic.start({ level, botDelay: this.config.botDelay });
     }
 
     protected newGame(level: string): void {
         this.logic.send({ type: 'NEW_GAME', level });
-    }
-
-    protected stopLogic(): void {
-        this.logic?.destroy();
     }
 
     private phase(): DotsPhase | null {
@@ -81,7 +59,6 @@ export class DotsGame extends PuzzleGame<DotsConfig, DotsCommands, DotsOutput> {
     protected wire(): void {
         const p = this.p;
         const t = this.config.texts;
-        this.logic = this.factory.createLogic();
         this.look = p.board.settings.assets;
         this.listen(p.board.output.on('tap'), (line) => this.logic.send({ type: 'DRAW', line }));
         this.listen(p.tools.output.on('action'), () => this.newGame(this.level));

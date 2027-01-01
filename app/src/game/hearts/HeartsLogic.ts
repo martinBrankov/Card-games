@@ -1,22 +1,11 @@
 import { enqueueActions, setup } from 'xstate';
 import { GameLogic } from '../base/GameLogic';
-import { botPlay, canPass, createContext, legalFor, pass, play, resetGame, scoreHand, startHand, takeTrick, type HeartsInput, type Step } from './moves';
+import { commit } from '../base/step';
+import { botPlay, canPass, createContext, legalFor, pass, play, resetGame, scoreHand, startHand, takeTrick, type HeartsInput } from './moves';
 import { same } from './rules';
 import type { HeartsContext, HeartsEmitted, HeartsEvent, HeartsPhase } from './types';
 
 export type { HeartsInput };
-
-interface Enqueue {
-    assign(assigner: () => HeartsContext): void;
-    emit(event: HeartsEmitted): void;
-}
-
-/** Apply a pure Step: new context + its announcements (through a function: the context holds `shuffle`). */
-function commit(enqueue: Enqueue, step: Step | null): void {
-    if (!step) return;
-    enqueue.assign(() => step.context);
-    for (const event of step.events) enqueue.emit(event);
-}
 
 const machine = setup({
     types: {

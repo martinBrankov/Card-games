@@ -1,7 +1,6 @@
-import type { Modal, Settings } from '../../components';
+import type { Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { chips, loadBank, saveBank, times } from '../casino-kit/bank';
 import { WheelFactory, sectorLook, type WheelComponents } from './WheelFactory';
 import type { WheelLogic } from './WheelLogic';
@@ -31,29 +30,12 @@ const BANK_KEY = 'wheel-of-fortune.bank';
  * risks of the menu) with ≈ 96 % return. The logic picks the sector from a roll and keeps the bank (kept on
  * the device); the wheel only turns to it.
  */
-export class WheelGame extends PuzzleGame<WheelConfig, WheelCommands, WheelOutput> {
-    private readonly factory: WheelFactory;
-    private logic!: WheelLogic;
+export class WheelGame extends PuzzleGame<WheelConfig, WheelCommands, WheelOutput, WheelComponents, WheelLogic> {
+    protected readonly factory: WheelFactory;
 
     constructor(settings: Settings<WheelConfig> | undefined, host: GameHost) {
         super('WheelOfFortune', DEFAULT_WHEEL_CONFIG, settings, host);
         this.factory = new WheelFactory(host, this.config);
-    }
-
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): WheelComponents {
-        return this.parts as WheelComponents;
-    }
-
-    protected screen(): WheelComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
     }
 
     protected startLogic(level: string): void {
@@ -65,10 +47,6 @@ export class WheelGame extends PuzzleGame<WheelConfig, WheelCommands, WheelOutpu
         this.logic.send({ type: 'SET_RISK', risk: this.riskOf(level) });
     }
 
-    protected stopLogic(): void {
-        this.logic?.destroy();
-    }
-
     private riskOf(level: string): WheelRisk {
         return (RISKS as readonly string[]).includes(level) ? (level as WheelRisk) : 'medium';
     }
@@ -76,7 +54,6 @@ export class WheelGame extends PuzzleGame<WheelConfig, WheelCommands, WheelOutpu
     protected wire(): void {
         const p = this.p;
         const t = this.config.texts;
-        this.logic = this.factory.createLogic();
         this.listen(p.bets.output.on('action'), (id) => {
             if (id === 'BET_DOWN' || id === 'BET_UP') this.logic.send({ type: 'BET_STEP', step: id === 'BET_UP' ? 1 : -1 });
         });

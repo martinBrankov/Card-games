@@ -1,8 +1,7 @@
-import type { Modal, Settings } from '../../components';
+import type { Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { fromSide } from '../base/sides';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { HalmaFactory, type HalmaComponents } from './HalmaFactory';
 import type { HalmaLogic } from './HalmaLogic';
 import { DEFAULT_HALMA_CONFIG, type HalmaConfig } from './config';
@@ -25,9 +24,8 @@ type Emitted<T extends HalmaEmitted['type']> = Extract<HalmaEmitted, { type: T }
  * „Китайска дама“ against Георги on the star (`PegBoard`): a tap on an own marble rings it and marks where
  * it can go (steps and whole chains of jumps), a tap on a mark moves it there – it hops along the chain.
  */
-export class HalmaGame extends PuzzleGame<HalmaConfig, HalmaCommands, HalmaOutput> {
-    private readonly factory: HalmaFactory;
-    private logic!: HalmaLogic;
+export class HalmaGame extends PuzzleGame<HalmaConfig, HalmaCommands, HalmaOutput, HalmaComponents, HalmaLogic> {
+    protected readonly factory: HalmaFactory;
     /** The board as against the computer. */
     private look!: HalmaComponents['board']['settings'];
     private selected: number | null = null;
@@ -40,32 +38,12 @@ export class HalmaGame extends PuzzleGame<HalmaConfig, HalmaCommands, HalmaOutpu
         this.factory = new HalmaFactory(host, this.config);
     }
 
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): HalmaComponents {
-        return this.parts as HalmaComponents;
-    }
-
-    protected screen(): HalmaComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
-    }
-
     protected startLogic(level: string): void {
         this.logic.start({ level, botDelay: this.config.botDelay });
     }
 
     protected newGame(level: string): void {
         this.logic.send({ type: 'NEW_GAME', level });
-    }
-
-    protected stopLogic(): void {
-        this.logic?.destroy();
     }
 
     private phase(): HalmaPhase | null {
@@ -82,7 +60,6 @@ export class HalmaGame extends PuzzleGame<HalmaConfig, HalmaCommands, HalmaOutpu
     protected wire(): void {
         const p = this.p;
         const t = this.config.texts;
-        this.logic = this.factory.createLogic();
         this.look = p.board.settings;
         this.listen(p.board.output.on('tap'), (hole) => this.tap(hole));
         this.listen(p.tools.output.on('action'), () => this.newGame(this.level));

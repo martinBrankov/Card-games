@@ -1,7 +1,7 @@
-import { Modal, PhysicsField, TextPlate } from '../../components';
+import { PhysicsField, TextPlate } from '../../components';
+import { PuzzleFactory } from '../puzzle-kit/PuzzleFactory';
 import { GameFactory } from '../base/GameFactory';
-import { GOLD, GoldSkin } from '../skins/GoldSkin';
-import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
+import { PUZZLE_WIDE_ROLES } from '../puzzle-kit/PuzzleKit';
 import type { PuzzleScreen } from '../puzzle-kit/PuzzleGame';
 import { PinballLogic } from './PinballLogic';
 import type { PinballConfig } from './config';
@@ -22,14 +22,11 @@ const TITLE = 'pinballTitle';
 const BACKGROUND = GameFactory.backgroundRole('pinball');
 
 /** Creates the „Пинбол“ screen in the gold skin: the table (physics field), score and balls. */
-export class PinballFactory extends GameFactory<PinballConfig, PinballComponents, PinballLogic> {
-    protected readonly assetRoles = PUZZLE_ROLES;
+export class PinballFactory extends PuzzleFactory<PinballConfig, PinballComponents, PinballLogic> {
     protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...Object.values(PINBALL_ART), TITLE, BACKGROUND];
-    private kitCache: PuzzleKit | null = null;
 
-    private get kit(): PuzzleKit {
-        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles), this.optionalAsset(BACKGROUND));
-        return this.kitCache;
+    protected override get backgroundPicture(): string | null {
+        return this.optionalAsset(BACKGROUND);
     }
 
     art(key: keyof typeof PINBALL_ART): string | null {
@@ -64,9 +61,5 @@ export class PinballFactory extends GameFactory<PinballConfig, PinballComponents
             body: [field],
             all: [backdrop, title, menu, score, balls, field, hint, banner],
         };
-    }
-
-    dialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.kit.dialog(settings);
     }
 }

@@ -1,17 +1,8 @@
 import { enqueueActions, setup } from 'xstate';
 import { GameLogic } from '../base/GameLogic';
-import { createContext, lost, startLevel, swap, won, type JewelsInput, type Step } from './moves';
+import { commit } from '../base/step';
+import { createContext, lost, startLevel, swap, won, type JewelsInput } from './moves';
 import type { JewelsContext, JewelsEmitted, JewelsEvent, JewelsPhase } from './types';
-
-interface Enqueue {
-    assign(assigner: () => JewelsContext): void;
-    emit(event: JewelsEmitted): void;
-}
-
-function commit(enqueue: Enqueue, step: Step): void {
-    enqueue.assign(() => step.context);
-    for (const event of step.events) enqueue.emit(event);
-}
 
 const machine = setup({
     types: {

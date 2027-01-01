@@ -1,8 +1,8 @@
-import { ActionBar, Modal, PhysicsField, TextPlate } from '../../components';
+import { ActionBar, PhysicsField, TextPlate } from '../../components';
+import { PuzzleFactory } from '../puzzle-kit/PuzzleFactory';
 import { GameFactory } from '../base/GameFactory';
 import { BUILD_BLEED, BUILD_ZOOM } from '../build-kit/dressing';
-import { GOLD, GoldSkin } from '../skins/GoldSkin';
-import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
+import { PUZZLE_WIDE_ROLES } from '../puzzle-kit/PuzzleKit';
 import type { PuzzleScreen } from '../puzzle-kit/PuzzleGame';
 import { ContraptionLogic } from './ContraptionLogic';
 import type { ContraptionConfig } from './config';
@@ -36,14 +36,11 @@ const TITLE = 'contraptionTitle';
 const BACKGROUND = GameFactory.backgroundRole('contraption');
 
 /** Creates the „Верижна машина“ screen in the gold skin: the workshop with the box of parts (a physics field), puzzle and parts plates, the hint, start / again / next. */
-export class ContraptionFactory extends GameFactory<ContraptionConfig, ContraptionComponents, ContraptionLogic> {
-    protected readonly assetRoles = PUZZLE_ROLES;
+export class ContraptionFactory extends PuzzleFactory<ContraptionConfig, ContraptionComponents, ContraptionLogic> {
     protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...Object.values(CONTRAPTION_ART), TITLE, BACKGROUND];
-    private kitCache: PuzzleKit | null = null;
 
-    private get kit(): PuzzleKit {
-        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles), this.optionalAsset(BACKGROUND));
-        return this.kitCache;
+    protected override get backgroundPicture(): string | null {
+        return this.optionalAsset(BACKGROUND);
     }
 
     art(key: keyof typeof CONTRAPTION_ART): string | null {
@@ -73,9 +70,5 @@ export class ContraptionFactory extends GameFactory<ContraptionConfig, Contrapti
             body: [field, tools],
             all: [backdrop, title, menu, level, parts, field, hint, tools, banner],
         };
-    }
-
-    dialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.kit.dialog(settings);
     }
 }

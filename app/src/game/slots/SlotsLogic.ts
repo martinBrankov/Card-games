@@ -1,17 +1,8 @@
 import { enqueueActions, setup } from 'xstate';
 import { GameLogic } from '../base/GameLogic';
-import { betStep, broke, createContext, refill, setLines, settle, spin, type SlotsInput, type Step } from './moves';
+import { commit } from '../base/step';
+import { betStep, broke, createContext, refill, setLines, settle, spin, type SlotsInput } from './moves';
 import type { SlotsContext, SlotsEmitted, SlotsEvent, SlotsPhase } from './types';
-
-interface Enqueue {
-    assign(assigner: () => SlotsContext): void;
-    emit(event: SlotsEmitted): void;
-}
-
-function commit(enqueue: Enqueue, step: Step): void {
-    enqueue.assign(() => step.context);
-    for (const event of step.events) enqueue.emit(event);
-}
 
 const machine = setup({
     types: {

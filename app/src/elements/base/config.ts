@@ -27,3 +27,18 @@ export function mergeConfig<T>(base: T, patch: NoInfer<DeepPartial<T>> | undefin
     }
     return out as T;
 }
+
+/**
+ * True when every value of `patch` is already in `base`, so a repeated command (the same text, the same state – some
+ * games send them every frame) needs no new drawing. Arrays, and an object that is the very one in `base`, count as
+ * changed: they may have been changed in place. An empty patch asks for a new drawing and counts as changed too.
+ */
+export function changesNothing(base: unknown, patch: unknown): boolean {
+    if (!isPlainObject(base) || !isPlainObject(patch) || base === patch) return false;
+    const values = Object.entries(patch);
+    return values.length > 0 && values.every(([key, value]) => {
+        if (value === undefined) return true;
+        if (Array.isArray(value)) return false;
+        return isPlainObject(value) ? changesNothing(base[key], value) : Object.is(base[key], value);
+    });
+}

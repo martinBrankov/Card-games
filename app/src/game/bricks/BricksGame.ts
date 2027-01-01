@@ -1,9 +1,8 @@
-import { readLevels, writeLevel } from '../base/GameStorage';
+import { keepBest } from '../base/GameStorage';
 import { type Subscription } from 'rxjs';
-import type { FieldBody, Modal, Settings } from '../../components';
+import type { FieldBody, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { BricksFactory, type BricksComponents } from './BricksFactory';
 import type { BricksLogic } from './BricksLogic';
 import { DEFAULT_BRICKS_CONFIG, type BricksConfig } from './config';
@@ -48,9 +47,8 @@ const CAPSULE_LOOK: Record<CapsuleKind, { label: string; color: number }> = { wi
  * animation frame sends the logic a TICK and moves the ball, the paddle and the capsules on the field. The logic
  * (pure geometry) decides bounces, hits, capsules, lives and stages.
  */
-export class BricksGame extends PuzzleGame<BricksConfig, BricksCommands, BricksOutput> {
-    private readonly factory: BricksFactory;
-    private logic!: BricksLogic;
+export class BricksGame extends PuzzleGame<BricksConfig, BricksCommands, BricksOutput, BricksComponents, BricksLogic> {
+    protected readonly factory: BricksFactory;
     private loop: Subscription | null = null;
     private shownWidth = 0;
     private shownCapsules = new Set<number>();
@@ -61,22 +59,6 @@ export class BricksGame extends PuzzleGame<BricksConfig, BricksCommands, BricksO
     constructor(settings: Settings<BricksConfig> | undefined, host: GameHost) {
         super('Bricks', DEFAULT_BRICKS_CONFIG, settings, host);
         this.factory = new BricksFactory(host, this.config);
-    }
-
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): BricksComponents {
-        return this.parts as BricksComponents;
-    }
-
-    protected screen(): BricksComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
     }
 
     protected startLogic(level: string): void {
@@ -152,7 +134,6 @@ export class BricksGame extends PuzzleGame<BricksConfig, BricksCommands, BricksO
     protected wire(): void {
         const p = this.p;
         const t = this.config.texts;
-        this.logic = this.factory.createLogic();
         this.listen(p.field.output.on('press'), ({ x }) => this.logic.send({ type: 'AIM', x }));
         this.listen(p.field.output.on('drag'), ({ x }) => this.logic.send({ type: 'AIM', x }));
         this.listen(p.field.output.on('release'), () => this.logic.send({ type: 'LAUNCH' }));
@@ -196,9 +177,7 @@ export class BricksGame extends PuzzleGame<BricksConfig, BricksCommands, BricksO
             this.notify('cleared');
         });
         on('over', (e) => {
-            const best = readLevels(this.host.storage, BEST_KEY)[this.level] ?? 0;
-            const record = e.score > best;
-            if (record) writeLevel(this.host.storage, BEST_KEY, this.level, e.score);
+            const record = keepBest(this.host.storage, BEST_KEY, this.level, e.score);
             this.showBanner({ title: t.over, subtitle: t.overDetails.replace('{score}', String(e.score)).replace('{stage}', String(e.stage + 1)) + (record ? t.record : ''), tone: record ? 'success' : 'info' });
             this.notify('over');
         });

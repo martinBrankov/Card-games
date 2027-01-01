@@ -1,7 +1,7 @@
-import { ActionBar, Modal, PenaltyGoal, type PlayerScore, TextPlate } from '../../components';
+import { ActionBar, PenaltyGoal, type PlayerScore, TextPlate } from '../../components';
+import { PuzzleFactory } from '../puzzle-kit/PuzzleFactory';
 import { GameFactory } from '../base/GameFactory';
-import { GOLD, GoldSkin } from '../skins/GoldSkin';
-import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
+import { PUZZLE_WIDE_ROLES } from '../puzzle-kit/PuzzleKit';
 import type { PuzzleScreen } from '../puzzle-kit/PuzzleGame';
 import { PenaltiesLogic } from './PenaltiesLogic';
 import type { PenaltiesConfig } from './config';
@@ -20,14 +20,11 @@ const BACKGROUND = GameFactory.backgroundRole('penalties');
 const PICTURES = { keeper: 'penaltiesKeeper', shooter: 'penaltiesShooter', ball: 'penaltiesBall' };
 
 /** Creates the „Дузпи“ screen in the gold skin: the goal from behind the spot, the two rows of kicks, the line and the tools. */
-export class PenaltiesFactory extends GameFactory<PenaltiesConfig, PenaltiesComponents, PenaltiesLogic> {
-    protected readonly assetRoles = PUZZLE_ROLES;
+export class PenaltiesFactory extends PuzzleFactory<PenaltiesConfig, PenaltiesComponents, PenaltiesLogic> {
     protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, 'penaltiesTurf', 'penaltiesStands', TITLE, BACKGROUND, ...Object.values(PICTURES)];
-    private kitCache: PuzzleKit | null = null;
 
-    private get kit(): PuzzleKit {
-        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles), this.optionalAsset(BACKGROUND));
-        return this.kitCache;
+    protected override get backgroundPicture(): string | null {
+        return this.optionalAsset(BACKGROUND);
     }
 
     createLogic(): PenaltiesLogic {
@@ -59,9 +56,5 @@ export class PenaltiesFactory extends GameFactory<PenaltiesConfig, PenaltiesComp
             body: [pitch, tools],
             all: [backdrop, pitch, title, menu, you, bot, status, tools, banner],
         };
-    }
-
-    dialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.kit.dialog(settings);
     }
 }

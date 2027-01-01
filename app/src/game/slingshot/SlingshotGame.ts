@@ -1,9 +1,8 @@
 import { readNumber } from '../base/GameStorage';
-import type { FieldBody, FieldGuide, Modal, PhysicsField, Settings } from '../../components';
+import type { FieldBody, FieldGuide, PhysicsField, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { World, type Body, type StepEvents, type Vec } from '../physics';
 import { PhysicsGame } from '../physics/PhysicsGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { GROUND, LEVELS, type Material } from './levels';
 import { RANGE, arc, breakage, buildLevel, clampPull, launchStone, launchVelocity, materialOf } from './range';
 import { SlingshotFactory, type SlingshotComponents } from './SlingshotFactory';
@@ -56,9 +55,8 @@ const EDGES: Record<Material | 'jar', number> = { wood: 0x4a2a10, stone: 0x3a3a3
  * (`range.ts`: boxes that turn); hits too fast for a material break it, amphorae break when hit, dropped
  * or tipped. `SlingshotLogic` counts stones and points; six levels.
  */
-export class SlingshotGame extends PhysicsGame<SlingshotConfig, SlingshotCommands, SlingshotOutput> {
-    private readonly factory: SlingshotFactory;
-    private logic!: SlingshotLogic;
+export class SlingshotGame extends PhysicsGame<SlingshotConfig, SlingshotCommands, SlingshotOutput, SlingshotComponents, SlingshotLogic> {
+    protected readonly factory: SlingshotFactory;
     private stone: Body | null = null;
     private pulling = false;
     private pull: Vec = { x: 0, y: 0 };
@@ -70,24 +68,8 @@ export class SlingshotGame extends PhysicsGame<SlingshotConfig, SlingshotCommand
         this.factory = new SlingshotFactory(host, this.config);
     }
 
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): SlingshotComponents {
-        return this.parts as SlingshotComponents;
-    }
-
     protected get field(): PhysicsField {
         return this.p.field;
-    }
-
-    protected screen(): SlingshotComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
     }
 
     protected startLogic(level: string): void {
@@ -97,10 +79,6 @@ export class SlingshotGame extends PhysicsGame<SlingshotConfig, SlingshotCommand
 
     protected newGame(level: string): void {
         this.logic.send({ type: 'PLAY', level: Number(level) || 0 });
-    }
-
-    protected stopLogic(): void {
-        this.logic?.destroy();
     }
 
     private get phase(): SlingshotPhase {
@@ -119,7 +97,6 @@ export class SlingshotGame extends PhysicsGame<SlingshotConfig, SlingshotCommand
 
     protected wire(): void {
         const p = this.p;
-        this.logic = this.factory.createLogic();
         this.world = new World({ hz: RANGE.hz, iterations: 12 });
         this.listen(p.field.output.on('press'), (pt) => {
             if (this.phase !== 'aiming') return;

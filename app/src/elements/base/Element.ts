@@ -1,7 +1,7 @@
 import { Container } from 'pixi.js';
 import { Subscription, type Unsubscribable } from 'rxjs';
 import { SignalBus, type PayloadArgs, type SignalMap } from './SignalBus';
-import { mergeConfig, type DeepPartial } from './config';
+import { changesNothing, mergeConfig, type DeepPartial } from './config';
 import { defaultContext, type ElementContext } from './context';
 import { CLASSIC_LOOK, DEFAULT_GLASS, type GlassLook, type UiLook } from './look';
 
@@ -64,8 +64,9 @@ export abstract class Element<C extends object, Cmd extends SignalMap = object, 
         return this.uiLook.glass ?? DEFAULT_GLASS;
     }
 
-    /** Input layer at runtime: merge new settings and redraw. */
+    /** Input layer at runtime: merge new settings and redraw (nothing is drawn again when they change nothing). */
     configure(settings: DeepPartial<C>): this {
+        if (changesNothing(this.config, settings)) return this;
         this.config = mergeConfig(this.config, settings);
         this.onConfigure();
         this.render();

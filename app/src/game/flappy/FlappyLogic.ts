@@ -1,17 +1,8 @@
 import { enqueueActions, setup } from 'xstate';
 import { GameLogic } from '../base/GameLogic';
-import { advance, createContext, flap, newGame, type FlappyInput, type Step } from './moves';
+import { commit } from '../base/step';
+import { advance, createContext, flap, newGame, type FlappyInput } from './moves';
 import type { FlappyContext, FlappyEmitted, FlappyEvent, FlappyPhase } from './types';
-
-interface Enqueue {
-    assign(assigner: () => FlappyContext): void;
-    emit(event: FlappyEmitted): void;
-}
-
-function commit(enqueue: Enqueue, step: Step): void {
-    enqueue.assign(() => step.context);
-    for (const event of step.events) enqueue.emit(event);
-}
 
 const machine = setup({
     types: { input: {} as FlappyInput, context: {} as FlappyContext, events: {} as FlappyEvent, emitted: {} as FlappyEmitted, tags: {} as FlappyPhase },

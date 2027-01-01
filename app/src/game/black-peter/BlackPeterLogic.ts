@@ -1,20 +1,9 @@
 import { enqueueActions, setup } from 'xstate';
 import { GameLogic } from '../base/GameLogic';
+import { commit } from '../base/step';
 import { HUMAN } from './rules';
-import { botDraw, canDraw, createContext, deal, draw, type Step } from './moves';
+import { botDraw, canDraw, createContext, deal, draw } from './moves';
 import type { BlackPeterContext, BlackPeterEmitted, BlackPeterEvent, BlackPeterInput, BlackPeterPhase } from './types';
-
-/** The bits of XState's `enqueue` that a Step needs. */
-interface Enqueue {
-    assign(assigner: () => BlackPeterContext): void;
-    emit(event: BlackPeterEmitted): void;
-}
-
-/** Apply a pure Step: new context + its announcements. */
-function commit(enqueue: Enqueue, step: Step): void {
-    enqueue.assign(() => step.context);
-    for (const event of step.events) enqueue.emit(event);
-}
 
 const blackPeterMachine = setup({
     types: {

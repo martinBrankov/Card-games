@@ -1,8 +1,8 @@
-import { ActionBar, Modal, PhysicsField, TextPlate } from '../../components';
+import { ActionBar, PhysicsField, TextPlate } from '../../components';
+import { PuzzleFactory } from '../puzzle-kit/PuzzleFactory';
 import { GameFactory } from '../base/GameFactory';
 import { BUILD_BLEED } from '../build-kit/dressing';
-import { GOLD, GoldSkin } from '../skins/GoldSkin';
-import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
+import { PUZZLE_WIDE_ROLES } from '../puzzle-kit/PuzzleKit';
 import type { PuzzleScreen } from '../puzzle-kit/PuzzleGame';
 import { CraneLogic } from './CraneLogic';
 import type { CraneConfig } from './config';
@@ -39,14 +39,11 @@ const TITLE = 'craneTitle';
 const BACKGROUND = GameFactory.backgroundRole('crane');
 
 /** Creates the „Кран“ screen in the gold skin: the site (a physics field the view rises over), floors and lives plates, the hint, drop / retry. */
-export class CraneFactory extends GameFactory<CraneConfig, CraneComponents, CraneLogic> {
-    protected readonly assetRoles = PUZZLE_ROLES;
+export class CraneFactory extends PuzzleFactory<CraneConfig, CraneComponents, CraneLogic> {
     protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...Object.values(CRANE_ART), TITLE, BACKGROUND];
-    private kitCache: PuzzleKit | null = null;
 
-    private get kit(): PuzzleKit {
-        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles), this.optionalAsset(BACKGROUND));
-        return this.kitCache;
+    protected override get backgroundPicture(): string | null {
+        return this.optionalAsset(BACKGROUND);
     }
 
     art(key: keyof typeof CRANE_ART): string | null {
@@ -76,9 +73,5 @@ export class CraneFactory extends GameFactory<CraneConfig, CraneComponents, Cran
             body: [field, tools],
             all: [backdrop, title, menu, floors, lives, field, hint, tools, banner],
         };
-    }
-
-    dialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.kit.dialog(settings);
     }
 }

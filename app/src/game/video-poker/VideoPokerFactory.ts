@@ -1,8 +1,8 @@
-import { ActionBar, Hand, Modal, TextPlate, deckCards } from '../../components';
+import { ActionBar, Hand, TextPlate, deckCards } from '../../components';
+import { PuzzleFactory } from '../puzzle-kit/PuzzleFactory';
 import { GameFactory } from '../base/GameFactory';
 import { cardFaceRole } from '../base/GameHost';
-import { GOLD, GoldSkin } from '../skins/GoldSkin';
-import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, fillHeight, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
+import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, fillHeight } from '../puzzle-kit/PuzzleKit';
 import type { PuzzleScreen } from '../puzzle-kit/PuzzleGame';
 import { VideoPokerLogic } from './VideoPokerLogic';
 import type { VideoPokerConfig } from './config';
@@ -24,14 +24,12 @@ const BACKGROUND = GameFactory.backgroundRole('video-poker');
 const PAYTABLE = { width: 340, height: 196, most: 290 };
 
 /** Creates the „Видео покер“ screen in the gold skin: the pay table, five cards, the result, the bet and the deal / draw button. */
-export class VideoPokerFactory extends GameFactory<VideoPokerConfig, VideoPokerComponents, VideoPokerLogic> {
-    protected readonly assetRoles = [...PUZZLE_ROLES, 'cardBack'];
+export class VideoPokerFactory extends PuzzleFactory<VideoPokerConfig, VideoPokerComponents, VideoPokerLogic> {
+    protected override readonly assetRoles = [...PUZZLE_ROLES, 'cardBack'];
     protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...DECK.map(cardFaceRole), TITLE, BACKGROUND];
-    private kitCache: PuzzleKit | null = null;
 
-    private get kit(): PuzzleKit {
-        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles), this.optionalAsset(BACKGROUND));
-        return this.kitCache;
+    protected override get backgroundPicture(): string | null {
+        return this.optionalAsset(BACKGROUND);
     }
 
     createLogic(): VideoPokerLogic {
@@ -72,9 +70,5 @@ export class VideoPokerFactory extends GameFactory<VideoPokerConfig, VideoPokerC
             fitBoard: (aspect) => paytable.commands.emit('setHeight', aspect === null ? PAYTABLE.height : fillHeight(aspect, PAYTABLE.width, PAYTABLE.height, PAYTABLE.most)),
             all: [backdrop, title, menu, bank, win, paytable, hand, result, bets, deals, banner],
         };
-    }
-
-    dialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.kit.dialog(settings);
     }
 }

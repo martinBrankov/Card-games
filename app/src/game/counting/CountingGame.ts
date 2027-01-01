@@ -1,8 +1,7 @@
-import type { Modal, Settings } from '../../components';
+import type { Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { NEXT_ROUND_MS, starLine } from '../kids-kit/KidsKit';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { CountingFactory, type CountingComponents } from './CountingFactory';
 import type { CountingLogic } from './CountingLogic';
 import { DEFAULT_COUNTING_CONFIG, type CountingConfig } from './config';
@@ -32,30 +31,13 @@ const AFTER_MS = 900;
  * tile → CHOOSE, the logic's answer → the things count themselves or the tile shakes; then ADVANCE brings the next
  * question; a round → „Браво!“ with stars and confetti, then the next round by itself.
  */
-export class CountingGame extends PuzzleGame<CountingConfig, CountingCommands, CountingOutput> {
-    private readonly factory: CountingFactory;
-    private logic!: CountingLogic;
+export class CountingGame extends PuzzleGame<CountingConfig, CountingCommands, CountingOutput, CountingComponents, CountingLogic> {
+    protected readonly factory: CountingFactory;
     private wait: ReturnType<typeof setTimeout> | null = null;
 
     constructor(settings: Settings<CountingConfig> | undefined, host: GameHost) {
         super('Counting', DEFAULT_COUNTING_CONFIG, settings, host);
         this.factory = new CountingFactory(host, this.config);
-    }
-
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): CountingComponents {
-        return this.parts as CountingComponents;
-    }
-
-    protected screen(): CountingComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
     }
 
     protected startLogic(level: string): void {
@@ -88,7 +70,6 @@ export class CountingGame extends PuzzleGame<CountingConfig, CountingCommands, C
     protected wire(): void {
         const p = this.p;
         const t = this.config.texts;
-        this.logic = this.factory.createLogic();
         this.listen(p.mat.output.on('choose'), (index) => this.logic.send({ type: 'CHOOSE', index }));
         this.listen(p.mat.output.on('counted'), () => this.notify('counted'));
         this.listen(p.tools.output.on('action'), () => this.newGame(this.level));

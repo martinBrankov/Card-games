@@ -1,17 +1,8 @@
 import { enqueueActions, setup } from 'xstate';
 import { GameLogic } from '../base/GameLogic';
-import { botTurn, build, buy, createContext, mayBuild, mayBuy, mayRoll, newGame, roll, skip, type EstatesInput, type Step } from './moves';
+import { commit } from '../base/step';
+import { botTurn, build, buy, createContext, mayBuild, mayBuy, mayRoll, newGame, roll, skip, type EstatesInput } from './moves';
 import type { EstatesContext, EstatesEmitted, EstatesEvent, EstatesPhase } from './types';
-
-interface Enqueue {
-    assign(assigner: () => EstatesContext): void;
-    emit(event: EstatesEmitted): void;
-}
-
-function commit(enqueue: Enqueue, step: Step): void {
-    enqueue.assign(() => step.context);
-    for (const event of step.events) enqueue.emit(event);
-}
 
 const machine = setup({
     types: { input: {} as EstatesInput, context: {} as EstatesContext, events: {} as EstatesEvent, emitted: {} as EstatesEmitted, tags: {} as EstatesPhase },

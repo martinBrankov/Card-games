@@ -1,8 +1,7 @@
 import type { GameStorage } from '../base/GameStorage';
-import type { Modal, Settings } from '../../components';
+import type { Settings } from '../../components';
 import type { GameHost, SceneSize } from '../base/GameHost';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { ColourSquareFactory, type ColourSquareComponents } from './ColourSquareFactory';
 import type { ColourSquareLogic } from './ColourSquareLogic';
 import { DEFAULT_COLOUR_SQUARE_CONFIG, type ColourSquareConfig } from './config';
@@ -39,9 +38,8 @@ function save(storage: GameStorage, index: number) {
     storage.set('colour-square.last', levelOf(index));
 }
 
-export class ColourSquareGame extends PuzzleGame<ColourSquareConfig, ColourSquareCommands, ColourSquareOutput> {
-    private readonly factory: ColourSquareFactory;
-    private logic!: ColourSquareLogic;
+export class ColourSquareGame extends PuzzleGame<ColourSquareConfig, ColourSquareCommands, ColourSquareOutput, ColourSquareComponents, ColourSquareLogic> {
+    protected readonly factory: ColourSquareFactory;
     constructor(settings: Settings<ColourSquareConfig> | undefined, host: GameHost) {
         super('ColourSquare', DEFAULT_COLOUR_SQUARE_CONFIG, settings, host);
         if (!settings?.level) {
@@ -54,22 +52,10 @@ export class ColourSquareGame extends PuzzleGame<ColourSquareConfig, ColourSquar
         }
         this.factory = new ColourSquareFactory(host, this.config);
     }
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-    private get p() {
-        return this.parts as ColourSquareComponents;
-    }
     protected override layout(size: SceneSize) {
         super.layout(size);
         const { board, banner } = this.p;
         banner.y = board.y + board.scale.y * (board.layoutHeight - 71);
-    }
-    protected screen() {
-        return this.factory.createComponents();
-    }
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
     }
     protected startLogic(level: string) {
         this.logic.start({ index: resume(this.host.storage, level) });
@@ -87,7 +73,6 @@ export class ColourSquareGame extends PuzzleGame<ColourSquareConfig, ColourSquar
     }
     protected wire() {
         const p = this.p;
-        this.logic = this.factory.createLogic();
         const play = (event: SquareEvent) => {
             const before = this.logic.snapshot?.context;
             this.logic.send(event);

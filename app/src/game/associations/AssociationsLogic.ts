@@ -1,19 +1,10 @@
 import { enqueueActions, setup } from 'xstate';
 import { GameLogic } from '../base/GameLogic';
-import { applyView, canConfirm, confirm, createContext, tap, typeClue, type AssociationsContext, type AssociationsEmitted, type AssociationsEvent, type Step } from './moves';
+import { commit } from '../base/step';
+import { applyView, canConfirm, confirm, createContext, tap, typeClue, type AssociationsContext, type AssociationsEmitted, type AssociationsEvent } from './moves';
 import type { Phase } from './server/protocol';
 
 export type AssociationsTag = 'outside' | Phase;
-
-interface Enqueue {
-    assign(assigner: () => AssociationsContext): void;
-    emit(event: AssociationsEmitted): void;
-}
-
-function commit(enqueue: Enqueue, step: Step): void {
-    enqueue.assign(() => step.context);
-    for (const event of step.events) enqueue.emit(event);
-}
 
 const phaseIs = (phase: Phase) => ({ event }: { event: AssociationsEvent }) => event.type === 'VIEW' && event.view.phase === phase;
 

@@ -1,17 +1,8 @@
 import { enqueueActions, setup } from 'xstate';
 import { GameLogic } from '../base/GameLogic';
-import { createContext, newGame, shot, thrown, tick, type BasketballInput, type Step } from './moves';
+import { commit } from '../base/step';
+import { createContext, newGame, shot, thrown, tick, type BasketballInput } from './moves';
 import type { BasketballContext, BasketballEmitted, BasketballEvent, BasketballPhase } from './types';
-
-interface Enqueue {
-    assign(assigner: () => BasketballContext): void;
-    emit(event: BasketballEmitted): void;
-}
-
-function commit(enqueue: Enqueue, step: Step): void {
-    enqueue.assign(() => step.context);
-    for (const event of step.events) enqueue.emit(event);
-}
 
 const machine = setup({
     types: { input: {} as BasketballInput, context: {} as BasketballContext, events: {} as BasketballEvent, emitted: {} as BasketballEmitted, tags: {} as BasketballPhase },

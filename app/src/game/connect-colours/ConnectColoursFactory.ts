@@ -1,7 +1,7 @@
-import { ActionBar, LineBoard, Modal, TextPlate } from '../../components';
+import { ActionBar, LineBoard, TextPlate } from '../../components';
+import { PuzzleFactory } from '../puzzle-kit/PuzzleFactory';
 import { GameFactory } from '../base/GameFactory';
-import { GOLD, GoldSkin } from '../skins/GoldSkin';
-import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
+import { PUZZLE_WIDE_ROLES } from '../puzzle-kit/PuzzleKit';
 import type { PuzzleScreen } from '../puzzle-kit/PuzzleGame';
 import { ConnectColoursLogic } from './ConnectColoursLogic';
 import type { ConnectColoursConfig } from './config';
@@ -19,14 +19,11 @@ const TITLE = 'connectColoursTitle';
 const BACKGROUND = GameFactory.backgroundRole('connect-colours');
 
 /** Creates the „Свържи цветовете“ screen in the gold skin: the board of dots, the counters and the tools. */
-export class ConnectColoursFactory extends GameFactory<ConnectColoursConfig, ConnectColoursComponents, ConnectColoursLogic> {
-    protected readonly assetRoles = PUZZLE_ROLES;
+export class ConnectColoursFactory extends PuzzleFactory<ConnectColoursConfig, ConnectColoursComponents, ConnectColoursLogic> {
     protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, 'bubblesOrb', TITLE, BACKGROUND];
-    private kitCache: PuzzleKit | null = null;
 
-    private get kit(): PuzzleKit {
-        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles), this.optionalAsset(BACKGROUND));
-        return this.kitCache;
+    protected override get backgroundPicture(): string | null {
+        return this.optionalAsset(BACKGROUND);
     }
 
     createLogic(): ConnectColoursLogic {
@@ -59,9 +56,5 @@ export class ConnectColoursFactory extends GameFactory<ConnectColoursConfig, Con
             body: [board, tools],
             all: [backdrop, title, menu, joined, filled, board, status, tools, banner],
         };
-    }
-
-    dialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.kit.dialog(settings);
     }
 }

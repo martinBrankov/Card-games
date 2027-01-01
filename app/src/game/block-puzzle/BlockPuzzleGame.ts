@@ -1,8 +1,7 @@
-import { readLevels, writeLevel } from '../base/GameStorage';
-import type { Modal, Settings } from '../../components';
+import { keepBest, readLevels } from '../base/GameStorage';
+import type { Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { BlockPuzzleFactory, type BlockPuzzleComponents } from './BlockPuzzleFactory';
 import type { BlockPuzzleLogic } from './BlockPuzzleLogic';
 import { DEFAULT_BLOCK_PUZZLE_CONFIG, type BlockPuzzleConfig } from './config';
@@ -25,12 +24,9 @@ type Emitted<T extends BlockPuzzleEmitted['type']> = Extract<BlockPuzzleEmitted,
 
 const BEST_KEY = 'block-puzzle.best';
 
-/** The best score per level. */
-
 /** „Блоков пъзел 10 × 10“: pieces dragged from the tray onto the board (`BlockGrid`) are laid by the logic. */
-export class BlockPuzzleGame extends PuzzleGame<BlockPuzzleConfig, BlockPuzzleCommands, BlockPuzzleOutput> {
-    private readonly factory: BlockPuzzleFactory;
-    private logic!: BlockPuzzleLogic;
+export class BlockPuzzleGame extends PuzzleGame<BlockPuzzleConfig, BlockPuzzleCommands, BlockPuzzleOutput, BlockPuzzleComponents, BlockPuzzleLogic> {
+    protected readonly factory: BlockPuzzleFactory;
     private shownBoard: unknown = null;
     private shownTray: unknown = null;
     private note = '';
@@ -38,22 +34,6 @@ export class BlockPuzzleGame extends PuzzleGame<BlockPuzzleConfig, BlockPuzzleCo
     constructor(settings: Settings<BlockPuzzleConfig> | undefined, host: GameHost) {
         super('BlockPuzzle', DEFAULT_BLOCK_PUZZLE_CONFIG, settings, host);
         this.factory = new BlockPuzzleFactory(host, this.config);
-    }
-
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): BlockPuzzleComponents {
-        return this.parts as BlockPuzzleComponents;
-    }
-
-    protected screen(): BlockPuzzleComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
     }
 
     protected startLogic(level: string): void {
@@ -64,14 +44,9 @@ export class BlockPuzzleGame extends PuzzleGame<BlockPuzzleConfig, BlockPuzzleCo
         this.logic.send({ type: 'NEW_GAME', level });
     }
 
-    protected stopLogic(): void {
-        this.logic?.destroy();
-    }
-
     protected wire(): void {
         const p = this.p;
         const t = this.config.texts;
-        this.logic = this.factory.createLogic();
         this.listen(p.grid.output.on('place'), ({ slot, cell }) => this.logic.send({ type: 'PLACE', slot, cell }));
         this.listen(p.tools.output.on('action'), (id) => {
             if (id === 'HINT') this.logic.send({ type: 'HINT' });
@@ -91,9 +66,7 @@ export class BlockPuzzleGame extends PuzzleGame<BlockPuzzleConfig, BlockPuzzleCo
         });
         on('hinted', (e) => p.grid.commands.emit('showHint', { slot: e.slot, cell: e.cell }));
         on('over', (e) => {
-            const best = readLevels(this.host.storage, BEST_KEY)[this.level] ?? 0;
-            const record = e.score > best;
-            if (record) writeLevel(this.host.storage, BEST_KEY, this.level, e.score);
+            const record = keepBest(this.host.storage, BEST_KEY, this.level, e.score);
             const details = t.overDetails.replace('{score}', String(e.score)).replace('{lines}', String(e.lines));
             this.showBanner({ title: t.over, subtitle: details + (record ? t.record : ''), tone: record ? 'success' : 'info' });
             this.notify('over');

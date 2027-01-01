@@ -1,7 +1,7 @@
-import { ActionBar, DominoHand, DominoLine, Modal, type PlayerScore, TextPlate } from '../../components';
+import { ActionBar, DominoHand, DominoLine, type PlayerScore, TextPlate } from '../../components';
+import { PuzzleFactory } from '../puzzle-kit/PuzzleFactory';
 import { GameFactory } from '../base/GameFactory';
-import { GOLD, GoldSkin } from '../skins/GoldSkin';
-import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, fillHeight, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
+import { PUZZLE_WIDE_ROLES, fillHeight } from '../puzzle-kit/PuzzleKit';
 import type { PuzzleScreen } from '../puzzle-kit/PuzzleGame';
 import { DominoesLogic } from './DominoesLogic';
 import type { DominoesConfig } from './config';
@@ -24,14 +24,11 @@ const BACKGROUND = GameFactory.backgroundRole('dominoes');
 const LINE = { width: 376, most: 460 };
 
 /** Creates the „Домино“ screen in the gold skin: the line on felt, the player's tiles, the score and the buttons. */
-export class DominoesFactory extends GameFactory<DominoesConfig, DominoesComponents, DominoesLogic> {
-    protected readonly assetRoles = PUZZLE_ROLES;
+export class DominoesFactory extends PuzzleFactory<DominoesConfig, DominoesComponents, DominoesLogic> {
     protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, FACE, TITLE, BACKGROUND];
-    private kitCache: PuzzleKit | null = null;
 
-    private get kit(): PuzzleKit {
-        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles), this.optionalAsset(BACKGROUND));
-        return this.kitCache;
+    protected override get backgroundPicture(): string | null {
+        return this.optionalAsset(BACKGROUND);
     }
 
     createLogic(): DominoesLogic {
@@ -71,9 +68,5 @@ export class DominoesFactory extends GameFactory<DominoesConfig, DominoesCompone
             fitBoard: (aspect) => line.commands.emit('setHeight', aspect === null ? null : fillHeight(aspect, LINE.width, ownHeight, LINE.most)),
             all: [backdrop, title, menu, you, pile, bot, line, status, hand, actions, banner],
         };
-    }
-
-    dialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.kit.dialog(settings);
     }
 }

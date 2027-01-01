@@ -1,7 +1,7 @@
-import { ActionBar, ArcheryRange, Modal, TextPlate } from '../../components';
+import { ActionBar, ArcheryRange, TextPlate } from '../../components';
+import { PuzzleFactory } from '../puzzle-kit/PuzzleFactory';
 import { GameFactory } from '../base/GameFactory';
-import { GOLD, GoldSkin } from '../skins/GoldSkin';
-import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, fillHeight, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
+import { PUZZLE_WIDE_ROLES, fillHeight } from '../puzzle-kit/PuzzleKit';
 import type { PuzzleScreen } from '../puzzle-kit/PuzzleGame';
 import { ArcheryLogic } from './ArcheryLogic';
 import type { ArcheryConfig } from './config';
@@ -21,14 +21,11 @@ const BACKGROUND = GameFactory.backgroundRole('archery');
 const RANGE = { width: 360, height: 440, most: 620 };
 
 /** Creates the „Стрелба с лък“ screen in the gold skin: the range, the end and score, the line and the tools. */
-export class ArcheryFactory extends GameFactory<ArcheryConfig, ArcheryComponents, ArcheryLogic> {
-    protected readonly assetRoles = PUZZLE_ROLES;
+export class ArcheryFactory extends PuzzleFactory<ArcheryConfig, ArcheryComponents, ArcheryLogic> {
     protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, 'archeryMeadow', 'archeryStand', TITLE, BACKGROUND];
-    private kitCache: PuzzleKit | null = null;
 
-    private get kit(): PuzzleKit {
-        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles), this.optionalAsset('archeryMeadow') ?? this.optionalAsset(BACKGROUND));
-        return this.kitCache;
+    protected override get backgroundPicture(): string | null {
+        return this.optionalAsset('archeryMeadow') ?? this.optionalAsset(BACKGROUND);
     }
 
     createLogic(): ArcheryLogic {
@@ -63,9 +60,5 @@ export class ArcheryFactory extends GameFactory<ArcheryConfig, ArcheryComponents
             fitBoard: (aspect) => range.commands.emit('setHeight', aspect === null ? RANGE.height : fillHeight(aspect, RANGE.width, RANGE.height, RANGE.most)),
             all: [backdrop, title, menu, end, score, range, status, tools, banner],
         };
-    }
-
-    dialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.kit.dialog(settings);
     }
 }

@@ -1,8 +1,7 @@
-import type { Modal, Settings } from '../../components';
+import type { Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { fromSide, STONE_COLORS } from '../base/sides';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { GoFactory, type GoComponents } from './GoFactory';
 import type { GoLogic } from './GoLogic';
 import { DEFAULT_GO_CONFIG, type GoConfig } from './config';
@@ -27,9 +26,8 @@ type Emitted<T extends GoEmitted['type']> = Extract<GoEmitted, { type: T }>;
  * `GoLogic`: taps → PLAY (a forbidden point shakes nothing, it says why), the logic's board → the
  * stones (taken ones fade), captures on the plates, passes and the count at the end.
  */
-export class GoGame extends PuzzleGame<GoConfig, GoCommands, GoOutput> {
-    private readonly factory: GoFactory;
-    private logic!: GoLogic;
+export class GoGame extends PuzzleGame<GoConfig, GoCommands, GoOutput, GoComponents, GoLogic> {
+    protected readonly factory: GoFactory;
     /** The pictures of the player's and the opponent's, as against the computer. */
     private stoneImages: (string | null)[] = [];
     private note: ReturnType<typeof setTimeout> | null = null;
@@ -37,22 +35,6 @@ export class GoGame extends PuzzleGame<GoConfig, GoCommands, GoOutput> {
     constructor(settings: Settings<GoConfig> | undefined, host: GameHost) {
         super('Go', DEFAULT_GO_CONFIG, settings, host);
         this.factory = new GoFactory(host, this.config);
-    }
-
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): GoComponents {
-        return this.parts as GoComponents;
-    }
-
-    protected screen(): GoComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
     }
 
     protected startLogic(level: string): void {
@@ -91,7 +73,6 @@ export class GoGame extends PuzzleGame<GoConfig, GoCommands, GoOutput> {
     protected wire(): void {
         const p = this.p;
         const t = this.config.texts;
-        this.logic = this.factory.createLogic();
         const { blackImage, whiteImage } = p.board.settings.assets;
         this.stoneImages = [blackImage, whiteImage];
         this.listen(p.board.output.on('tap'), (point) => this.logic.send({ type: 'PLAY', point }));

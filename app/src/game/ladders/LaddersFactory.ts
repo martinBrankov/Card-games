@@ -1,7 +1,8 @@
-import { ActionBar, Dice, LadderBoard, Modal, type PlayerScore, TextPlate } from '../../components';
+import { ActionBar, Dice, LadderBoard, type PlayerScore, TextPlate } from '../../components';
+import { PuzzleFactory } from '../puzzle-kit/PuzzleFactory';
 import { GameFactory } from '../base/GameFactory';
-import { GOLD, GoldSkin } from '../skins/GoldSkin';
-import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
+import { GOLD } from '../skins/GoldSkin';
+import { PUZZLE_WIDE_ROLES } from '../puzzle-kit/PuzzleKit';
 import type { PuzzleScreen } from '../puzzle-kit/PuzzleGame';
 import { LaddersLogic } from './LaddersLogic';
 import type { LaddersConfig } from './config';
@@ -27,14 +28,11 @@ const BACKGROUND = GameFactory.backgroundRole('ladders');
  * Creates the „Змии и стълби“ screen in the gold skin: the board (the picture's ladders and snakes are
  * the ones in `LINKS`), a die over it, roll / new game.
  */
-export class LaddersFactory extends GameFactory<LaddersConfig, LaddersComponents, LaddersLogic> {
-    protected readonly assetRoles = PUZZLE_ROLES;
+export class LaddersFactory extends PuzzleFactory<LaddersConfig, LaddersComponents, LaddersLogic> {
     protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...LADDERS_ART, BACKGROUND];
-    private kitCache: PuzzleKit | null = null;
 
-    private get kit(): PuzzleKit {
-        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles), this.optionalAsset(BACKGROUND));
-        return this.kitCache;
+    protected override get backgroundPicture(): string | null {
+        return this.optionalAsset(BACKGROUND);
     }
 
     createLogic(): LaddersLogic {
@@ -74,9 +72,5 @@ export class LaddersFactory extends GameFactory<LaddersConfig, LaddersComponents
             overBoard: [dice],
             all: [backdrop, title, menu, you, bot, board, status, tools, dice, banner],
         };
-    }
-
-    dialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.kit.dialog(settings);
     }
 }

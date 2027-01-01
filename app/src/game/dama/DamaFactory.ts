@@ -1,7 +1,7 @@
 import { ActionBar, Backdrop, Banner, ChessBoard, Modal, Picture, Portrait, TextPlate } from '../../components';
 import { GameFactory } from '../base/GameFactory';
 import { BOARD_INNER, BOARD_LINES } from '../base/woodenBoard';
-import { GoldSkin } from '../skins/GoldSkin';
+import { GoldSkin, type GoldDialog } from '../skins/GoldSkin';
 import { DamaLogic } from './DamaLogic';
 import type { DamaConfig } from './config';
 import type { Piece } from './rules';
@@ -79,17 +79,7 @@ export class DamaFactory extends GameFactory<DamaConfig, DamaComponents, DamaLog
     }
 
     /** A dialog in the design's look (menu, „resign?“). */
-    dialog(settings: { title: string; message?: string; buttons: { label: string; value: string; gold?: boolean }[] }): Modal {
-        const look = this.gold.dialog();
-        return this.create(Modal, {
-            texts: { title: settings.title, message: settings.message ?? '' },
-            buttons: settings.buttons.map((b) => ({ label: b.label, value: b.value, assets: b.gold ? look.gold : look.dark })),
-            buttonLayout: 'column',
-            font: 'serif',
-            textColor: look.text,
-            dismissValue: 'back',
-            width: 320,
-            assets: { dialog: look.dialog, dim: 0.6 },
-        });
+    dialog(settings: GoldDialog): Modal {
+        return this.create(Modal, this.gold.modal(settings));
     }
 }

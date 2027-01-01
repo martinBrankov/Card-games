@@ -1,7 +1,7 @@
-import { ActionBar, LetterGrid, LetterRack, Modal, type PlayerScore, TextPlate } from '../../components';
+import { ActionBar, LetterGrid, LetterRack, type PlayerScore, TextPlate } from '../../components';
+import { PuzzleFactory } from '../puzzle-kit/PuzzleFactory';
 import { GameFactory } from '../base/GameFactory';
-import { GOLD, GoldSkin } from '../skins/GoldSkin';
-import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
+import { PUZZLE_WIDE_ROLES } from '../puzzle-kit/PuzzleKit';
 import type { PuzzleScreen } from '../puzzle-kit/PuzzleGame';
 import { WordBoardLogic } from './WordBoardLogic';
 import type { WordBoardConfig } from './config';
@@ -23,14 +23,11 @@ const TITLE = 'wordBoardTitle';
 const BACKGROUND = GameFactory.backgroundRole('word-board');
 
 /** Creates the „Думи на дъска“ screen in the gold skin: the 11 × 11 board, the rack, the scores and the buttons. */
-export class WordBoardFactory extends GameFactory<WordBoardConfig, WordBoardComponents, WordBoardLogic> {
-    protected readonly assetRoles = PUZZLE_ROLES;
+export class WordBoardFactory extends PuzzleFactory<WordBoardConfig, WordBoardComponents, WordBoardLogic> {
     protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, TILE, TITLE, BACKGROUND];
-    private kitCache: PuzzleKit | null = null;
 
-    private get kit(): PuzzleKit {
-        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles), this.optionalAsset(BACKGROUND));
-        return this.kitCache;
+    protected override get backgroundPicture(): string | null {
+        return this.optionalAsset(BACKGROUND);
     }
 
     createLogic(): WordBoardLogic {
@@ -83,9 +80,5 @@ export class WordBoardFactory extends GameFactory<WordBoardConfig, WordBoardComp
             body: [board, rack, actions, tools],
             all: [backdrop, title, menu, you, bag, bot, board, status, rack, actions, tools, banner],
         };
-    }
-
-    dialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.kit.dialog(settings);
     }
 }

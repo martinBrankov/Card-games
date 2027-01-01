@@ -1,5 +1,6 @@
 /** „Канонада“ rules as pure steps: a battle from a seed, aiming, driving, a shot (the recoil shakes the aim), its blast (crater, damage, cannons settling), the next turn and its wind, the end. */
-import { CANNON_X, DRIVE, FIELD, HEALTH, carve, damageOf, drive, groundAt, makeGround, seeded, shaken, standing, type Impact, type Player, type Shot } from './battlefield';
+import { CANNON_X, DRIVE, FIELD, HEALTH, carve, damageOf, drive, groundAt, makeGround, shaken, standing, type Impact, type Player, type Shot } from './battlefield';
+import { seeded } from '../base/random';
 import type { CannonsContext, CannonsEmitted, CannonsMode } from './types';
 
 export interface Step {

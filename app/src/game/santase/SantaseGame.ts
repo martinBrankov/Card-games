@@ -1,6 +1,6 @@
 import { distinctUntilChanged, map, timer, type Subscription } from 'rxjs';
 import { cardCode, type BannerMessage, type CardData, type Hand, type Settings } from '../../components';
-import { Game } from '../base/Game';
+import { ScreenGame } from '../base/ScreenGame';
 import type { GameHost, SceneSize } from '../base/GameHost';
 import { WIDE_FRAME, fitFrame, isWide } from '../base/FrameLayout';
 import type { SantaseLogic } from './SantaseLogic';
@@ -52,10 +52,8 @@ type PlayTarget = 'table' | 'talon';
  * - logic announcements (dealt, played, trick taken…) → component commands
  * - component output → other components (talon → hands, hands → table, table → trick piles)
  */
-export class SantaseGame extends Game<SantaseConfig, SantaseCommands, SantaseOutput> {
-    private readonly factory: SantaseFactory;
-    private parts!: SantaseComponents;
-    private logic!: SantaseLogic;
+export class SantaseGame extends ScreenGame<SantaseConfig, SantaseCommands, SantaseOutput, SantaseComponents, SantaseLogic> {
+    protected readonly factory: SantaseFactory;
 
     /** Cards the logic dealt / drew, waiting for the talon to hand them out. */
     private readonly pendingCards: { to: Side; card: CardData }[] = [];
@@ -70,10 +68,6 @@ export class SantaseGame extends Game<SantaseConfig, SantaseCommands, SantaseOut
         super('Santase', DEFAULT_SANTASE_CONFIG, settings, host);
         this.factory = new SantaseFactory(host, this.config);
         this.onCommand('restart', () => this.restart());
-    }
-
-    protected get assetPack() {
-        return this.factory.assetPack;
     }
 
     // ---------------------------------------------------------------- lifecycle
@@ -93,13 +87,9 @@ export class SantaseGame extends Game<SantaseConfig, SantaseCommands, SantaseOut
         this.logic.start({ rules: this.config.rules });
     }
 
-    protected teardown(): void {
+    protected override teardown(): void {
         this.bannerTimer?.unsubscribe();
-        this.logic?.destroy();
-        if (!this.parts) return;
-        const parts = this.sceneOrder();
-        this.host.scene.remove(...parts);
-        for (const part of parts) part.destroy({ children: true });
+        super.teardown();
     }
 
     private restart(): void {
@@ -108,7 +98,7 @@ export class SantaseGame extends Game<SantaseConfig, SantaseCommands, SantaseOut
         this.run();
     }
 
-    private sceneOrder() {
+    protected sceneOrder() {
         const p = this.parts;
         return [p.backdrop, p.table, p.talon, p.botTricks, p.playerTricks, p.botHand, p.botSeat, p.playerSeat, p.playerHand, p.actions, p.banner, p.history];
     }

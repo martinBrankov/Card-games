@@ -1,4 +1,5 @@
 import { AIR, BASALT, BEACON, CRYSTAL, LEAVES, LOG, MOSS, SOIL, STONE, type Block, type Island, type Vec, type WorldSize } from './types';
+import { seeded } from '../base/random';
 
 /**
  * The islands of one game, from a seed: a chain of floating islands from the start to the beacon, each a disc of moss
@@ -25,18 +26,6 @@ export interface World {
     crystals: number;
 }
 
-/** A small seeded random generator (mulberry32): the same seed gives the same islands. */
-export function random(seed: number): () => number {
-    let a = seed >>> 0;
-    return () => {
-        a = (a + 0x6d2b79f5) >>> 0;
-        let t = a;
-        t = Math.imul(t ^ (t >>> 15), t | 1);
-        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-}
-
 export function cell(size: WorldSize, x: number, y: number, z: number): number {
     return (y * size.d + z) * size.w + x;
 }
@@ -58,7 +47,7 @@ export function surface(size: WorldSize, grid: Uint8Array, x: number, z: number,
 
 /** Builds the world of a seed. */
 export function generate(seed: number): World {
-    const rand = random(seed);
+    const rand = seeded(seed);
     const pick = (min: number, max: number) => min + Math.floor(rand() * (max - min + 1));
     const size = SIZE;
     const grid = new Uint8Array(size.w * size.h * size.d);

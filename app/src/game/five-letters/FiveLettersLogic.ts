@@ -1,17 +1,8 @@
 import { enqueueActions, setup } from 'xstate';
 import { GameLogic } from '../base/GameLogic';
-import { back, createContext, guess, key, newGame, type FiveLettersInput, type Step } from './moves';
+import { commit } from '../base/step';
+import { back, createContext, guess, key, newGame, type FiveLettersInput } from './moves';
 import type { FiveLettersContext, FiveLettersEmitted, FiveLettersEvent, FiveLettersPhase } from './types';
-
-interface Enqueue {
-    assign(assigner: () => FiveLettersContext): void;
-    emit(event: FiveLettersEmitted): void;
-}
-
-function commit(enqueue: Enqueue, step: Step): void {
-    enqueue.assign(() => step.context);
-    for (const event of step.events) enqueue.emit(event);
-}
 
 const machine = setup({
     types: { input: {} as FiveLettersInput, context: {} as FiveLettersContext, events: {} as FiveLettersEvent, emitted: {} as FiveLettersEmitted, tags: {} as FiveLettersPhase },

@@ -1,17 +1,8 @@
 import { enqueueActions, setup } from 'xstate';
 import { GameLogic } from '../base/GameLogic';
-import { botPlays, createContext, mayPlay, move, newGame, type MancalaInput, type Step } from './moves';
+import { commit } from '../base/step';
+import { botPlays, createContext, mayPlay, move, newGame, type MancalaInput } from './moves';
 import type { MancalaContext, MancalaEmitted, MancalaEvent, MancalaPhase } from './types';
-
-interface Enqueue {
-    assign(assigner: () => MancalaContext): void;
-    emit(event: MancalaEmitted): void;
-}
-
-function commit(enqueue: Enqueue, step: Step): void {
-    enqueue.assign(() => step.context);
-    for (const event of step.events) enqueue.emit(event);
-}
 
 const machine = setup({
     types: { input: {} as MancalaInput, context: {} as MancalaContext, events: {} as MancalaEvent, emitted: {} as MancalaEmitted, tags: {} as MancalaPhase },

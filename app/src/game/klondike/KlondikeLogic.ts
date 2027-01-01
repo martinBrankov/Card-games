@@ -1,19 +1,9 @@
 import { enqueueActions, setup } from 'xstate';
 import { GameLogic } from '../base/GameLogic';
-import { auto, createContext, drawCards, finish, hint, move, newGame, undo, type KlondikeInput, type Step } from './moves';
+import { commit } from '../base/step';
+import { auto, createContext, drawCards, finish, hint, move, newGame, undo, type KlondikeInput } from './moves';
 import { won } from './rules';
 import type { KlondikeContext, KlondikeEmitted, KlondikeEvent, KlondikePhase } from './types';
-
-interface Enqueue {
-    assign(assigner: () => KlondikeContext): void;
-    emit(event: KlondikeEmitted): void;
-}
-
-/** Apply a pure Step: new context + its announcements. */
-function commit(enqueue: Enqueue, step: Step): void {
-    enqueue.assign(() => step.context);
-    for (const event of step.events) enqueue.emit(event);
-}
 
 const machine = setup({
     types: {

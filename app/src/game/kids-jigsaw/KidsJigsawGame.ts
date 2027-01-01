@@ -1,8 +1,7 @@
-import type { Modal, Settings } from '../../components';
+import type { Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { NEXT_ROUND_MS, starLine } from '../kids-kit/KidsKit';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { KidsJigsawFactory, type KidsJigsawComponents } from './KidsJigsawFactory';
 import type { KidsJigsawLogic } from './KidsJigsawLogic';
 import { DEFAULT_KIDS_JIGSAW_CONFIG, type KidsJigsawConfig } from './config';
@@ -27,30 +26,13 @@ type Emitted<T extends KidsJigsawEmitted['type']> = Extract<KidsJigsawEmitted, {
  * let go → DROP; on its own place it stays, on another it goes back to the tray (the loose pieces are laid out
  * again); a picture done → „Браво!“ with stars, then the next picture by itself.
  */
-export class KidsJigsawGame extends PuzzleGame<KidsJigsawConfig, KidsJigsawCommands, KidsJigsawOutput> {
-    private readonly factory: KidsJigsawFactory;
-    private logic!: KidsJigsawLogic;
+export class KidsJigsawGame extends PuzzleGame<KidsJigsawConfig, KidsJigsawCommands, KidsJigsawOutput, KidsJigsawComponents, KidsJigsawLogic> {
+    protected readonly factory: KidsJigsawFactory;
     private wait: ReturnType<typeof setTimeout> | null = null;
 
     constructor(settings: Settings<KidsJigsawConfig> | undefined, host: GameHost) {
         super('KidsJigsaw', DEFAULT_KIDS_JIGSAW_CONFIG, settings, host);
         this.factory = new KidsJigsawFactory(host, this.config);
-    }
-
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): KidsJigsawComponents {
-        return this.parts as KidsJigsawComponents;
-    }
-
-    protected screen(): KidsJigsawComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
     }
 
     protected startLogic(level: string): void {
@@ -75,7 +57,6 @@ export class KidsJigsawGame extends PuzzleGame<KidsJigsawConfig, KidsJigsawComma
     protected wire(): void {
         const p = this.p;
         const t = this.config.texts;
-        this.logic = this.factory.createLogic();
         this.listen(p.table.output.on('drop'), ({ piece, slot }) => this.logic.send({ type: 'DROP', piece, slot }));
         this.listen(p.tools.output.on('action'), () => this.newGame(this.level));
         const on = <T extends KidsJigsawEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);

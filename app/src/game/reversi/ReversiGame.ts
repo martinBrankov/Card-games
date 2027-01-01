@@ -1,8 +1,7 @@
-import type { Modal, Settings } from '../../components';
+import type { Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { fromSide, STONE_COLORS } from '../base/sides';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { ReversiFactory, type ReversiComponents } from './ReversiFactory';
 import type { ReversiLogic } from './ReversiLogic';
 import { DEFAULT_REVERSI_CONFIG, type ReversiConfig } from './config';
@@ -27,9 +26,8 @@ type Emitted<T extends ReversiEmitted['type']> = Extract<ReversiEmitted, { type:
  * taps → PLAY, the logic's board → the discs (turned ones flip over), dots on the legal places in the
  * player's turn, the counts, whose turn it is, passes and the result.
  */
-export class ReversiGame extends PuzzleGame<ReversiConfig, ReversiCommands, ReversiOutput> {
-    private readonly factory: ReversiFactory;
-    private logic!: ReversiLogic;
+export class ReversiGame extends PuzzleGame<ReversiConfig, ReversiCommands, ReversiOutput, ReversiComponents, ReversiLogic> {
+    protected readonly factory: ReversiFactory;
     /** The pictures of the player's and the opponent's, as against the computer. */
     private stoneImages: (string | null)[] = [];
 
@@ -38,32 +36,12 @@ export class ReversiGame extends PuzzleGame<ReversiConfig, ReversiCommands, Reve
         this.factory = new ReversiFactory(host, this.config);
     }
 
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): ReversiComponents {
-        return this.parts as ReversiComponents;
-    }
-
-    protected screen(): ReversiComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
-    }
-
     protected startLogic(level: string): void {
         this.logic.start({ level, botDelay: this.config.botDelay });
     }
 
     protected newGame(level: string): void {
         this.logic.send({ type: 'NEW_GAME', level });
-    }
-
-    protected stopLogic(): void {
-        this.logic?.destroy();
     }
 
     private phase(): ReversiPhase | null {
@@ -79,7 +57,6 @@ export class ReversiGame extends PuzzleGame<ReversiConfig, ReversiCommands, Reve
     protected wire(): void {
         const p = this.p;
         const t = this.config.texts;
-        this.logic = this.factory.createLogic();
         const { blackImage, whiteImage } = p.board.settings.assets;
         this.stoneImages = [blackImage, whiteImage];
         this.listen(p.board.output.on('tap'), (cell) => this.logic.send({ type: 'PLAY', cell }));

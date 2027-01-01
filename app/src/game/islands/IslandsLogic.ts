@@ -1,17 +1,8 @@
 import { enqueueActions, setup } from 'xstate';
 import { GameLogic } from '../base/GameLogic';
-import { createContext, hint, newGame, reset, swipe, tap, undo, type IslandsInput, type Step } from './moves';
+import { commit } from '../base/step';
+import { createContext, hint, newGame, reset, swipe, tap, undo, type IslandsInput } from './moves';
 import type { IslandsContext, IslandsEmitted, IslandsEvent, IslandsPhase } from './types';
-
-interface Enqueue {
-    assign(assigner: () => IslandsContext): void;
-    emit(event: IslandsEmitted): void;
-}
-
-function commit(enqueue: Enqueue, step: Step): void {
-    enqueue.assign(() => step.context);
-    for (const event of step.events) enqueue.emit(event);
-}
 
 const machine = setup({
     types: { input: {} as IslandsInput, context: {} as IslandsContext, events: {} as IslandsEvent, emitted: {} as IslandsEmitted, tags: {} as IslandsPhase },

@@ -1,18 +1,8 @@
 import { enqueueActions, setup } from 'xstate';
 import { GameLogic } from '../base/GameLogic';
-import { createContext, erase, hint, newGame, note, outOfMistakes, put, solved, undo, type Step, type SudokuInput } from './moves';
+import { commit } from '../base/step';
+import { createContext, erase, hint, newGame, note, outOfMistakes, put, solved, undo, type SudokuInput } from './moves';
 import type { SudokuContext, SudokuEmitted, SudokuEvent, SudokuPhase } from './types';
-
-interface Enqueue {
-    assign(assigner: () => SudokuContext): void;
-    emit(event: SudokuEmitted): void;
-}
-
-/** Apply a pure Step: new context + its announcements. */
-function commit(enqueue: Enqueue, step: Step): void {
-    enqueue.assign(() => step.context);
-    for (const event of step.events) enqueue.emit(event);
-}
 
 const machine = setup({
     types: {

@@ -1,17 +1,8 @@
 import { enqueueActions, setup } from 'xstate';
 import { GameLogic } from '../base/GameLogic';
-import { betStep, broke, createContext, refill, roll, toggle, type CrapsInput, type Step } from './moves';
+import { commit } from '../base/step';
+import { betStep, broke, createContext, refill, roll, toggle, type CrapsInput } from './moves';
 import type { CrapsContext, CrapsEmitted, CrapsEvent, CrapsPhase } from './types';
-
-interface Enqueue {
-    assign(assigner: () => CrapsContext): void;
-    emit(event: CrapsEmitted): void;
-}
-
-function commit(enqueue: Enqueue, step: Step): void {
-    enqueue.assign(() => step.context);
-    for (const event of step.events) enqueue.emit(event);
-}
 
 const machine = setup({
     types: {

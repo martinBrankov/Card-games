@@ -1,8 +1,8 @@
-import { ActionBar, Modal, SpinWheel, TextPlate, type WheelSector } from '../../components';
+import { ActionBar, SpinWheel, TextPlate, type WheelSector } from '../../components';
+import { PuzzleFactory } from '../puzzle-kit/PuzzleFactory';
 import { GameFactory } from '../base/GameFactory';
 import { picturePlate, pictureButton } from '../skins/pictureLooks';
-import { GOLD, GoldSkin } from '../skins/GoldSkin';
-import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
+import { PUZZLE_WIDE_ROLES } from '../puzzle-kit/PuzzleKit';
 import type { PuzzleScreen } from '../puzzle-kit/PuzzleGame';
 import { times } from '../casino-kit/bank';
 import { WheelLogic } from './WheelLogic';
@@ -48,14 +48,11 @@ export function sectorLook(m: number): WheelSector {
 }
 
 /** Creates the „Колело на късмета“ screen in the gold skin: the wheel, the result panel, the bets and the spin button. */
-export class WheelFactory extends GameFactory<WheelConfig, WheelComponents, WheelLogic> {
-    protected readonly assetRoles = PUZZLE_ROLES;
+export class WheelFactory extends PuzzleFactory<WheelConfig, WheelComponents, WheelLogic> {
     protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...Object.values(WHEEL_ART), TITLE, BACKGROUND];
-    private kitCache: PuzzleKit | null = null;
 
-    private get kit(): PuzzleKit {
-        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles), this.optionalAsset(BACKGROUND));
-        return this.kitCache;
+    protected override get backgroundPicture(): string | null {
+        return this.optionalAsset(BACKGROUND);
     }
 
     private art(key: keyof typeof WHEEL_ART): string | null {
@@ -112,9 +109,5 @@ export class WheelFactory extends GameFactory<WheelConfig, WheelComponents, Whee
             body: [wheel, result, bets, spins],
             all: [backdrop, title, menu, bank, win, wheel, result, bets, spins, banner],
         };
-    }
-
-    dialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.kit.dialog(settings);
     }
 }

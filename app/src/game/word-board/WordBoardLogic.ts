@@ -1,17 +1,8 @@
 import { enqueueActions, setup } from 'xstate';
 import { GameLogic } from '../base/GameLogic';
-import { botPlays, createContext, exchange, newGame, pass, play, type WordBoardInput, type Step } from './moves';
+import { commit } from '../base/step';
+import { botPlays, createContext, exchange, newGame, pass, play, type WordBoardInput } from './moves';
 import type { WordBoardContext, WordBoardEmitted, WordBoardEvent, WordBoardPhase } from './types';
-
-interface Enqueue {
-    assign(assigner: () => WordBoardContext): void;
-    emit(event: WordBoardEmitted): void;
-}
-
-function commit(enqueue: Enqueue, step: Step): void {
-    enqueue.assign(() => step.context);
-    for (const event of step.events) enqueue.emit(event);
-}
 
 const machine = setup({
     types: { input: {} as WordBoardInput, context: {} as WordBoardContext, events: {} as WordBoardEvent, emitted: {} as WordBoardEmitted, tags: {} as WordBoardPhase },

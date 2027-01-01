@@ -49,7 +49,7 @@ play.commands.emit('setDisabled', true);
 play.configure({ texts: { label: 'Изчакай…' } });   // входът може да се сменя и после
 ```
 
-Настройките се подават частично (`Settings<Config>` е дълбоко частичен тип) и се сливат с `DEFAULTS` на класа. `configure()` слива нови настройки и рисува наново.
+Настройките се подават частично (`Settings<Config>` е дълбоко частичен тип) и се сливат с `DEFAULTS` на класа. `configure()` слива нови настройки и рисува наново, само ако нещо се е променило: игра може спокойно да праща едно и също на всеки кадър.
 
 ## Сигнален бъс
 
@@ -166,7 +166,7 @@ src/
   elements/                   base/ (Element, Control, SignalBus, skin, theme, tween, motion, effects) + елементите
   components/                 base/ (Component, decks) + компонентите
   game/
-    base/                     Game, GameFactory, GameLogic, GameHost
+    base/                     Game, ScreenGame, GameFactory, GameLogic, GameHost, step (commit), random
     skins/                    GoldSkin
     online/                   общите маси: TableServer, MachineTable, ArcadeTable, запознаване, гледане
     puzzle-kit/, casino-kit/, …  общата основа на пъзелите, настолните и казино игрите

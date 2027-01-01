@@ -1,7 +1,6 @@
-import type { GridCell, Modal, Settings } from '../../components';
+import type { GridCell, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame, clock } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { MINE_COLORS, MinesFactory, type MinesComponents } from './MinesFactory';
 import type { MinesLogic } from './MinesLogic';
 import { DEFAULT_MINES_CONFIG, type MinesConfig } from './config';
@@ -30,30 +29,13 @@ const PHASES: MinesPhase[] = ['playing', 'won', 'lost'];
  * This class connects the field (`CellGrid`) and the buttons to `MinesLogic` and draws the state:
  * closed cells raised, flags, open numbers in their colours, and at the end the mines and wrong flags.
  */
-export class MinesGame extends PuzzleGame<MinesConfig, MinesCommands, MinesOutput> {
-    private readonly factory: MinesFactory;
-    private logic!: MinesLogic;
+export class MinesGame extends PuzzleGame<MinesConfig, MinesCommands, MinesOutput, MinesComponents, MinesLogic> {
+    protected readonly factory: MinesFactory;
     private flagMode = false;
 
     constructor(settings: Settings<MinesConfig> | undefined, host: GameHost) {
         super('Minesweeper', DEFAULT_MINES_CONFIG, settings, host);
         this.factory = new MinesFactory(host, this.config);
-    }
-
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): MinesComponents {
-        return this.parts as MinesComponents;
-    }
-
-    protected screen(): MinesComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
     }
 
     protected startLogic(level: string): void {
@@ -64,10 +46,6 @@ export class MinesGame extends PuzzleGame<MinesConfig, MinesCommands, MinesOutpu
         this.logic.send({ type: 'NEW_GAME', level });
     }
 
-    protected stopLogic(): void {
-        this.logic?.destroy();
-    }
-
     private phase(): MinesPhase | null {
         const s = this.logic.snapshot;
         return s ? PHASES.find((p) => s.hasTag(p)) ?? null : null;
@@ -75,7 +53,6 @@ export class MinesGame extends PuzzleGame<MinesConfig, MinesCommands, MinesOutpu
 
     protected wire(): void {
         const p = this.p;
-        this.logic = this.factory.createLogic();
         this.listen(p.grid.output.on('tap'), (cell) => this.logic.send(this.flagMode ? { type: 'FLAG', cell } : { type: 'REVEAL', cell }));
         this.listen(p.grid.output.on('hold'), (cell) => this.logic.send({ type: 'FLAG', cell }));
         this.listen(p.tools.output.on('action'), (id) => {

@@ -1,8 +1,7 @@
 import { readJson, readNumber, type GameStorage } from '../base/GameStorage';
-import type { Modal, Settings } from '../../components';
+import type { Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { SlideMergeFactory, type SlideMergeComponents } from './SlideMergeFactory';
 import type { SlideMergeLogic } from './SlideMergeLogic';
 import { DEFAULT_SLIDE_MERGE_CONFIG, type SlideMergeConfig } from './config';
@@ -44,31 +43,14 @@ const loadBest = (storage: GameStorage, level: string) => readNumber(storage, be
  * `SlideMergeLogic`: swipes → SWIPE, the logic's moves → slides, merges and new treasures; it keeps
  * the record per level and the game in progress (a reload goes on where it was).
  */
-export class SlideMergeGame extends PuzzleGame<SlideMergeConfig, SlideMergeCommands, SlideMergeOutput> {
-    private readonly factory: SlideMergeFactory;
-    private logic!: SlideMergeLogic;
+export class SlideMergeGame extends PuzzleGame<SlideMergeConfig, SlideMergeCommands, SlideMergeOutput, SlideMergeComponents, SlideMergeLogic> {
+    protected readonly factory: SlideMergeFactory;
     /** The banner shows the goal: it goes with the next swipe. */
     private goalBanner = false;
 
     constructor(settings: Settings<SlideMergeConfig> | undefined, host: GameHost) {
         super('SlideMerge', DEFAULT_SLIDE_MERGE_CONFIG, settings, host);
         this.factory = new SlideMergeFactory(host, this.config);
-    }
-
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): SlideMergeComponents {
-        return this.parts as SlideMergeComponents;
-    }
-
-    protected screen(): SlideMergeComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
     }
 
     protected startLogic(level: string): void {
@@ -82,13 +64,8 @@ export class SlideMergeGame extends PuzzleGame<SlideMergeConfig, SlideMergeComma
         this.logic.send({ type: 'NEW_GAME', level, best: loadBest(this.host.storage, level) });
     }
 
-    protected stopLogic(): void {
-        this.logic?.destroy();
-    }
-
     protected wire(): void {
         const p = this.p;
-        this.logic = this.factory.createLogic();
         this.listen(p.grid.output.on('swipe'), (direction) => this.logic.send({ type: 'SWIPE', direction }));
         this.listen(p.tools.output.on('action'), () => this.newGame(this.level));
         const on = <T extends SlideMergeEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);

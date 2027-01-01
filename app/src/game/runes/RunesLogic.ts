@@ -1,20 +1,9 @@
 import { enqueueActions, setup } from 'xstate';
 import { GameLogic } from '../base/GameLogic';
+import { commit } from '../base/step';
 import { HUMAN } from './rules';
-import { botMove, canDraw, canEndTurn, createContext, deal, draw, endTurn, isOver, legalIds, play, type Step } from './moves';
+import { botMove, canDraw, canEndTurn, createContext, deal, draw, endTurn, isOver, legalIds, play } from './moves';
 import type { RunesContext, RunesEmitted, RunesEvent, RunesInput, RunesPhase } from './types';
-
-/** The bits of XState's `enqueue` that a Step needs. */
-interface Enqueue {
-    assign(assigner: () => RunesContext): void;
-    emit(event: RunesEmitted): void;
-}
-
-/** Apply a pure Step: new context + its announcements. */
-function commit(enqueue: Enqueue, step: Step): void {
-    enqueue.assign(() => step.context);
-    for (const event of step.events) enqueue.emit(event);
-}
 
 const runesMachine = setup({
     types: {

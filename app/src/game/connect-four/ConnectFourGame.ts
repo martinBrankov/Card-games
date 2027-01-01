@@ -1,8 +1,7 @@
-import type { Modal, Settings } from '../../components';
+import type { Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { fromSide } from '../base/sides';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { ConnectFourFactory, type ConnectFourComponents } from './ConnectFourFactory';
 import type { ConnectFourLogic } from './ConnectFourLogic';
 import { DEFAULT_CONNECT_FOUR_CONFIG, type ConnectFourConfig } from './config';
@@ -25,9 +24,8 @@ type Emitted<T extends ConnectFourEmitted['type']> = Extract<ConnectFourEmitted,
  * `ConnectFourLogic`: a tapped column → PLAY, the logic's board → the discs (new ones drop in), the
  * winning four ringed, the score.
  */
-export class ConnectFourGame extends PuzzleGame<ConnectFourConfig, ConnectFourCommands, ConnectFourOutput> {
-    private readonly factory: ConnectFourFactory;
-    private logic!: ConnectFourLogic;
+export class ConnectFourGame extends PuzzleGame<ConnectFourConfig, ConnectFourCommands, ConnectFourOutput, ConnectFourComponents, ConnectFourLogic> {
+    protected readonly factory: ConnectFourFactory;
     /** The discs of the player and the opponent, as against the computer. */
     private discs!: ConnectFourComponents['board']['settings']['assets'];
 
@@ -36,32 +34,12 @@ export class ConnectFourGame extends PuzzleGame<ConnectFourConfig, ConnectFourCo
         this.factory = new ConnectFourFactory(host, this.config);
     }
 
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): ConnectFourComponents {
-        return this.parts as ConnectFourComponents;
-    }
-
-    protected screen(): ConnectFourComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
-    }
-
     protected startLogic(level: string): void {
         this.logic.start({ level, botDelay: this.config.botDelay });
     }
 
     protected newGame(level: string): void {
         this.logic.send({ type: 'NEW_GAME', level });
-    }
-
-    protected stopLogic(): void {
-        this.logic?.destroy();
     }
 
     private phase(): ConnectFourPhase | null {
@@ -77,7 +55,6 @@ export class ConnectFourGame extends PuzzleGame<ConnectFourConfig, ConnectFourCo
     protected wire(): void {
         const p = this.p;
         const t = this.config.texts;
-        this.logic = this.factory.createLogic();
         this.discs = p.board.settings.assets;
         this.listen(p.board.output.on('tap'), (column) => this.logic.send({ type: 'PLAY', column }));
         this.listen(p.tools.output.on('action'), () => this.newGame(this.level));

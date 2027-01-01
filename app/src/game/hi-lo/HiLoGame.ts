@@ -1,8 +1,7 @@
-import type { CardData, Modal, Settings } from '../../components';
+import type { CardData, Settings } from '../../components';
 import { deckCards } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { chips, loadBank, saveBank, times } from '../casino-kit/bank';
 import { HiLoFactory, type HiLoComponents } from './HiLoFactory';
 import type { HiLoLogic } from './HiLoLogic';
@@ -35,29 +34,12 @@ const randomCard = (): CardData => DECK[Math.floor(Math.random() * DECK.length)]
  * „По-висока / по-ниска“: bet, a card goes up, guess higher or lower – each right guess multiplies the pot by its
  * odds (× 0,96), equal changes nothing, wrong loses it; „Вземи“ banks the pot. Every card is from a full deck.
  */
-export class HiLoGame extends PuzzleGame<HiLoConfig, HiLoCommands, HiLoOutput> {
-    private readonly factory: HiLoFactory;
-    private logic!: HiLoLogic;
+export class HiLoGame extends PuzzleGame<HiLoConfig, HiLoCommands, HiLoOutput, HiLoComponents, HiLoLogic> {
+    protected readonly factory: HiLoFactory;
 
     constructor(settings: Settings<HiLoConfig> | undefined, host: GameHost) {
         super('HiLo', DEFAULT_HI_LO_CONFIG, settings, host);
         this.factory = new HiLoFactory(host, this.config);
-    }
-
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): HiLoComponents {
-        return this.parts as HiLoComponents;
-    }
-
-    protected screen(): HiLoComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
     }
 
     protected startLogic(): void {
@@ -70,14 +52,9 @@ export class HiLoGame extends PuzzleGame<HiLoConfig, HiLoCommands, HiLoOutput> {
         if (this.logic.snapshot?.hasTag('playing')) this.logic.send({ type: 'CASH' });
     }
 
-    protected stopLogic(): void {
-        this.logic?.destroy();
-    }
-
     protected wire(): void {
         const p = this.p;
         const t = this.config.texts;
-        this.logic = this.factory.createLogic();
         this.listen(p.bets.output.on('action'), (id) => {
             if (id === 'BET_DOWN' || id === 'BET_UP') this.logic.send({ type: 'BET_STEP', step: id === 'BET_UP' ? 1 : -1 });
         });

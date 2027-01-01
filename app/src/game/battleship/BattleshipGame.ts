@@ -1,6 +1,6 @@
 import { type Subscription } from 'rxjs';
-import { type Modal, type Settings } from '../../components';
-import { Game } from '../base/Game';
+import type { Settings } from '../../components';
+import { ScreenGame } from '../base/ScreenGame';
 import type { GameHost, SceneSize } from '../base/GameHost';
 import { placeInTopRow, type Placeable } from '../base/FrameLayout';
 import { BattleshipFactory, type BattleshipComponents } from './BattleshipFactory';
@@ -40,23 +40,13 @@ const FRAME = { width: 400, height: 808 };
  * - the logic's state → both charts (ships, shots, aim), the plates, the buttons
  * - announcements (shot, gameOver) → banner and output signals
  */
-export class BattleshipGame extends Game<BattleshipConfig, BattleshipCommands, BattleshipOutput> {
-    private readonly factory: BattleshipFactory;
-    private parts!: BattleshipComponents;
-    private logic!: BattleshipLogic;
-    private size: SceneSize = { width: FRAME.width, height: FRAME.height };
-    private dialog: Modal | null = null;
-    /** „Правила“ was chosen: show the rules when the menu is gone. */
-    private rulesNext = false;
+export class BattleshipGame extends ScreenGame<BattleshipConfig, BattleshipCommands, BattleshipOutput, BattleshipComponents, BattleshipLogic> {
+    protected readonly factory: BattleshipFactory;
 
     constructor(settings: Settings<BattleshipConfig> | undefined, host: GameHost) {
         super('Battleship', DEFAULT_BATTLESHIP_CONFIG, settings, host);
         this.factory = new BattleshipFactory(host, this.config);
         this.onCommand('restart', () => this.restart());
-    }
-
-    protected get assetPack() {
-        return this.factory.assetPack;
     }
 
     // ---------------------------------------------------------------- lifecycle
@@ -75,14 +65,9 @@ export class BattleshipGame extends Game<BattleshipConfig, BattleshipCommands, B
         this.logic.send({ type: 'RANDOMIZE' });
     }
 
-    protected teardown(): void {
+    protected override teardown(): void {
         if (this.parts) this.stopCamera();
-        this.closeDialog();
-        this.logic?.destroy(); // stops the machine, so a waiting bot turn is released too
-        if (!this.parts) return;
-        const parts = this.sceneOrder();
-        this.host.scene.remove(...parts);
-        for (const part of parts) part.destroy({ children: true });
+        super.teardown();
     }
 
     private restart(): void {
@@ -93,7 +78,7 @@ export class BattleshipGame extends Game<BattleshipConfig, BattleshipCommands, B
         this.logic.send({ type: 'RANDOMIZE' });
     }
 
-    private sceneOrder() {
+    protected sceneOrder() {
         const p = this.parts;
         return [p.backdrop, p.sea, p.enemyBoard, p.fleetBoard, p.salvo, p.title, p.menu, p.botName, p.botPortrait, p.status, p.fleetHeading, p.playerPortrait, p.fire, p.tools, p.banner];
     }
@@ -116,7 +101,7 @@ export class BattleshipGame extends Game<BattleshipConfig, BattleshipCommands, B
 
     private fire(): void {
         const ctx = this.logic.snapshot?.context;
-        if (!ctx || this.move || this.dialog || ctx.target === null || !this.logic.can({ type: 'FIRE' })) return;
+        if (!ctx || this.move || this.dialogOpen || ctx.target === null || !this.logic.can({ type: 'FIRE' })) return;
         const source = firingShip(ctx.placements, ctx.shotsAtPlayer, ctx.shotsAtBot.filter(Boolean).length);
         this.begin('out', source, ctx.target);
     }
@@ -135,7 +120,7 @@ export class BattleshipGame extends Game<BattleshipConfig, BattleshipCommands, B
         this.frames = this.sceneFrames().subscribe(({ elapsed }) => {
             const dt = Math.min(0.06, (elapsed - last) / 1000);
             last = elapsed;
-            if (!this.dialog && !this.host.page.hidden) this.advance(dt);
+            if (!this.dialogOpen && !this.host.page.hidden) this.advance(dt);
         });
     }
 
@@ -369,55 +354,18 @@ export class BattleshipGame extends Game<BattleshipConfig, BattleshipCommands, B
         this.parts.banner.commands.emit('hide');
     }
 
-    private openMenu(message = ''): void {
-        const m = this.config.texts.menu;
-        this.openDialog(
-            this.factory.dialog({ title: m.title, message, buttons: [{ label: m.newGame, value: 'new', gold: true }, { label: m.rules, value: 'rules' }, { label: m.back, value: 'back' }] }),
-            (value) => {
-                if (value === 'new') this.restart();
-                if (value === 'rules') this.rulesNext = true;
-            },
-        );
-    }
-
-    private openDialog(dialog: Modal, onChoice: (value: string) => void): void {
-        if (this.dialog) {
-            dialog.destroy({ children: true }); // one dialog at a time: the new one is not shown, so free it
-            return;
-        }
-        this.dialog = dialog;
-        this.host.scene.add(dialog);
-        dialog.commands.emit('setScreen', this.size);
-        dialog.output.on('close').subscribe(onChoice);
-        dialog.output.on('closed').subscribe(() => {
-            this.closeDialog(dialog);
-            this.openRulesIfAsked();
-        });
-    }
-
-    /** „Правила“ in the menu: the rules open once the menu has faded out (its `closed`), not after a guessed delay. */
-    private openRulesIfAsked(): void {
-        if (!this.rulesNext) return;
-        this.rulesNext = false;
-        this.openMenu(this.config.texts.rules);
-    }
-
-    private closeDialog(dialog: Modal | null = this.dialog): void {
-        if (!dialog) return;
-        if (this.dialog === dialog) this.dialog = null;
-        this.host.scene.remove(dialog);
-        dialog.destroy({ children: true });
+    private openMenu(): void {
+        this.showMenu(this.config.texts, (dialog) => this.factory.dialog(dialog), () => this.restart());
     }
 
     // ---------------------------------------------------------------- layout
 
     protected layout(size: SceneSize): void {
-        this.size = size;
+        this.setScreen(size);
         const { width, height } = size;
         const p = this.parts;
         p.backdrop.commands.emit('setSize', { width, height });
         p.sea.commands.emit('setSize', { width, height });
-        this.dialog?.commands.emit('setScreen', size);
         const ui = Math.min(width / 400, height / 580, 1.35);
         const left = (width - 400 * ui) / 2;
         const place = (part: Placeable, x: number, y: number) => {

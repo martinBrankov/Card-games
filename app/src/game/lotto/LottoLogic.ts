@@ -1,18 +1,9 @@
 import { enqueueActions, setup } from 'xstate';
 import { GameLogic } from '../base/GameLogic';
-import { betStep, broke, clearPicks, createContext, play, quick, refill, settle, toggle, type LottoInput, type Step } from './moves';
+import { commit } from '../base/step';
+import { betStep, broke, clearPicks, createContext, play, quick, refill, settle, toggle, type LottoInput } from './moves';
 import { PICKS } from './rules';
 import type { LottoContext, LottoEmitted, LottoEvent, LottoPhase } from './types';
-
-interface Enqueue {
-    assign(assigner: () => LottoContext): void;
-    emit(event: LottoEmitted): void;
-}
-
-function commit(enqueue: Enqueue, step: Step): void {
-    enqueue.assign(() => step.context);
-    for (const event of step.events) enqueue.emit(event);
-}
 
 const machine = setup({
     types: {

@@ -1,16 +1,7 @@
 import { enqueueActions, setup } from 'xstate';
 import { GameLogic } from '../base/GameLogic';
-import { createContext, landed, missed, start, type CraneContext, type CraneEmitted, type CraneEvent, type CraneInput, type CranePhase, type Step } from './moves';
-
-interface Enqueue {
-    assign(assigner: () => CraneContext): void;
-    emit(event: CraneEmitted): void;
-}
-
-function commit(enqueue: Enqueue, step: Step): void {
-    enqueue.assign(() => step.context);
-    for (const event of step.events) enqueue.emit(event);
-}
+import { commit } from '../base/step';
+import { createContext, landed, missed, start, type CraneContext, type CraneEmitted, type CraneEvent, type CraneInput, type CranePhase } from './moves';
 
 const machine = setup({
     types: {

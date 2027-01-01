@@ -1,17 +1,8 @@
 import { enqueueActions, setup } from 'xstate';
 import { GameLogic } from '../base/GameLogic';
-import { createContext, holeDone, isLastHole, maxedOut, next, shot, water, type MiniGolfInput, type Step } from './moves';
+import { commit } from '../base/step';
+import { createContext, holeDone, isLastHole, maxedOut, next, shot, water, type MiniGolfInput } from './moves';
 import type { MiniGolfContext, MiniGolfEmitted, MiniGolfEvent, MiniGolfPhase } from './types';
-
-interface Enqueue {
-    assign(assigner: () => MiniGolfContext): void;
-    emit(event: MiniGolfEmitted): void;
-}
-
-function commit(enqueue: Enqueue, step: Step): void {
-    enqueue.assign(() => step.context);
-    for (const event of step.events) enqueue.emit(event);
-}
 
 const machine = setup({
     types: {

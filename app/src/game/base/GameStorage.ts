@@ -46,6 +46,14 @@ export function writeLevel(storage: GameStorage, key: string, level: string, val
     writeJson(storage, key, { ...readLevels(storage, key), [level]: value });
 }
 
+/** Keep a result of a level when it beats the best one so far; true = a record. `fewer`: the smaller number wins (darts, moves). */
+export function keepBest(storage: GameStorage, key: string, level: string, value: number, fewer = false): boolean {
+    const best = readLevels(storage, key)[level];
+    if (fewer ? best !== undefined && value >= best : value <= (best ?? 0)) return false;
+    writeLevel(storage, key, level, value);
+    return true;
+}
+
 /** Add to one level's count (wins, solved puzzles) and return the new count. */
 export function addToLevel(storage: GameStorage, key: string, level: string, by = 1): number {
     const count = (readLevels(storage, key)[level] ?? 0) + by;

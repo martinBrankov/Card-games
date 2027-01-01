@@ -1,7 +1,7 @@
-import { Modal, PhysicsField, PowerMeter, TextPlate } from '../../components';
+import { PhysicsField, PowerMeter, TextPlate } from '../../components';
+import { PuzzleFactory } from '../puzzle-kit/PuzzleFactory';
 import { GameFactory } from '../base/GameFactory';
-import { GOLD, GoldSkin } from '../skins/GoldSkin';
-import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
+import { PUZZLE_WIDE_ROLES } from '../puzzle-kit/PuzzleKit';
 import type { PuzzleScreen } from '../puzzle-kit/PuzzleGame';
 import { COURSE } from './course';
 import { MiniGolfLogic } from './MiniGolfLogic';
@@ -35,14 +35,11 @@ const TITLE = 'miniGolfTitle';
 const BACKGROUND = GameFactory.backgroundRole('mini-golf');
 
 /** Creates the „Мини голф“ screen in the gold skin: the course (physics field), the hole and strokes plates and the power meter. */
-export class MiniGolfFactory extends GameFactory<MiniGolfConfig, MiniGolfComponents, MiniGolfLogic> {
-    protected readonly assetRoles = PUZZLE_ROLES;
+export class MiniGolfFactory extends PuzzleFactory<MiniGolfConfig, MiniGolfComponents, MiniGolfLogic> {
     protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...Object.values(MINI_GOLF_ART), TITLE, BACKGROUND];
-    private kitCache: PuzzleKit | null = null;
 
-    private get kit(): PuzzleKit {
-        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles), this.optionalAsset(BACKGROUND));
-        return this.kitCache;
+    protected override get backgroundPicture(): string | null {
+        return this.optionalAsset(BACKGROUND);
     }
 
     art(key: keyof typeof MINI_GOLF_ART): string | null {
@@ -72,9 +69,5 @@ export class MiniGolfFactory extends GameFactory<MiniGolfConfig, MiniGolfCompone
             body: [field, power],
             all: [backdrop, title, menu, hole, strokes, field, power, banner],
         };
-    }
-
-    dialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.kit.dialog(settings);
     }
 }

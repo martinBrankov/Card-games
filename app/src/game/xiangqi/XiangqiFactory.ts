@@ -1,7 +1,7 @@
-import { ActionBar, Modal, PointBoard, type PlayerScore, TextPlate } from '../../components';
+import { ActionBar, PointBoard, type PlayerScore, TextPlate } from '../../components';
+import { PuzzleFactory } from '../puzzle-kit/PuzzleFactory';
 import { GameFactory } from '../base/GameFactory';
-import { GOLD, GoldSkin } from '../skins/GoldSkin';
-import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
+import { PUZZLE_WIDE_ROLES } from '../puzzle-kit/PuzzleKit';
 import type { PuzzleScreen } from '../puzzle-kit/PuzzleGame';
 import { XiangqiLogic } from './XiangqiLogic';
 import type { XiangqiConfig } from './config';
@@ -33,14 +33,11 @@ const MARKS = [
 ];
 
 /** Creates the „Китайски шах“ screen in the gold skin: the board of points with its river and palaces, the score and the turn. */
-export class XiangqiFactory extends GameFactory<XiangqiConfig, XiangqiComponents, XiangqiLogic> {
-    protected readonly assetRoles = PUZZLE_ROLES;
+export class XiangqiFactory extends PuzzleFactory<XiangqiConfig, XiangqiComponents, XiangqiLogic> {
     protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...XIANGQI_PIECES.red, ...XIANGQI_PIECES.black, BOARD, TITLE, BACKGROUND];
-    private kitCache: PuzzleKit | null = null;
 
-    private get kit(): PuzzleKit {
-        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles), this.optionalAsset(BACKGROUND));
-        return this.kitCache;
+    protected override get backgroundPicture(): string | null {
+        return this.optionalAsset(BACKGROUND);
     }
 
     createLogic(): XiangqiLogic {
@@ -87,9 +84,5 @@ export class XiangqiFactory extends GameFactory<XiangqiConfig, XiangqiComponents
             body: [board, tools],
             all: [backdrop, title, menu, you, moves, bot, board, status, tools, banner],
         };
-    }
-
-    dialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.kit.dialog(settings);
     }
 }

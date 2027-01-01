@@ -1,6 +1,6 @@
-import { readLevels, writeLevel } from '../base/GameStorage';
+import { keepBest, readLevels } from '../base/GameStorage';
 import { type Subscription } from 'rxjs';
-import type { Modal, Settings } from '../../components';
+import type { Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
 import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
@@ -38,9 +38,8 @@ const BURSTS = { probe: { size: 18, colour: 0xd9a6ff }, rock: { size: 24, colour
  * moves by as much as the finger slides (a little more), so the finger never hides it. The field gets the state
  * each frame and a burst of sparks for every hit; short messages (a wave, a pickup, a lost life) stay a moment.
  */
-export class SpaceShooterGame extends PuzzleGame<SpaceShooterConfig, SpaceShooterCommands, SpaceShooterOutput> {
-    private readonly factory: SpaceShooterFactory;
-    private logic!: SpaceShooterLogic;
+export class SpaceShooterGame extends PuzzleGame<SpaceShooterConfig, SpaceShooterCommands, SpaceShooterOutput, SpaceShooterComponents, SpaceShooterLogic> {
+    protected readonly factory: SpaceShooterFactory;
     private loop: Subscription | null = null;
     private grip: { finger: number; ship: number } | null = null;
     private message = { text: '', until: 0 };
@@ -49,22 +48,6 @@ export class SpaceShooterGame extends PuzzleGame<SpaceShooterConfig, SpaceShoote
     constructor(settings: Settings<SpaceShooterConfig> | undefined, host: GameHost) {
         super('SpaceShooter', DEFAULT_SPACE_SHOOTER_CONFIG, settings, host);
         this.factory = new SpaceShooterFactory(host, this.config);
-    }
-
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): SpaceShooterComponents {
-        return this.parts as SpaceShooterComponents;
-    }
-
-    protected screen(): SpaceShooterComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
     }
 
     protected override openMenu(message = '', page = -1): void {
@@ -147,7 +130,6 @@ export class SpaceShooterGame extends PuzzleGame<SpaceShooterConfig, SpaceShoote
     protected wire(): void {
         const p = this.p;
         const t = this.config.texts;
-        this.logic = this.factory.createLogic();
         this.listen(p.space.output.on('press'), (x) => {
             const ship = this.logic.snapshot?.context.ship.x ?? x;
             this.grip = { finger: x, ship };
@@ -183,9 +165,7 @@ export class SpaceShooterGame extends PuzzleGame<SpaceShooterConfig, SpaceShoote
         });
         on('over', (e) => {
             this.grip = null;
-            const best = readLevels(this.host.storage, BEST_KEY)[this.level] ?? 0;
-            const record = e.score > best;
-            if (record) writeLevel(this.host.storage, BEST_KEY, this.level, e.score);
+            const record = keepBest(this.host.storage, BEST_KEY, this.level, e.score);
             this.showBanner({ title: e.won ? t.cleared : t.over, subtitle: t.overDetails.replace('{score}', String(e.score)).replace('{wave}', String(e.wave)) + (record ? t.record : ''), tone: e.won || record ? 'success' : 'info' });
             if (!e.won) this.notify('over');
         });

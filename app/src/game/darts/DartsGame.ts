@@ -1,8 +1,7 @@
-import { readLevels, writeLevel } from '../base/GameStorage';
-import type { Modal, Settings } from '../../components';
+import { keepBest } from '../base/GameStorage';
+import type { Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { DartsFactory, type DartsComponents } from './DartsFactory';
 import type { DartsLogic } from './DartsLogic';
 import { DEFAULT_DARTS_CONFIG, type DartsConfig } from './config';
@@ -24,32 +23,13 @@ type Emitted<T extends DartsEmitted['type']> = Extract<DartsEmitted, { type: T }
 
 const BEST_KEY = 'darts.best';
 
-/** The fewest darts per level. */
-
 /** „Дартс“: the finger aims and throws on the board (`DartBoard`); the logic lands, scores and counts down. */
-export class DartsGame extends PuzzleGame<DartsConfig, DartsCommands, DartsOutput> {
-    private readonly factory: DartsFactory;
-    private logic!: DartsLogic;
+export class DartsGame extends PuzzleGame<DartsConfig, DartsCommands, DartsOutput, DartsComponents, DartsLogic> {
+    protected readonly factory: DartsFactory;
 
     constructor(settings: Settings<DartsConfig> | undefined, host: GameHost) {
         super('Darts', DEFAULT_DARTS_CONFIG, settings, host);
         this.factory = new DartsFactory(host, this.config);
-    }
-
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): DartsComponents {
-        return this.parts as DartsComponents;
-    }
-
-    protected screen(): DartsComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
     }
 
     protected startLogic(level: string): void {
@@ -60,14 +40,9 @@ export class DartsGame extends PuzzleGame<DartsConfig, DartsCommands, DartsOutpu
         this.logic.send({ type: 'NEW_GAME', level });
     }
 
-    protected stopLogic(): void {
-        this.logic?.destroy();
-    }
-
     protected wire(): void {
         const p = this.p;
         const t = this.config.texts;
-        this.logic = this.factory.createLogic();
         this.listen(p.board.output.on('throw'), ({ x, y }) => this.logic.send({ type: 'THROW', x, y }));
         this.listen(p.tools.output.on('action'), (id) => {
             if (id === 'NEXT') this.logic.send({ type: 'NEXT' });
@@ -81,9 +56,7 @@ export class DartsGame extends PuzzleGame<DartsConfig, DartsCommands, DartsOutpu
         on('hit', (e) => this.notify('thrown', e.dart.hit.points));
         on('bust', () => this.notify('bust'));
         on('won', (e) => {
-            const best = readLevels(this.host.storage, BEST_KEY)[this.level];
-            const record = best === undefined || e.thrown < best;
-            if (record) writeLevel(this.host.storage, BEST_KEY, this.level, e.thrown);
+            const record = keepBest(this.host.storage, BEST_KEY, this.level, e.thrown, true);
             this.showBanner({ title: t.won, subtitle: t.wonDetails.replace('{darts}', String(e.thrown)) + (record ? t.record : ''), tone: 'success' });
             this.notify('won');
         });

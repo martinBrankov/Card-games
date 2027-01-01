@@ -1,3 +1,5 @@
+import { seeded } from '../base/random';
+
 /**
  * „Релси“ rules (pure): a grid of track tiles that turn by a quarter on a tap. A straight piece joins two
  * opposite sides, a curve two neighbouring ones, a crossing both pairs (two tracks over each other); grass
@@ -106,18 +108,6 @@ export function turnTile(board: Board, x: number, y: number): Board {
     return { ...board, tiles };
 }
 
-/** A seeded random number generator (mulberry32). */
-export function random(seed: number): () => number {
-    let a = seed >>> 0;
-    return () => {
-        a = (a + 0x6d2b79f5) >>> 0;
-        let t = a;
-        t = Math.imul(t ^ (t >>> 15), t | 1);
-        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-}
-
 /** The piece and turn that join sides a and b. */
 function pieceFor(a: Side, b: Side): Tile {
     if ((a + 2) % 4 === b) return { kind: 'straight', turn: a % 2, locked: false };
@@ -174,7 +164,7 @@ export interface Puzzle {
 
 /** A puzzle of `mode` from `seed`. */
 export function makePuzzle(mode: RailsMode, seed: number): Puzzle {
-    const rand = random(seed * 7919 + mode.width * 31 + mode.height);
+    const rand = seeded(seed * 7919 + mode.width * 31 + mode.height);
     for (;;) {
         const start = Math.floor(rand() * mode.width);
         const end = Math.floor(rand() * mode.width);

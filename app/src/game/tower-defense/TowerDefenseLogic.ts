@@ -1,19 +1,9 @@
 import { assign, enqueueActions, setup } from 'xstate';
 import { GameLogic } from '../base/GameLogic';
+import { commit } from '../base/step';
 import { tick } from './battle';
-import { breakOver, build, buildFacility, canStartWave, createContext, order, pause, restart, resume, select, sell, startWave, type Step } from './rules';
+import { breakOver, build, buildFacility, canStartWave, createContext, order, pause, restart, resume, select, sell, startWave } from './rules';
 import type { Job, TowerDefenseContext, TowerDefenseEmitted, TowerDefenseEvent, TowerDefenseInput, TowerDefensePhase } from './types';
-
-interface Enqueue {
-    assign(assigner: () => TowerDefenseContext): void;
-    emit(event: TowerDefenseEmitted): void;
-}
-
-/** Apply a pure Step: new context + its announcements. */
-function commit(enqueue: Enqueue, step: Step): void {
-    enqueue.assign(() => step.context);
-    for (const event of step.events) enqueue.emit(event);
-}
 
 const machine = setup({
     types: {

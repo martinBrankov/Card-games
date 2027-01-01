@@ -1,10 +1,9 @@
-import { readLevels, writeLevel } from '../base/GameStorage';
-import type { FieldGuide, Modal, PhysicsField, Settings } from '../../components';
+import { keepBest } from '../base/GameStorage';
+import type { FieldGuide, PhysicsField, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { type StepEvents } from '../physics';
 import { PhysicsGame } from '../physics/PhysicsGame';
 import { clock } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { BasketballFactory, type BasketballComponents } from './BasketballFactory';
 import type { BasketballLogic } from './BasketballLogic';
 import { DEFAULT_BASKETBALL_CONFIG, type BasketballConfig } from './config';
@@ -39,9 +38,8 @@ const RIM_MID = (RIM.front + RIM.back) / 2;
  * like a slingshot and let go (dots show its flight on the easier levels); the game watches the shot (a basket,
  * a touch of rim or board) and gives the result to `BasketballLogic` (points, streak, clock).
  */
-export class BasketballGame extends PhysicsGame<BasketballConfig, BasketballCommands, BasketballOutput> {
-    private readonly factory: BasketballFactory;
-    private logic!: BasketballLogic;
+export class BasketballGame extends PhysicsGame<BasketballConfig, BasketballCommands, BasketballOutput, BasketballComponents, BasketballLogic> {
+    protected readonly factory: BasketballFactory;
     private court!: Court;
     private shot: Watch | null = null;
     private pull: { x: number; y: number } | null = null;
@@ -54,24 +52,8 @@ export class BasketballGame extends PhysicsGame<BasketballConfig, BasketballComm
         this.factory = new BasketballFactory(host, this.config);
     }
 
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): BasketballComponents {
-        return this.parts as BasketballComponents;
-    }
-
     protected get field(): PhysicsField {
         return this.p.field;
-    }
-
-    protected screen(): BasketballComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
     }
 
     protected startLogic(level: string): void {
@@ -192,7 +174,6 @@ export class BasketballGame extends PhysicsGame<BasketballConfig, BasketballComm
     protected wire(): void {
         const p = this.p;
         const t = this.config.texts;
-        this.logic = this.factory.createLogic();
         this.listen(p.field.output.on('press'), ({ x, y }) => {
             if (this.shot || this.wait > 0 || !this.logic.snapshot!.hasTag('playing')) return;
             const b = this.court.ball;
@@ -226,9 +207,7 @@ export class BasketballGame extends PhysicsGame<BasketballConfig, BasketballComm
         });
         on('buzzer', () => (this.note = t.buzzer));
         on('over', (e) => {
-            const best = readLevels(this.host.storage, BEST_KEY)[this.level] ?? 0;
-            const record = e.score > best;
-            if (record) writeLevel(this.host.storage, BEST_KEY, this.level, e.score);
+            const record = keepBest(this.host.storage, BEST_KEY, this.level, e.score);
             this.showBanner({ title: t.over, subtitle: t.overDetails.replace('{score}', String(e.score)).replace('{made}', String(e.made)).replace('{shots}', String(e.shots)) + (record ? t.record : ''), tone: record ? 'success' : 'info' });
             this.notify('over');
         });

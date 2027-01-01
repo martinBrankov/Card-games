@@ -1,16 +1,7 @@
 import { enqueueActions, setup } from 'xstate';
 import { GameLogic } from '../base/GameLogic';
-import { arrived, createContext, isJoined, openPuzzle, turn, type RailsContext, type RailsEmitted, type RailsEvent, type RailsInput, type RailsPhase, type Step } from './moves';
-
-interface Enqueue {
-    assign(assigner: () => RailsContext): void;
-    emit(event: RailsEmitted): void;
-}
-
-function commit(enqueue: Enqueue, step: Step): void {
-    enqueue.assign(() => step.context);
-    for (const event of step.events) enqueue.emit(event);
-}
+import { commit } from '../base/step';
+import { arrived, createContext, isJoined, openPuzzle, turn, type RailsContext, type RailsEmitted, type RailsEvent, type RailsInput, type RailsPhase } from './moves';
 
 const machine = setup({
     types: {

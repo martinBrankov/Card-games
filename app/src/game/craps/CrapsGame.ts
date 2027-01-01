@@ -1,7 +1,6 @@
-import type { Modal, Settings } from '../../components';
+import type { Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { chips, loadBank, saveBank } from '../casino-kit/bank';
 import { CrapsFactory, type CrapsComponents } from './CrapsFactory';
 import type { CrapsLogic } from './CrapsLogic';
@@ -31,30 +30,13 @@ const die = () => 1 + Math.floor(Math.random() * 6);
  * or sets the point, then the point or a 7 decides the line bets; the field pays on every roll it is on.
  * The bank is kept on the device.
  */
-export class CrapsGame extends PuzzleGame<CrapsConfig, CrapsCommands, CrapsOutput> {
-    private readonly factory: CrapsFactory;
-    private logic!: CrapsLogic;
+export class CrapsGame extends PuzzleGame<CrapsConfig, CrapsCommands, CrapsOutput, CrapsComponents, CrapsLogic> {
+    protected readonly factory: CrapsFactory;
     private pendingRoll: Emitted<'rolled'> | null = null;
 
     constructor(settings: Settings<CrapsConfig> | undefined, host: GameHost) {
         super('Craps', DEFAULT_CRAPS_CONFIG, settings, host);
         this.factory = new CrapsFactory(host, this.config);
-    }
-
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): CrapsComponents {
-        return this.parts as CrapsComponents;
-    }
-
-    protected screen(): CrapsComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
     }
 
     protected startLogic(): void {
@@ -73,14 +55,9 @@ export class CrapsGame extends PuzzleGame<CrapsConfig, CrapsCommands, CrapsOutpu
         this.p.result.commands.emit('setText', this.config.texts.comeOut);
     }
 
-    protected stopLogic(): void {
-        this.logic?.destroy();
-    }
-
     protected wire(): void {
         const p = this.p;
         const t = this.config.texts;
-        this.logic = this.factory.createLogic();
         this.listen(p.bets.output.on('action'), (id) => {
             if (!this.pendingRoll) this.logic.send({ type: 'TOGGLE', bet: id as BetKind });
         });

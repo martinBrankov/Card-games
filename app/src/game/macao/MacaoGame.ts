@@ -1,6 +1,6 @@
-import type { CardData, Modal, Settings } from '../../components';
+import type { CardData, Settings } from '../../components';
 import { cardCode } from '../../components';
-import { Game } from '../base/Game';
+import { ScreenGame } from '../base/ScreenGame';
 import type { GameHost, SceneSize } from '../base/GameHost';
 import { showTaken } from '../base/emptySeats';
 import { message } from '../base/messages';
@@ -58,27 +58,17 @@ const WIDE = {
  * (A – a chooser). The first without cards wins the round.
  * The factory builds the components and the logic; this class connects them.
  */
-export class MacaoGame extends Game<MacaoConfig, MacaoCommands, MacaoOutput> {
-    private readonly factory: MacaoFactory;
-    private parts!: MacaoComponents;
-    private logic!: MacaoLogic;
-    private size: SceneSize = { width: 400, height: 760 };
-    private dialog: Modal | null = null;
-    private rulesNext = false;
+export class MacaoGame extends ScreenGame<MacaoConfig, MacaoCommands, MacaoOutput, MacaoComponents, MacaoLogic> {
+    protected readonly factory: MacaoFactory;
     /** A card lifted by the first tap (the second plays it). */
     private armed: string | null = null;
     /** An ace or a jack waiting for its choice. */
     private choosing: CardData | null = null;
-    private readonly shown = new Map<string, string>();
 
     constructor(settings: Settings<MacaoConfig> | undefined, host: GameHost) {
         super('Macao', DEFAULT_MACAO_CONFIG, settings, host);
         this.factory = new MacaoFactory(host, this.config);
         this.onCommand('restart', () => this.restart());
-    }
-
-    protected get assetPack() {
-        return this.factory.assetPack;
     }
 
     // ---------------------------------------------------------------- lifecycle
@@ -97,23 +87,14 @@ export class MacaoGame extends Game<MacaoConfig, MacaoCommands, MacaoOutput> {
         this.logic.start({ rules: this.config.rules });
     }
 
-    protected teardown(): void {
-        this.closeDialog();
-        this.logic?.destroy();
-        if (!this.parts) return;
-        const parts = this.sceneOrder();
-        this.host.scene.remove(...parts);
-        for (const part of parts) part.destroy({ children: true });
-    }
-
     private restart(): void {
         if (!this.isRunning) return;
-        this.shown.clear();
+        this.showAgain();
         this.armed = this.choosing = null;
         this.logic.start({ rules: this.config.rules });
     }
 
-    private sceneOrder() {
+    protected sceneOrder() {
         const p = this.parts;
         return [p.backdrop, p.menu, p.message, p.portraits.north, p.portraits.west, p.portraits.east, p.stock, p.pile, p.portraits.south, p.hand, p.actions, p.suits, p.ranks, p.banner];
     }
@@ -200,12 +181,6 @@ export class MacaoGame extends Game<MacaoConfig, MacaoCommands, MacaoOutput> {
 
     // ---------------------------------------------------------------- state → what is shown
 
-    private once(key: string, value: string, apply: () => void): void {
-        if (this.shown.get(key) === value) return;
-        this.shown.set(key, value);
-        apply();
-    }
-
     private refresh(): void {
         const snapshot = this.logic?.snapshot;
         if (!snapshot) return;
@@ -263,46 +238,16 @@ export class MacaoGame extends Game<MacaoConfig, MacaoCommands, MacaoOutput> {
 
     // ---------------------------------------------------------------- the menu
 
-    private openMenu(message = ''): void {
-        const m = this.config.texts.menu;
-        this.openDialog(this.factory.dialog({ title: m.title, message, buttons: [{ label: m.newGame, value: 'new', gold: true }, { label: m.rules, value: 'rules' }, { label: m.back, value: 'back' }] }), (value) => {
-            if (value === 'new') this.restart();
-            if (value === 'rules') this.rulesNext = true;
-        });
-    }
-
-    private openDialog(dialog: Modal, onChoice: (value: string) => void): void {
-        if (this.dialog) {
-            dialog.destroy({ children: true });
-            return;
-        }
-        this.dialog = dialog;
-        this.host.scene.add(dialog);
-        dialog.commands.emit('setScreen', this.size);
-        dialog.output.on('close').subscribe(onChoice);
-        dialog.output.on('closed').subscribe(() => {
-            this.closeDialog(dialog);
-            if (this.rulesNext) {
-                this.rulesNext = false;
-                this.openMenu(this.config.texts.rules);
-            }
-        });
-    }
-
-    private closeDialog(dialog: Modal | null = this.dialog): void {
-        if (!dialog) return;
-        if (this.dialog === dialog) this.dialog = null;
-        this.host.scene.remove(dialog);
-        dialog.destroy({ children: true });
+    private openMenu(): void {
+        this.showMenu(this.config.texts, (dialog) => this.factory.dialog(dialog), () => this.restart());
     }
 
     // ---------------------------------------------------------------- layout
 
     protected layout(size: SceneSize): void {
-        this.size = size;
+        this.setScreen(size);
         const p = this.parts;
         p.backdrop.commands.emit('setSize', { width: size.width, height: size.height });
-        this.dialog?.commands.emit('setScreen', size);
         const L = isWide(size) ? WIDE : TALL;
         const { place, center, scale } = fitFrame(size, L.frame);
         const cx = L.frame.width / 2;

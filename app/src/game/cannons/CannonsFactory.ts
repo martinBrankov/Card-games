@@ -1,7 +1,7 @@
-import { ActionBar, Modal, PhysicsField, type PlayerScore, TextPlate, type FieldBleed } from '../../components';
+import { ActionBar, PhysicsField, type PlayerScore, TextPlate, type FieldBleed } from '../../components';
+import { PuzzleFactory } from '../puzzle-kit/PuzzleFactory';
 import { GameFactory } from '../base/GameFactory';
-import { GOLD, GoldSkin } from '../skins/GoldSkin';
-import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
+import { PUZZLE_WIDE_ROLES } from '../puzzle-kit/PuzzleKit';
 import type { PuzzleScreen } from '../puzzle-kit/PuzzleGame';
 import { FIELD } from './battlefield';
 import { CannonsLogic } from './CannonsLogic';
@@ -37,14 +37,11 @@ const BACKGROUND = GameFactory.backgroundRole('cannons');
 export const CANNONS_BLEED: FieldBleed = { x: 72, top: 16, bottom: 320, fade: 40 };
 
 /** Creates the „Канонада“ screen in the gold skin: the battlefield (physics field), the two cannons' and the wind's plates, the hint line, ← „Огън“ → and „Нова игра“. */
-export class CannonsFactory extends GameFactory<CannonsConfig, CannonsComponents, CannonsLogic> {
-    protected readonly assetRoles = PUZZLE_ROLES;
+export class CannonsFactory extends PuzzleFactory<CannonsConfig, CannonsComponents, CannonsLogic> {
     protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...Object.values(CANNONS_ART), TITLE, BACKGROUND];
-    private kitCache: PuzzleKit | null = null;
 
-    private get kit(): PuzzleKit {
-        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles), this.optionalAsset(BACKGROUND));
-        return this.kitCache;
+    protected override get backgroundPicture(): string | null {
+        return this.optionalAsset(BACKGROUND);
     }
 
     art(key: keyof typeof CANNONS_ART): string | null {
@@ -75,9 +72,5 @@ export class CannonsFactory extends GameFactory<CannonsConfig, CannonsComponents
             body: [field, tools],
             all: [backdrop, title, menu, left, wind, right, field, hint, tools, banner],
         };
-    }
-
-    dialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.kit.dialog(settings);
     }
 }

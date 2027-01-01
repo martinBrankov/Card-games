@@ -1,18 +1,8 @@
 import { enqueueActions, setup } from 'xstate';
 import { GameLogic } from '../base/GameLogic';
-import { botMove, botPause, canMove, createContext, humansTurn, move, newGame, roll, rollDie, type LudoInput, type Step } from './moves';
+import { commit } from '../base/step';
+import { botMove, botPause, canMove, createContext, humansTurn, move, newGame, roll, rollDie, type LudoInput } from './moves';
 import type { LudoContext, LudoEmitted, LudoEvent, LudoPhase } from './types';
-
-interface Enqueue {
-    assign(assigner: () => LudoContext): void;
-    emit(event: LudoEmitted): void;
-}
-
-/** Apply a pure Step: new context + its announcements. */
-function commit(enqueue: Enqueue, step: Step): void {
-    enqueue.assign(() => step.context);
-    for (const event of step.events) enqueue.emit(event);
-}
 
 const machine = setup({
     types: {

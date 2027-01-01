@@ -1,7 +1,6 @@
-import type { Modal, NonogramMark, Settings } from '../../components';
+import type { NonogramMark, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame, clock } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { NonogramFactory, type NonogramComponents } from './NonogramFactory';
 import type { NonogramLogic } from './NonogramLogic';
 import { DEFAULT_NONOGRAM_CONFIG, type NonogramConfig } from './config';
@@ -25,9 +24,8 @@ type Emitted<T extends NonogramEmitted['type']> = Extract<NonogramEmitted, { typ
  * along a row or column does the same to every square on it that looked like the first. Lines that match their
  * numbers dim; the picture done is the win.
  */
-export class NonogramGame extends PuzzleGame<NonogramConfig, NonogramCommands, NonogramOutput> {
-    private readonly factory: NonogramFactory;
-    private logic!: NonogramLogic;
+export class NonogramGame extends PuzzleGame<NonogramConfig, NonogramCommands, NonogramOutput, NonogramComponents, NonogramLogic> {
+    protected readonly factory: NonogramFactory;
     private mode: 'fill' | 'cross' = 'fill';
     private shownPuzzle: unknown = null;
     private shownSize = 0;
@@ -35,22 +33,6 @@ export class NonogramGame extends PuzzleGame<NonogramConfig, NonogramCommands, N
     constructor(settings: Settings<NonogramConfig> | undefined, host: GameHost) {
         super('Nonogram', DEFAULT_NONOGRAM_CONFIG, settings, host);
         this.factory = new NonogramFactory(host, this.config);
-    }
-
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): NonogramComponents {
-        return this.parts as NonogramComponents;
-    }
-
-    protected screen(): NonogramComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
     }
 
     protected startLogic(level: string): void {
@@ -61,14 +43,9 @@ export class NonogramGame extends PuzzleGame<NonogramConfig, NonogramCommands, N
         this.logic.send({ type: 'NEW_GAME', level });
     }
 
-    protected stopLogic(): void {
-        this.logic?.destroy();
-    }
-
     protected wire(): void {
         const p = this.p;
         const t = this.config.texts;
-        this.logic = this.factory.createLogic();
         this.listen(p.board.output.on('tap'), (cell) => this.markLine([cell]));
         this.listen(p.board.output.on('sweep'), ({ from, to }) => p.board.commands.emit('setPreview', this.line(from, to)));
         this.listen(p.board.output.on('stroke'), ({ from, to }) => {

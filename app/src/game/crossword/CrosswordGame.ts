@@ -1,7 +1,6 @@
-import type { GridCell, Modal, Settings } from '../../components';
+import type { GridCell, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame, clock } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { CrosswordFactory, type CrosswordComponents } from './CrosswordFactory';
 import type { CrosswordLogic } from './CrosswordLogic';
 import { DEFAULT_CROSSWORD_CONFIG, type CrosswordConfig } from './config';
@@ -27,9 +26,8 @@ const COLORS = { block: 0x2b1d12, ink: 0x2b1a0a, given: 0x1d6b45, wrong: 0xc0392
  * „Кръстословица“: the chosen square and the word through it (across or down) are lit and the word's clue is
  * shown; the letter keys write and move on along the word.
  */
-export class CrosswordGame extends PuzzleGame<CrosswordConfig, CrosswordCommands, CrosswordOutput> {
-    private readonly factory: CrosswordFactory;
-    private logic!: CrosswordLogic;
+export class CrosswordGame extends PuzzleGame<CrosswordConfig, CrosswordCommands, CrosswordOutput, CrosswordComponents, CrosswordLogic> {
+    protected readonly factory: CrosswordFactory;
     private selected: number | null = null;
     private dir: Direction = 'across';
     private note = '';
@@ -40,32 +38,12 @@ export class CrosswordGame extends PuzzleGame<CrosswordConfig, CrosswordCommands
         this.factory = new CrosswordFactory(host, this.config);
     }
 
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): CrosswordComponents {
-        return this.parts as CrosswordComponents;
-    }
-
-    protected screen(): CrosswordComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
-    }
-
     protected startLogic(level: string): void {
         this.logic.start({ level });
     }
 
     protected newGame(level: string): void {
         this.logic.send({ type: 'NEW_GAME', level });
-    }
-
-    protected stopLogic(): void {
-        this.logic?.destroy();
     }
 
     private get ctx(): CrosswordContext | undefined {
@@ -82,7 +60,6 @@ export class CrosswordGame extends PuzzleGame<CrosswordConfig, CrosswordCommands
     protected wire(): void {
         const p = this.p;
         const t = this.config.texts;
-        this.logic = this.factory.createLogic();
         this.listen(p.grid.output.on('tap'), (cell) => this.choose(cell));
         this.listen(p.keys.output.on('pick'), (letter) => this.write(letter));
         this.listen(p.tools.output.on('action'), (id) => {

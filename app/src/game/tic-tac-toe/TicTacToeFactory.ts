@@ -1,7 +1,7 @@
-import { ActionBar, Modal, StoneBoard, type PlayerScore, TextPlate } from '../../components';
+import { ActionBar, StoneBoard, type PlayerScore, TextPlate } from '../../components';
+import { PuzzleFactory } from '../puzzle-kit/PuzzleFactory';
 import { GameFactory } from '../base/GameFactory';
-import { GOLD, GoldSkin } from '../skins/GoldSkin';
-import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
+import { PUZZLE_WIDE_ROLES } from '../puzzle-kit/PuzzleKit';
 import type { PuzzleScreen } from '../puzzle-kit/PuzzleGame';
 import { TicTacToeLogic } from './TicTacToeLogic';
 import type { TicTacToeConfig } from './config';
@@ -22,14 +22,11 @@ const TITLE = 'ticTacToeTitle';
 const BACKGROUND = GameFactory.backgroundRole('tic-tac-toe');
 
 /** Creates the „Морски шах“ screen in the gold skin: a 3 × 3 board on green felt with gold lines, the score and the turn. */
-export class TicTacToeFactory extends GameFactory<TicTacToeConfig, TicTacToeComponents, TicTacToeLogic> {
-    protected readonly assetRoles = PUZZLE_ROLES;
+export class TicTacToeFactory extends PuzzleFactory<TicTacToeConfig, TicTacToeComponents, TicTacToeLogic> {
     protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...Object.values(MARKS), TITLE, BACKGROUND];
-    private kitCache: PuzzleKit | null = null;
 
-    private get kit(): PuzzleKit {
-        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles), this.optionalAsset(BACKGROUND));
-        return this.kitCache;
+    protected override get backgroundPicture(): string | null {
+        return this.optionalAsset(BACKGROUND);
     }
 
     createLogic(): TicTacToeLogic {
@@ -71,9 +68,5 @@ export class TicTacToeFactory extends GameFactory<TicTacToeConfig, TicTacToeComp
             body: [board, tools],
             all: [backdrop, title, menu, you, draws, bot, board, status, tools, banner],
         };
-    }
-
-    dialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.kit.dialog(settings);
     }
 }

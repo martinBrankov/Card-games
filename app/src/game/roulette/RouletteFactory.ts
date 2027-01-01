@@ -1,7 +1,7 @@
-import { ActionBar, BetTable, Modal, SpinWheel, TextPlate } from '../../components';
+import { ActionBar, BetTable, SpinWheel, TextPlate } from '../../components';
+import { PuzzleFactory } from '../puzzle-kit/PuzzleFactory';
 import { GameFactory } from '../base/GameFactory';
-import { GOLD, GoldSkin } from '../skins/GoldSkin';
-import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
+import { PUZZLE_WIDE_ROLES } from '../puzzle-kit/PuzzleKit';
 import type { PuzzleScreen } from '../puzzle-kit/PuzzleGame';
 import { RouletteLogic } from './RouletteLogic';
 import { RED, WHEEL_ORDER } from './rules';
@@ -33,14 +33,11 @@ const BACKGROUND = GameFactory.backgroundRole('roulette');
 const WHEEL_SIZE = 236;
 
 /** Creates the „Рулетка“ screen in the gold skin: the wheel, the result, the betting table, the chip and the buttons. */
-export class RouletteFactory extends GameFactory<RouletteConfig, RouletteComponents, RouletteLogic> {
-    protected readonly assetRoles = PUZZLE_ROLES;
+export class RouletteFactory extends PuzzleFactory<RouletteConfig, RouletteComponents, RouletteLogic> {
     protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...Object.values(ROULETTE_ART), TITLE, BACKGROUND];
-    private kitCache: PuzzleKit | null = null;
 
-    private get kit(): PuzzleKit {
-        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles), this.optionalAsset(BACKGROUND));
-        return this.kitCache;
+    protected override get backgroundPicture(): string | null {
+        return this.optionalAsset(BACKGROUND);
     }
 
     private art(key: keyof typeof ROULETTE_ART): string | null {
@@ -106,9 +103,5 @@ export class RouletteFactory extends GameFactory<RouletteConfig, RouletteCompone
             body: [wheel, result, table, chips, actions],
             all: [backdrop, title, menu, bank, stake, win, wheel, result, table, chips, actions, banner],
         };
-    }
-
-    dialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.kit.dialog(settings);
     }
 }

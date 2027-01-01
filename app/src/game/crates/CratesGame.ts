@@ -1,8 +1,7 @@
 import { readLevels, writeLevel } from '../base/GameStorage';
-import type { Modal, RoomDir, Settings } from '../../components';
+import type { RoomDir, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { CratesFactory, type CratesComponents } from './CratesFactory';
 import type { CratesLogic } from './CratesLogic';
 import { DEFAULT_CRATES_CONFIG, type CratesConfig } from './config';
@@ -24,37 +23,18 @@ type Emitted<T extends CratesEmitted['type']> = Extract<CratesEmitted, { type: T
 
 const PROGRESS_KEY = 'crates.progress';
 
-/** The room each level was left at. */
-
 /**
  * „Бутни сандъците“: the room (`RoomBoard`) moved by swipes, the arrows or a tap (a walk there); undo, restart,
  * a hint (the next step of a fewest-moves way); after a room, the next one. Each level remembers its room.
  */
-export class CratesGame extends PuzzleGame<CratesConfig, CratesCommands, CratesOutput> {
-    private readonly factory: CratesFactory;
-    private logic!: CratesLogic;
+export class CratesGame extends PuzzleGame<CratesConfig, CratesCommands, CratesOutput, CratesComponents, CratesLogic> {
+    protected readonly factory: CratesFactory;
     private message = '';
     private shownRoom: unknown = null;
 
     constructor(settings: Settings<CratesConfig> | undefined, host: GameHost) {
         super('Crates', DEFAULT_CRATES_CONFIG, settings, host);
         this.factory = new CratesFactory(host, this.config);
-    }
-
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): CratesComponents {
-        return this.parts as CratesComponents;
-    }
-
-    protected screen(): CratesComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
     }
 
     protected startLogic(level: string): void {
@@ -65,14 +45,9 @@ export class CratesGame extends PuzzleGame<CratesConfig, CratesCommands, CratesO
         this.logic.send({ type: 'NEW_GAME', level, index: readLevels(this.host.storage, PROGRESS_KEY)[level] ?? 0 });
     }
 
-    protected stopLogic(): void {
-        this.logic?.destroy();
-    }
-
     protected wire(): void {
         const p = this.p;
         const t = this.config.texts;
-        this.logic = this.factory.createLogic();
         const go = (dir: RoomDir) => this.logic.send({ type: 'MOVE', dir });
         this.listen(p.board.output.on('swipe'), go);
         this.listen(p.board.output.on('tap'), (to) => this.logic.send({ type: 'WALK', to }));

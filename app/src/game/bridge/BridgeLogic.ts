@@ -1,46 +1,10 @@
 import { assign, enqueueActions, setup } from 'xstate';
 import type { CardData } from '../../components';
 import { GameLogic } from '../base/GameLogic';
-import {
-    allPassed,
-    bidDone,
-    botCall,
-    botPlay,
-    callerIsPlayer,
-    clearTable,
-    createContext,
-    dealNext,
-    finishHand,
-    handsEmpty,
-    makeCall,
-    nextBoard,
-    passOut,
-    playCard,
-    playerMayCall,
-    playerMayPlay,
-    playersMove,
-    resetGame,
-    setContract,
-    startHand,
-    takeTrick,
-    trickComplete,
-    type BridgeInput,
-    type Step,
-} from './moves';
+import { commit } from '../base/step';
+import { allPassed, bidDone, botCall, botPlay, callerIsPlayer, clearTable, createContext, dealNext, finishHand, handsEmpty, makeCall, nextBoard, passOut, playCard, playerMayCall, playerMayPlay, playersMove, resetGame, setContract, startHand, takeTrick, trickComplete, type BridgeInput } from './moves';
 import type { Call, Seat } from './rules';
 import type { BridgeContext, BridgeEmitted, BridgeEvent, BridgePhase } from './types';
-
-/** The bits of XState's `enqueue` that a Step needs. */
-interface Enqueue {
-    assign(assigner: () => BridgeContext): void;
-    emit(event: BridgeEmitted): void;
-}
-
-/** Apply a pure Step (the context goes in through a function so XState doesn't call `shuffle`). */
-function commit(enqueue: Enqueue, step: Step): void {
-    enqueue.assign(() => step.context);
-    for (const event of step.events) enqueue.emit(event);
-}
 
 const bridgeMachine = setup({
     types: {

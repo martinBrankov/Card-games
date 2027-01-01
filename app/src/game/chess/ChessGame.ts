@@ -1,6 +1,6 @@
 import { distinctUntilChanged, interval, map, timer, type Subscription } from 'rxjs';
 import { fadeShown, type BoardPieces, type Modal, type Settings } from '../../components';
-import { Game } from '../base/Game';
+import { ScreenGame } from '../base/ScreenGame';
 import type { GameHost, SceneSize } from '../base/GameHost';
 import { fitBoardColumn, fitFrame, isWide, placeInTopRow, type Placeable } from '../base/FrameLayout';
 import { boardMove, stepBetween } from './boardMoves';
@@ -29,8 +29,6 @@ type Snapshot = NonNullable<ChessLogic['snapshot']>;
 type Emitted<T extends ChessEmitted['type']> = Extract<ChessEmitted, { type: T }>;
 
 const PHASES: ChessPhase[] = ['playerTurn', 'botTurn', 'over'];
-/** The screen is laid out on this frame (the GPT design), scaled to fit. */
-const FRAME = { width: 400, height: 808 };
 const CLOCK_TICK_MS = 250;
 const FLASH_MS = 1500;
 
@@ -42,8 +40,8 @@ const FLASH_MS = 1500;
  * - logic announcements (started, moved, game over) → board, banner
  * - the logic's state → clocks, whose turn, the buttons
  */
-export class ChessGame extends Game<ChessConfig, ChessCommands, ChessOutput> {
-    private readonly factory: ChessFactory;
+export class ChessGame extends ScreenGame<ChessConfig, ChessCommands, ChessOutput, ChessComponents, ChessLogic> {
+    protected readonly factory: ChessFactory;
     private network: GameNetwork | null = null;
     private online: OnlineView | null = null;
     /** The open „Няма свободен играч“ question: it goes away when an opponent came after all. */
@@ -200,23 +198,13 @@ export class ChessGame extends Game<ChessConfig, ChessCommands, ChessOutput> {
     /** What the board shows in an online game. */
     private shownPieces: BoardPieces | null = null;
 
-    private parts!: ChessComponents;
-    private logic!: ChessLogic;
     private selected: number | null = null;
     private bannerTimer: Subscription | null = null;
-    private size: SceneSize = { width: FRAME.width, height: FRAME.height };
-    private dialog: Modal | null = null;
-    /** „Правила“ was chosen: show the rules when the menu is gone. */
-    private rulesNext = false;
 
     constructor(settings: Settings<ChessConfig> | undefined, host: GameHost) {
         super('Chess', DEFAULT_CHESS_CONFIG, settings, host);
         this.factory = new ChessFactory(host, this.config);
         this.onCommand('restart', () => this.restart());
-    }
-
-    protected get assetPack() {
-        return this.factory.assetPack;
     }
 
     // ---------------------------------------------------------------- lifecycle
@@ -248,15 +236,9 @@ export class ChessGame extends Game<ChessConfig, ChessCommands, ChessOutput> {
         this.logic.start({ rules: this.config.rules });
     }
 
-    protected teardown(): void {
-        this.bannerTimer?.unsubscribe();
-        this.closeDialog();
-        this.network?.destroy();
-        this.logic?.destroy();
-        if (!this.parts) return;
-        const parts = this.sceneOrder();
-        this.host.scene.remove(...parts);
-        for (const part of parts) part.destroy({ children: true });
+    protected override teardown(): void {
+        this.bannerTimer?.unsubscribe();  this.network?.destroy();
+        super.teardown();
     }
 
     private restart(): void {
@@ -264,7 +246,7 @@ export class ChessGame extends Game<ChessConfig, ChessCommands, ChessOutput> {
         this.run();
     }
 
-    private sceneOrder() {
+    protected sceneOrder() {
         const p = this.parts;
         return [
             p.backdrop,
@@ -451,50 +433,18 @@ export class ChessGame extends Game<ChessConfig, ChessCommands, ChessOutput> {
             (value) => {
                 if (value === 'new') this.restart();
                 if (value === 'leave') this.leaveTable();
-                if (value === 'rules') this.rulesNext = true;
+                if (value === 'rules') this.next = () => this.openMenu(this.config.texts.rules);
             }
         );
-    }
-
-    private openDialog(dialog: Modal, onChoice: (value: string) => void): void {
-        if (this.dialog) {
-            dialog.destroy({ children: true }); // one dialog at a time: the new one is not shown, so free it
-            return;
-        }
-        this.dialog = dialog;
-        this.host.scene.add(dialog);
-        dialog.commands.emit('setScreen', this.size);
-        dialog.output.on('close').subscribe(onChoice);
-        dialog.output.on('closed').subscribe(() => {
-            this.closeDialog(dialog);
-            this.openRulesIfAsked();
-        });
-    }
-
-    /** „Правила“ in the menu: the rules open once the menu has faded out (its `closed`), not after a guessed delay. */
-    private openRulesIfAsked(): void {
-        if (!this.rulesNext) return;
-        this.rulesNext = false;
-        this.openMenu(
-            this.network ? 'Белите започват. За всеки ход имаш 30 секунди. Изтекат ли или напуснеш масата, губиш.' : this.config.texts.rules
-        );
-    }
-
-    private closeDialog(dialog: Modal | null = this.dialog): void {
-        if (!dialog) return;
-        if (this.dialog === dialog) this.dialog = null;
-        this.host.scene.remove(dialog);
-        dialog.destroy({ children: true });
     }
 
     // ---------------------------------------------------------------- layout
 
     protected layout(size: SceneSize): void {
-        this.size = size;
+        this.setScreen(size);
         const { width, height } = size;
         const p = this.parts;
         p.backdrop.commands.emit('setSize', { width, height });
-        this.dialog?.commands.emit('setScreen', size);
         if (isWide(size)) return this.layoutWide(size);
 
         const { place, center, inset, bottom, middle } = fitBoardColumn(size, p.board, 70, 128);

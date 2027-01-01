@@ -1,6 +1,6 @@
 import { Subscription, timer } from 'rxjs';
-import { type Modal, type Settings } from '../../components';
-import { Game } from '../base/Game';
+import type { Settings } from '../../components';
+import { ScreenGame } from '../base/ScreenGame';
 import type { GameHost, SceneSize } from '../base/GameHost';
 import { boardRoomAspect, fitBoardColumn, fitFrame, isWide, placeInTopRow, type Placeable } from '../base/FrameLayout';
 import { HAND_FIELD, MorrisFactory, boardFields, type MorrisComponents } from './MorrisFactory';
@@ -25,8 +25,6 @@ export interface MorrisOutput {
 type Emitted<T extends MorrisEmitted['type']> = Extract<MorrisEmitted, { type: T }>;
 
 const PHASES: MorrisPhase[] = ['playerTurn', 'playerRemove', 'botTurn', 'over'];
-/** The screen is laid out on this frame (like Шах), scaled to fit. */
-const FRAME = { width: 400, height: 808 };
 const FLASH_MS = 1300;
 
 /**
@@ -38,29 +36,18 @@ const FLASH_MS = 1300;
  * - logic announcements (started, moved, removed, game over) → board, banner
  * - the logic's state → whose turn and what to do (the plate), glowing pieces and dots
  */
-export class MorrisGame extends Game<MorrisConfig, MorrisCommands, MorrisOutput> {
-    private readonly factory: MorrisFactory;
-    private parts!: MorrisComponents;
-    private logic!: MorrisLogic;
+export class MorrisGame extends ScreenGame<MorrisConfig, MorrisCommands, MorrisOutput, MorrisComponents, MorrisLogic> {
+    protected readonly factory: MorrisFactory;
     private bannerTimer: Subscription | null = null;
-    private size: SceneSize = { width: FRAME.width, height: FRAME.height };
-    private dialog: Modal | null = null;
-    /** „Правила“ was chosen: show the rules when the menu is gone. */
-    private rulesNext = false;
     /** Which board piece (id) stands on each point, and the ids still in each hand. */
     private ids = new Map<number, string>();
     private hands: Record<Color, string[]> = { w: [], b: [] };
     private selected: number | null = null;
-    /** Delayed table effects of the current game; a new game (`started`) and leaving cancel them. */
 
     constructor(settings: Settings<MorrisConfig> | undefined, host: GameHost) {
         super('Morris', DEFAULT_MORRIS_CONFIG, settings, host);
         this.factory = new MorrisFactory(host, this.config);
         this.onCommand('restart', () => this.restart());
-    }
-
-    protected get assetPack() {
-        return this.factory.assetPack;
     }
 
     // ---------------------------------------------------------------- lifecycle
@@ -78,14 +65,9 @@ export class MorrisGame extends Game<MorrisConfig, MorrisCommands, MorrisOutput>
         this.logic.start({ rules: this.config.rules });
     }
 
-    protected teardown(): void {
+    protected override teardown(): void {
         this.bannerTimer?.unsubscribe();
-        this.closeDialog();
-        this.logic?.destroy();
-        if (!this.parts) return;
-        const parts = this.sceneOrder();
-        this.host.scene.remove(...parts);
-        for (const part of parts) part.destroy({ children: true });
+        super.teardown();
     }
 
     private restart(): void {
@@ -93,10 +75,7 @@ export class MorrisGame extends Game<MorrisConfig, MorrisCommands, MorrisOutput>
         this.run();
     }
 
-    /** Run `fn` after `ms`, unless a new game starts or the game is left first. */
-
-
-    private sceneOrder() {
+    protected sceneOrder() {
         const p = this.parts;
         return [p.backdrop, p.title, p.menu, p.botName, p.botPortrait, p.board, p.playerName, p.playerPortrait, p.turn, p.buttons, p.banner];
     }
@@ -280,54 +259,17 @@ export class MorrisGame extends Game<MorrisConfig, MorrisCommands, MorrisOutput>
         this.parts.banner.commands.emit('hide');
     }
 
-    private openMenu(message = ''): void {
-        const m = this.config.texts.menu;
-        this.openDialog(
-            this.factory.dialog({ title: m.title, message, buttons: [{ label: m.newGame, value: 'new', gold: true }, { label: m.rules, value: 'rules' }, { label: m.back, value: 'back' }] }),
-            (value) => {
-                if (value === 'new') this.restart();
-                if (value === 'rules') this.rulesNext = true;
-            },
-        );
-    }
-
-    private openDialog(dialog: Modal, onChoice: (value: string) => void): void {
-        if (this.dialog) {
-            dialog.destroy({ children: true }); // one dialog at a time: the new one is not shown, so free it
-            return;
-        }
-        this.dialog = dialog;
-        this.host.scene.add(dialog);
-        dialog.commands.emit('setScreen', this.size);
-        dialog.output.on('close').subscribe(onChoice);
-        dialog.output.on('closed').subscribe(() => {
-            this.closeDialog(dialog);
-            this.openRulesIfAsked();
-        });
-    }
-
-    /** „Правила“ in the menu: the rules open once the menu has faded out (its `closed`), not after a guessed delay. */
-    private openRulesIfAsked(): void {
-        if (!this.rulesNext) return;
-        this.rulesNext = false;
-        this.openMenu(this.config.texts.rules);
-    }
-
-    private closeDialog(dialog: Modal | null = this.dialog): void {
-        if (!dialog) return;
-        if (this.dialog === dialog) this.dialog = null;
-        this.host.scene.remove(dialog);
-        dialog.destroy({ children: true });
+    private openMenu(): void {
+        this.showMenu(this.config.texts, (dialog) => this.factory.dialog(dialog), () => this.restart());
     }
 
     // ---------------------------------------------------------------- layout
 
     protected layout(size: SceneSize): void {
-        this.size = size;
+        this.setScreen(size);
         const { width, height } = size;
         const p = this.parts;
         p.backdrop.commands.emit('setSize', { width, height });
-        this.dialog?.commands.emit('setScreen', size);
         if (isWide(size)) return this.layoutWide(size);
 
         // On shorter phones the prompt shares the player row. Keep the board fixed across turns.

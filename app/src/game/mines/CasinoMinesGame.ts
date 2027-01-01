@@ -1,7 +1,6 @@
-import type { GridCell, Modal, Settings } from '../../components';
+import type { GridCell, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { chips, loadBank, saveBank, times } from '../casino-kit/bank';
 import { CasinoMinesFactory, type CasinoMinesComponents } from './CasinoMinesFactory';
 import type { CasinoMinesLogic } from './CasinoMinesLogic';
@@ -36,29 +35,12 @@ const GEM: GridCell = { icon: 'gem', raised: false };
  * „Мини“ (the casino game): bet, then open tiles of a configurable square field – every safe one raises the multiplier, a mine
  * loses the bet; „Вземи“ banks the bet × the multiplier. The mines are placed by the game when a round starts.
  */
-export class CasinoMinesGame extends PuzzleGame<CasinoMinesConfig, CasinoMinesCommands, CasinoMinesOutput> {
-    private readonly factory: CasinoMinesFactory;
-    private logic!: CasinoMinesLogic;
+export class CasinoMinesGame extends PuzzleGame<CasinoMinesConfig, CasinoMinesCommands, CasinoMinesOutput, CasinoMinesComponents, CasinoMinesLogic> {
+    protected readonly factory: CasinoMinesFactory;
 
     constructor(settings: Settings<CasinoMinesConfig> | undefined, host: GameHost) {
         super('CasinoMines', DEFAULT_CASINO_MINES_CONFIG, settings, host);
         this.factory = new CasinoMinesFactory(host, this.config);
-    }
-
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): CasinoMinesComponents {
-        return this.parts as CasinoMinesComponents;
-    }
-
-    protected screen(): CasinoMinesComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
     }
 
     protected startLogic(level: string): void {
@@ -76,10 +58,6 @@ export class CasinoMinesGame extends PuzzleGame<CasinoMinesConfig, CasinoMinesCo
         this.showState();
     }
 
-    protected stopLogic(): void {
-        this.logic?.destroy();
-    }
-
     private coverAll(): void {
         const size = this.ctx?.size ?? SIZE;
         this.p.grid.commands.emit('setSize', { rows: size, cols: size, cell: 310 / size });
@@ -89,7 +67,6 @@ export class CasinoMinesGame extends PuzzleGame<CasinoMinesConfig, CasinoMinesCo
     protected wire(): void {
         const p = this.p;
         const t = this.config.texts;
-        this.logic = this.factory.createLogic();
         this.listen(p.grid.output.on('tap'), (index) => this.logic.send({ type: 'OPEN', index }));
         this.listen(p.field.output.on('action'), id => {
             const c = this.ctx;

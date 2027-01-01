@@ -1,6 +1,6 @@
 import { distinctUntilChanged, map } from 'rxjs';
 import { fadeShown, isShown, cardCode, type Settings } from '../../components';
-import { Game } from '../base/Game';
+import { ScreenGame } from '../base/ScreenGame';
 import { showTaken } from '../base/emptySeats';
 import { WIDE_FRAME, fitFrame, isWide } from '../base/FrameLayout';
 import type { GameHost, SceneSize } from '../base/GameHost';
@@ -39,10 +39,8 @@ const PAIR_NOTE_MS = 1300;
  * - logic announcements (dealt, drew, pairs, game over) → component commands
  * - logic state → counts, turn glow, status text, the row
  */
-export class BlackPeterGame extends Game<BlackPeterConfig, BlackPeterCommands, BlackPeterOutput> {
-    private readonly factory: BlackPeterFactory;
-    private parts!: BlackPeterComponents;
-    private logic!: BlackPeterLogic;
+export class BlackPeterGame extends ScreenGame<BlackPeterConfig, BlackPeterCommands, BlackPeterOutput, BlackPeterComponents, BlackPeterLogic> {
+    protected readonly factory: BlackPeterFactory;
     /** Delayed animations of the running game; cleared by a new game. */
     /** Short notes on a seat ("Двойка!") on top of its normal status. */
     private readonly notes = new Map<Seat, string>();
@@ -52,10 +50,6 @@ export class BlackPeterGame extends Game<BlackPeterConfig, BlackPeterCommands, B
         super('BlackPeter', DEFAULT_BLACK_PETER_CONFIG, settings, host);
         this.factory = new BlackPeterFactory(host, this.config);
         this.onCommand('restart', () => this.newGame());
-    }
-
-    protected get assetPack() {
-        return this.factory.assetPack;
     }
 
     /** The Black Peter picture lives in its own pack: load it before the table's pack. */
@@ -82,14 +76,6 @@ export class BlackPeterGame extends Game<BlackPeterConfig, BlackPeterCommands, B
         this.logic.start({ botDelay, settleDelay });
     }
 
-    protected teardown(): void {
-        this.logic?.destroy();
-        if (!this.parts) return;
-        const parts = this.sceneOrder();
-        this.host.scene.remove(...parts);
-        for (const part of parts) part.destroy({ children: true });
-    }
-
     /** Back to a clean table and a new deal; late moves and animations of the old game are dropped. */
     private newGame(): void {
         if (!this.isRunning) return;
@@ -108,8 +94,7 @@ export class BlackPeterGame extends Game<BlackPeterConfig, BlackPeterCommands, B
         (part.commands as unknown as { emit(t: string, p?: unknown): void }).emit(type, payload);
     }
 
-
-    private sceneOrder() {
+    protected sceneOrder() {
         const p = this.parts;
         return [p.backdrop, ...p.seats, p.playerSeat, p.message, p.discard, p.row, p.hand, p.reveal, p.actions, p.banner];
     }

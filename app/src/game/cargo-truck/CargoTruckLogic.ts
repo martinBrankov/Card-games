@@ -1,16 +1,7 @@
 import { enqueueActions, setup } from 'xstate';
 import { GameLogic } from '../base/GameLogic';
-import { crashed, createContext, delivered, lost, startLevel, type CargoContext, type CargoEmitted, type CargoEvent, type CargoInput, type CargoPhase, type Step } from './moves';
-
-interface Enqueue {
-    assign(assigner: () => CargoContext): void;
-    emit(event: CargoEmitted): void;
-}
-
-function commit(enqueue: Enqueue, step: Step): void {
-    enqueue.assign(() => step.context);
-    for (const event of step.events) enqueue.emit(event);
-}
+import { commit } from '../base/step';
+import { crashed, createContext, delivered, lost, startLevel, type CargoContext, type CargoEmitted, type CargoEvent, type CargoInput, type CargoPhase } from './moves';
 
 const machine = setup({
     types: {

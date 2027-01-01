@@ -1,8 +1,8 @@
-import { ActionBar, Hand, Modal, TextPlate, deckCards, type PlayingCardAssets } from '../../components';
+import { ActionBar, Hand, TextPlate, deckCards, type PlayingCardAssets } from '../../components';
+import { PuzzleFactory } from '../puzzle-kit/PuzzleFactory';
 import { GameFactory } from '../base/GameFactory';
 import { cardFaceRole } from '../base/GameHost';
-import { GOLD, GoldSkin } from '../skins/GoldSkin';
-import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, fillWidth, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
+import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, fillWidth } from '../puzzle-kit/PuzzleKit';
 import type { PuzzleScreen } from '../puzzle-kit/PuzzleGame';
 import { HiLoLogic } from './HiLoLogic';
 import type { HiLoConfig } from './config';
@@ -27,14 +27,12 @@ const BACKGROUND = GameFactory.backgroundRole('hi-lo');
 const CARD = { width: 130, widest: 380, narrowest: 250 };
 
 /** Creates the „По-висока / по-ниска“ screen in the gold skin: the card up, the run's cards, the result, the bet and the guess buttons. */
-export class HiLoFactory extends GameFactory<HiLoConfig, HiLoComponents, HiLoLogic> {
-    protected readonly assetRoles = [...PUZZLE_ROLES, 'cardBack'];
+export class HiLoFactory extends PuzzleFactory<HiLoConfig, HiLoComponents, HiLoLogic> {
+    protected override readonly assetRoles = [...PUZZLE_ROLES, 'cardBack'];
     protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...DECK.map(cardFaceRole), TITLE, BACKGROUND];
-    private kitCache: PuzzleKit | null = null;
 
-    private get kit(): PuzzleKit {
-        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles), this.optionalAsset(BACKGROUND));
-        return this.kitCache;
+    protected override get backgroundPicture(): string | null {
+        return this.optionalAsset(BACKGROUND);
     }
 
     createLogic(): HiLoLogic {
@@ -88,9 +86,5 @@ export class HiLoFactory extends GameFactory<HiLoConfig, HiLoComponents, HiLoLog
             fitBoard: (aspect) => card.commands.emit('setMaxWidth', aspect === null ? CARD.width : fillWidth(aspect, card.layoutHeight, CARD.widest, CARD.narrowest)),
             all: [backdrop, title, menu, bank, pot, card, history, result, guesses, bets, actions, banner],
         };
-    }
-
-    dialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.kit.dialog(settings);
     }
 }

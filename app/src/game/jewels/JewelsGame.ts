@@ -1,7 +1,6 @@
-import type { GemStage, Modal, Settings } from '../../components';
+import type { GemStage, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { JewelsFactory, type JewelsComponents } from './JewelsFactory';
 import type { JewelsLogic } from './JewelsLogic';
 import { DEFAULT_JEWELS_CONFIG, type JewelsConfig } from './config';
@@ -28,9 +27,8 @@ type Emitted<T extends JewelsEmitted['type']> = Extract<JewelsEmitted, { type: T
  * The board animates every swap (bursts, falls, new gems, points); while it plays, taps are off and the
  * counters, the end of a level and a reshuffle wait for its `played`, so what you read matches what you see.
  */
-export class JewelsGame extends PuzzleGame<JewelsConfig, JewelsCommands, JewelsOutput> {
-    private readonly factory: JewelsFactory;
-    private logic!: JewelsLogic;
+export class JewelsGame extends PuzzleGame<JewelsConfig, JewelsCommands, JewelsOutput, JewelsComponents, JewelsLogic> {
+    protected readonly factory: JewelsFactory;
     /** What waits for the board's animation to finish. */
     private afterPlay: (() => void)[] = [];
     private playing = false;
@@ -42,32 +40,12 @@ export class JewelsGame extends PuzzleGame<JewelsConfig, JewelsCommands, JewelsO
         this.factory = new JewelsFactory(host, this.config);
     }
 
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): JewelsComponents {
-        return this.parts as JewelsComponents;
-    }
-
-    protected screen(): JewelsComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
-    }
-
     protected startLogic(level: string): void {
         this.logic.start({ level: Math.max(1, Number(level) || 1) });
     }
 
     protected newGame(): void {
         this.logic.send({ type: 'NEW_GAME' });
-    }
-
-    protected stopLogic(): void {
-        this.logic?.destroy();
     }
 
     private phase(): JewelsPhase | null {
@@ -78,7 +56,6 @@ export class JewelsGame extends PuzzleGame<JewelsConfig, JewelsCommands, JewelsO
     protected wire(): void {
         const p = this.p;
         const t = this.config.texts;
-        this.logic = this.factory.createLogic();
         this.listen(p.board.output.on('swap'), ({ a, b }) => {
             if (this.playing || this.phase() !== 'playing') return;
             p.board.commands.emit('setHint', []);

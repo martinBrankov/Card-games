@@ -1,9 +1,8 @@
-import type { Modal, Settings } from '../../components';
+import type { Settings } from '../../components';
 import type { AnimalVoice } from '../base/GameEntry';
 import type { GameHost } from '../base/GameHost';
 import { NEXT_ROUND_MS, starLine } from '../kids-kit/KidsKit';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { AnimalSoundsFactory, type AnimalSoundsComponents } from './AnimalSoundsFactory';
 import type { AnimalSoundsLogic } from './AnimalSoundsLogic';
 import { DEFAULT_ANIMAL_SOUNDS_CONFIG, type AnimalSoundsConfig } from './config';
@@ -34,30 +33,13 @@ const NEXT_QUESTION_MS = 1500;
  * CHOOSE; the right card answers with its voice and the next question comes, a wrong one says its own voice;
  * a round → „Браво!“ with stars and confetti, then the next round by itself.
  */
-export class AnimalSoundsGame extends PuzzleGame<AnimalSoundsConfig, AnimalSoundsCommands, AnimalSoundsOutput> {
-    private readonly factory: AnimalSoundsFactory;
-    private logic!: AnimalSoundsLogic;
+export class AnimalSoundsGame extends PuzzleGame<AnimalSoundsConfig, AnimalSoundsCommands, AnimalSoundsOutput, AnimalSoundsComponents, AnimalSoundsLogic> {
+    protected readonly factory: AnimalSoundsFactory;
     private wait: ReturnType<typeof setTimeout> | null = null;
 
     constructor(settings: Settings<AnimalSoundsConfig> | undefined, host: GameHost) {
         super('AnimalSounds', DEFAULT_ANIMAL_SOUNDS_CONFIG, settings, host);
         this.factory = new AnimalSoundsFactory(host, this.config);
-    }
-
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): AnimalSoundsComponents {
-        return this.parts as AnimalSoundsComponents;
-    }
-
-    protected screen(): AnimalSoundsComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
     }
 
     protected startLogic(level: string): void {
@@ -101,7 +83,6 @@ export class AnimalSoundsGame extends PuzzleGame<AnimalSoundsConfig, AnimalSound
     protected wire(): void {
         const p = this.p;
         const t = this.config.texts;
-        this.logic = this.factory.createLogic();
         this.listen(p.cards.output.on('choose'), (index) => this.logic.send({ type: 'CHOOSE', index }));
         this.listen(p.cards.output.on('listen'), () => {
             const animal = this.current();

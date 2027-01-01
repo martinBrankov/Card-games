@@ -1,17 +1,8 @@
 import { enqueueActions, setup } from 'xstate';
 import { GameLogic } from '../base/GameLogic';
-import { createContext, newGame, sweep, throwStone, thrown, type CurlingInput, type Step } from './moves';
+import { commit } from '../base/step';
+import { createContext, newGame, sweep, throwStone, thrown, type CurlingInput } from './moves';
 import type { CurlingContext, CurlingEmitted, CurlingEvent, CurlingPhase } from './types';
-
-interface Enqueue {
-    assign(assigner: () => CurlingContext): void;
-    emit(event: CurlingEmitted): void;
-}
-
-function commit(enqueue: Enqueue, step: Step): void {
-    enqueue.assign(() => step.context);
-    for (const event of step.events) enqueue.emit(event);
-}
 
 const machine = setup({
     types: { input: {} as CurlingInput, context: {} as CurlingContext, events: {} as CurlingEvent, emitted: {} as CurlingEmitted, tags: {} as CurlingPhase },

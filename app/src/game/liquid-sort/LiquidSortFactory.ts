@@ -1,7 +1,7 @@
-import { ActionBar, Modal, TextPlate, TubeRack } from '../../components';
+import { ActionBar, TextPlate, TubeRack } from '../../components';
+import { PuzzleFactory } from '../puzzle-kit/PuzzleFactory';
 import { GameFactory } from '../base/GameFactory';
-import { GOLD, GoldSkin } from '../skins/GoldSkin';
-import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
+import { PUZZLE_WIDE_ROLES } from '../puzzle-kit/PuzzleKit';
 import type { PuzzleScreen } from '../puzzle-kit/PuzzleGame';
 import { LiquidSortLogic } from './LiquidSortLogic';
 import type { LiquidSortConfig } from './config';
@@ -20,14 +20,11 @@ const SHELF = 'liquidSortShelf';
 const BACKGROUND = GameFactory.backgroundRole('liquid-sort');
 
 /** Creates the „Сортирай течностите“ screen in the gold skin: the tubes on their shelves, the counters and the tools. */
-export class LiquidSortFactory extends GameFactory<LiquidSortConfig, LiquidSortComponents, LiquidSortLogic> {
-    protected readonly assetRoles = PUZZLE_ROLES;
+export class LiquidSortFactory extends PuzzleFactory<LiquidSortConfig, LiquidSortComponents, LiquidSortLogic> {
     protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, TITLE, SHELF, BACKGROUND];
-    private kitCache: PuzzleKit | null = null;
 
-    private get kit(): PuzzleKit {
-        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles), this.optionalAsset(BACKGROUND));
-        return this.kitCache;
+    protected override get backgroundPicture(): string | null {
+        return this.optionalAsset(BACKGROUND);
     }
 
     createLogic(): LiquidSortLogic {
@@ -62,9 +59,5 @@ export class LiquidSortFactory extends GameFactory<LiquidSortConfig, LiquidSortC
             body: [rack, tools],
             all: [backdrop, title, menu, moves, solved, rack, status, tools, banner],
         };
-    }
-
-    dialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.kit.dialog(settings);
     }
 }

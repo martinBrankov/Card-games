@@ -1,7 +1,7 @@
-import { ActionBar, Backdrop, Banner, Hand, Picture, Portrait, TeamScore, TrickArea, deckCards, type PlayingCardAssets } from '../../components';
+import { Modal, ActionBar, Backdrop, Banner, Hand, Picture, Portrait, TeamScore, TrickArea, deckCards, type PlayingCardAssets } from '../../components';
 import { GameFactory } from '../base/GameFactory';
 import { cardFaceRole } from '../base/GameHost';
-import { GoldSkin, type GoldAvatar } from '../skins/GoldSkin';
+import { GoldSkin, type GoldAvatar, type GoldDialog } from '../skins/GoldSkin';
 import { BelotLogic } from './BelotLogic';
 import type { BelotConfig } from './config';
 import { BELOT_DECK, type Seat } from './rules';
@@ -60,9 +60,9 @@ export class BelotFactory extends GameFactory<BelotConfig, BelotComponents, Belo
         };
     }
 
-    /** The design's look for dialogs (the menu). */
-    get menuLook() {
-        return this.gold.dialog();
+    /** The menu and the questions of a table. */
+    dialog(settings: GoldDialog): Modal {
+        return this.create(Modal, this.gold.modal(settings));
     }
 
     // ---------------------------------------------------------------- one method per kind of part

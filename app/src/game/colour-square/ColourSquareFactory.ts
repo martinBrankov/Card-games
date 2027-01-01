@@ -1,7 +1,7 @@
 import { ActionBar, Modal, ColourSquareBoard, TextPlate } from '../../components';
+import { PuzzleFactory, type PuzzleDialog } from '../puzzle-kit/PuzzleFactory';
 import { GameFactory } from '../base/GameFactory';
-import { GOLD, GoldSkin } from '../skins/GoldSkin';
-import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
+import { PUZZLE_WIDE_ROLES } from '../puzzle-kit/PuzzleKit';
 import type { PuzzleScreen } from '../puzzle-kit/PuzzleGame';
 import { ColourSquareLogic } from './ColourSquareLogic';
 import type { ColourSquareConfig } from './config';
@@ -18,19 +18,11 @@ const TITLE = 'colourSquareTitle';
 const BACKGROUND = GameFactory.backgroundRole('colour-square');
 
 /** Creates the „Цветен квадрат“ screen in the gold skin: the board (frames and tray), the counters and the tools. */
-export class ColourSquareFactory extends GameFactory<ColourSquareConfig, ColourSquareComponents, ColourSquareLogic> {
-    protected readonly assetRoles = PUZZLE_ROLES;
+export class ColourSquareFactory extends PuzzleFactory<ColourSquareConfig, ColourSquareComponents, ColourSquareLogic> {
     protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, 'colourSquareBoard', TITLE, BACKGROUND];
-    private kitCache: PuzzleKit | null = null;
 
-    private get kit(): PuzzleKit {
-        this.kitCache ??= new PuzzleKit(
-            (type, settings) => this.create(type as never, settings as never) as never,
-            (role) => this.asset(role),
-            this.hasSkin(GOLD, GoldSkin.wideRoles),
-            this.optionalAsset(BACKGROUND),
-        );
-        return this.kitCache;
+    protected override get backgroundPicture(): string | null {
+        return this.optionalAsset(BACKGROUND);
     }
 
     createLogic(): ColourSquareLogic {
@@ -74,7 +66,7 @@ export class ColourSquareFactory extends GameFactory<ColourSquareConfig, ColourS
         };
     }
 
-    dialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
+    override dialog(settings: PuzzleDialog): Modal {
         if (settings.message) return this.kit.dialog({ ...settings, buttons: settings.buttons.filter((b) => b.value === 'back') });
         return this.kit.dialog({
             ...settings,

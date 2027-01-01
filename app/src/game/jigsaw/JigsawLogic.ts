@@ -1,17 +1,8 @@
 import { enqueueActions, setup } from 'xstate';
 import { GameLogic } from '../base/GameLogic';
-import { createContext, drop, hint, newGame, scatter, toggleGhost, type JigsawInput, type Step } from './moves';
+import { commit } from '../base/step';
+import { createContext, drop, hint, newGame, scatter, toggleGhost, type JigsawInput } from './moves';
 import type { JigsawContext, JigsawEmitted, JigsawEvent, JigsawPhase } from './types';
-
-interface Enqueue {
-    assign(assigner: () => JigsawContext): void;
-    emit(event: JigsawEmitted): void;
-}
-
-function commit(enqueue: Enqueue, step: Step): void {
-    enqueue.assign(() => step.context);
-    for (const event of step.events) enqueue.emit(event);
-}
 
 const machine = setup({
     types: { input: {} as JigsawInput, context: {} as JigsawContext, events: {} as JigsawEvent, emitted: {} as JigsawEmitted, tags: {} as JigsawPhase },

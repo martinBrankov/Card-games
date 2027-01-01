@@ -1,8 +1,7 @@
-import type { CardData, Modal, Settings } from '../../components';
+import type { CardData, Settings } from '../../components';
 import { cardCode, deckCards, shuffle } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { chips, loadBank, saveBank } from '../casino-kit/bank';
 import { VideoPokerFactory, type VideoPokerComponents } from './VideoPokerFactory';
 import type { VideoPokerLogic } from './VideoPokerLogic';
@@ -34,9 +33,8 @@ const cardName = (c: CardData) => `${c.rank}${SUIT_MARK[c.suit]}`;
  * „Видео покер“ („Вале или по-добре“): bet, five cards, tap the ones to hold, draw once; the pay table pays the
  * final hand. A hint names the cards a simple strategy would hold. The bank is kept on the device.
  */
-export class VideoPokerGame extends PuzzleGame<VideoPokerConfig, VideoPokerCommands, VideoPokerOutput> {
-    private readonly factory: VideoPokerFactory;
-    private logic!: VideoPokerLogic;
+export class VideoPokerGame extends PuzzleGame<VideoPokerConfig, VideoPokerCommands, VideoPokerOutput, VideoPokerComponents, VideoPokerLogic> {
+    protected readonly factory: VideoPokerFactory;
     /** The held cards (indexes in the hand). */
     private held: number[] = [];
     /** The row of the pay table to mark (the last result). */
@@ -45,22 +43,6 @@ export class VideoPokerGame extends PuzzleGame<VideoPokerConfig, VideoPokerComma
     constructor(settings: Settings<VideoPokerConfig> | undefined, host: GameHost) {
         super('VideoPoker', DEFAULT_VIDEO_POKER_CONFIG, settings, host);
         this.factory = new VideoPokerFactory(host, this.config);
-    }
-
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): VideoPokerComponents {
-        return this.parts as VideoPokerComponents;
-    }
-
-    protected screen(): VideoPokerComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
     }
 
     protected startLogic(): void {
@@ -77,14 +59,9 @@ export class VideoPokerGame extends PuzzleGame<VideoPokerConfig, VideoPokerComma
         this.showState();
     }
 
-    protected stopLogic(): void {
-        this.logic?.destroy();
-    }
-
     protected wire(): void {
         const p = this.p;
         const t = this.config.texts;
-        this.logic = this.factory.createLogic();
         this.listen(p.bets.output.on('action'), (id) => {
             if (id === 'BET_DOWN' || id === 'BET_UP') this.logic.send({ type: 'BET_STEP', step: id === 'BET_UP' ? 1 : -1 });
         });

@@ -3,6 +3,7 @@
  * and seven columns (down by one, red on black). Nothing here changes its input.
  */
 import { wayOn } from '../puzzle-kit/deadEnd';
+import { seeded } from '../base/random';
 
 export type Suit = 'S' | 'H' | 'D' | 'C';
 
@@ -41,18 +42,6 @@ const RANK_NAMES = ['', 'A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 
 export const rankName = (rank: number) => RANK_NAMES[rank];
 export const isRed = (suit: Suit) => suit === 'H' || suit === 'D';
 
-/** A random number generator from a seed (mulberry32): the same seed, the same deal. */
-export function random(seed: number): () => number {
-    let s = seed >>> 0;
-    return () => {
-        s = (s + 0x6d2b79f5) >>> 0;
-        let t = s;
-        t = Math.imul(t ^ (t >>> 15), t | 1);
-        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-}
-
 /** The 52 cards, face down, in order. */
 export function fullDeck(): KCard[] {
     return SUITS.flatMap((suit) => Array.from({ length: 13 }, (_, i) => ({ id: `${RANK_NAMES[i + 1]}${suit}`, rank: i + 1, suit, up: false })));
@@ -60,7 +49,7 @@ export function fullDeck(): KCard[] {
 
 /** A shuffled deal: column i gets i + 1 cards, its last one face up; the other 24 are the stock. */
 export function deal(seed: number): Table {
-    const next = random(seed);
+    const next = seeded(seed);
     const cards = fullDeck();
     for (let i = cards.length - 1; i > 0; i--) {
         const j = Math.floor(next() * (i + 1));

@@ -1,7 +1,6 @@
-import type { Modal, Settings } from '../../components';
+import type { Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { chips, loadBank, saveBank } from '../casino-kit/bank';
 import { SicBoFactory, type SicBoComponents } from './SicBoFactory';
 import type { SicBoLogic } from './SicBoLogic';
@@ -33,30 +32,13 @@ const MAINS: readonly BetId[] = ['small', 'big', 'triple'];
  * „Сик бо“: three dice; bets on small / big, the numbers 1 – 6 and any triple stay on until taken off, each staked
  * at every roll. The bank is kept on the device.
  */
-export class SicBoGame extends PuzzleGame<SicBoConfig, SicBoCommands, SicBoOutput> {
-    private readonly factory: SicBoFactory;
-    private logic!: SicBoLogic;
+export class SicBoGame extends PuzzleGame<SicBoConfig, SicBoCommands, SicBoOutput, SicBoComponents, SicBoLogic> {
+    protected readonly factory: SicBoFactory;
     private pendingRoll: Emitted<'rolled'> | null = null;
 
     constructor(settings: Settings<SicBoConfig> | undefined, host: GameHost) {
         super('SicBo', DEFAULT_SIC_BO_CONFIG, settings, host);
         this.factory = new SicBoFactory(host, this.config);
-    }
-
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): SicBoComponents {
-        return this.parts as SicBoComponents;
-    }
-
-    protected screen(): SicBoComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
     }
 
     protected startLogic(): void {
@@ -76,10 +58,6 @@ export class SicBoGame extends PuzzleGame<SicBoConfig, SicBoCommands, SicBoOutpu
         this.showIdle();
     }
 
-    protected stopLogic(): void {
-        this.logic?.destroy();
-    }
-
     private showIdle(): void {
         const ctx = this.logic.snapshot?.context;
         this.p.result.commands.emit('setText', this.config.texts.idle.replace('{n}', chips(ctx ? staked(ctx) : 0)));
@@ -88,7 +66,6 @@ export class SicBoGame extends PuzzleGame<SicBoConfig, SicBoCommands, SicBoOutpu
     protected wire(): void {
         const p = this.p;
         const t = this.config.texts;
-        this.logic = this.factory.createLogic();
         const toggle = (id: string) => {
             if (this.pendingRoll || !BET_IDS.includes(id as BetId)) return;
             this.logic.send({ type: 'TOGGLE', bet: id as BetId });

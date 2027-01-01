@@ -1,42 +1,8 @@
 import { assign, enqueueActions, setup } from 'xstate';
+import { commit } from '../base/step';
 import { GameLogic } from '../base/GameLogic';
-import {
-    announceNoMove,
-    botStep,
-    botTakes,
-    botWantsToDouble,
-    canDouble,
-    canStep,
-    createContext,
-    dropDouble,
-    endTurn,
-    matchOver,
-    newGame,
-    newMatch,
-    noMoves,
-    offerDouble,
-    openingRoll,
-    planBot,
-    roll,
-    step,
-    takeDouble,
-    turnComplete,
-    undo,
-    type Change,
-    type TablaInput,
-} from './moves';
+import { announceNoMove, botStep, botTakes, botWantsToDouble, canDouble, canStep, createContext, dropDouble, endTurn, matchOver, newGame, newMatch, noMoves, offerDouble, openingRoll, planBot, roll, step, takeDouble, turnComplete, undo, type TablaInput } from './moves';
 import type { TablaContext, TablaEmitted, TablaEvent, TablaPhase } from './types';
-
-interface Enqueue {
-    assign(assigner: () => TablaContext): void;
-    emit(event: TablaEmitted): void;
-}
-
-/** Apply a pure Change (the context goes in through a function: XState would call `random` as an assigner). */
-function commit(enqueue: Enqueue, change: Change): void {
-    enqueue.assign(() => change.context);
-    for (const event of change.events) enqueue.emit(event);
-}
 
 const machine = setup({
     types: {

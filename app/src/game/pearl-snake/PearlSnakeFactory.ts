@@ -1,7 +1,7 @@
-import { ActionBar, Modal, PhysicsField, TextPlate } from '../../components';
+import { ActionBar, PhysicsField, TextPlate } from '../../components';
+import { PuzzleFactory } from '../puzzle-kit/PuzzleFactory';
 import { GameFactory } from '../base/GameFactory';
-import { GOLD, GoldSkin } from '../skins/GoldSkin';
-import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
+import { PUZZLE_WIDE_ROLES } from '../puzzle-kit/PuzzleKit';
 import type { PuzzleScreen } from '../puzzle-kit/PuzzleGame';
 import type { PearlSnakeConfig } from './config';
 import { PearlSnakeLogic } from './PearlSnakeLogic';
@@ -39,14 +39,11 @@ const TITLE = 'pearlSnakeTitle';
 const BACKGROUND = GameFactory.backgroundRole('pearl-snake');
 
 /** Creates the „Бисерна змия“ screen in the gold skin: the field (a physics field), the track / score / pearls plates, the hint line, „Смени“ / „Напред“ / „Отново“. */
-export class PearlSnakeFactory extends GameFactory<PearlSnakeConfig, PearlSnakeComponents, PearlSnakeLogic> {
-    protected readonly assetRoles = PUZZLE_ROLES;
+export class PearlSnakeFactory extends PuzzleFactory<PearlSnakeConfig, PearlSnakeComponents, PearlSnakeLogic> {
     protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...Object.values(PEARL_SNAKE_ART), ...PEARL_ROLES, TITLE, BACKGROUND];
-    private kitCache: PuzzleKit | null = null;
 
-    private get kit(): PuzzleKit {
-        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles), this.optionalAsset(BACKGROUND));
-        return this.kitCache;
+    protected override get backgroundPicture(): string | null {
+        return this.optionalAsset(BACKGROUND);
     }
 
     art(key: keyof typeof PEARL_SNAKE_ART): string | null {
@@ -81,9 +78,5 @@ export class PearlSnakeFactory extends GameFactory<PearlSnakeConfig, PearlSnakeC
             body: [field, tools],
             all: [backdrop, title, menu, stage, score, left, field, hint, tools, banner],
         };
-    }
-
-    dialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.kit.dialog(settings);
     }
 }

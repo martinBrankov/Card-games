@@ -1,10 +1,9 @@
 import { readNumber } from '../base/GameStorage';
-import type { FieldBody, Modal, PhysicsField, Settings } from '../../components';
+import type { FieldBody, PhysicsField, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { reach, standing, topEdges } from '../build-kit/dressing';
 import type { Body, StepEvents } from '../physics';
 import { PhysicsGame } from '../physics/PhysicsGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { CraneFactory, type CraneComponents } from './CraneFactory';
 import type { CraneLogic } from './CraneLogic';
 import { DEFAULT_CRANE_CONFIG, type CraneConfig } from './config';
@@ -52,9 +51,8 @@ const TOP_IN_VIEW = 300;
  * perfect drops scores more); hanging too far over the edge it tips off and a life is lost. The view rises
  * with the tower. Three modes (menu levels) with their own record; `CraneLogic` counts.
  */
-export class CraneGame extends PhysicsGame<CraneConfig, CraneCommands, CraneOutput> {
-    private readonly factory: CraneFactory;
-    private logic!: CraneLogic;
+export class CraneGame extends PhysicsGame<CraneConfig, CraneCommands, CraneOutput, CraneComponents, CraneLogic> {
+    protected readonly factory: CraneFactory;
     private tower: Body[] = [];
     private falling: Drop | null = null;
     private top: number = SITE.ground;
@@ -66,24 +64,8 @@ export class CraneGame extends PhysicsGame<CraneConfig, CraneCommands, CraneOutp
         this.factory = new CraneFactory(host, this.config);
     }
 
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): CraneComponents {
-        return this.parts as CraneComponents;
-    }
-
     protected get field(): PhysicsField {
         return this.p.field;
-    }
-
-    protected screen(): CraneComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
     }
 
     private get mode(): CraneMode {
@@ -106,13 +88,8 @@ export class CraneGame extends PhysicsGame<CraneConfig, CraneCommands, CraneOutp
         this.logic.send({ type: 'PLAY', mode });
     }
 
-    protected stopLogic(): void {
-        this.logic?.destroy();
-    }
-
     protected wire(): void {
         const p = this.p;
-        this.logic = this.factory.createLogic();
         this.listen(p.field.output.on('press'), () => this.drop());
         this.listen(p.tools.output.on('action'), (id) => (id === 'DROP' ? this.drop() : this.logic.send({ type: 'RETRY' })));
         const on = <T extends CraneEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);

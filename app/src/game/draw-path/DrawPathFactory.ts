@@ -1,9 +1,9 @@
-import { ActionBar, Modal, PhysicsField, TextPlate } from '../../components';
+import { ActionBar, PhysicsField, TextPlate } from '../../components';
+import { PuzzleFactory } from '../puzzle-kit/PuzzleFactory';
 import { GameFactory } from '../base/GameFactory';
 import { BUILD_ZOOM } from '../build-kit/dressing';
 import { BuildLogic } from '../build-kit/BuildLogic';
-import { GOLD, GoldSkin } from '../skins/GoldSkin';
-import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
+import { PUZZLE_WIDE_ROLES } from '../puzzle-kit/PuzzleKit';
 import type { PuzzleScreen } from '../puzzle-kit/PuzzleGame';
 import type { DrawPathConfig } from './config';
 import { PAGE } from './levels';
@@ -32,14 +32,11 @@ const BACKGROUND = GameFactory.backgroundRole('draw-path');
  * the hint, the tools (undo, clear, go, retry, next). Its logic is the building games' (`BuildLogic`):
  * the ink is the budget, letting the ball go is the test.
  */
-export class DrawPathFactory extends GameFactory<DrawPathConfig, DrawPathComponents, BuildLogic> {
-    protected readonly assetRoles = PUZZLE_ROLES;
+export class DrawPathFactory extends PuzzleFactory<DrawPathConfig, DrawPathComponents, BuildLogic> {
     protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...Object.values(DRAW_PATH_ART), TITLE, BACKGROUND];
-    private kitCache: PuzzleKit | null = null;
 
-    private get kit(): PuzzleKit {
-        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles), this.optionalAsset(BACKGROUND));
-        return this.kitCache;
+    protected override get backgroundPicture(): string | null {
+        return this.optionalAsset(BACKGROUND);
     }
 
     art(key: keyof typeof DRAW_PATH_ART): string | null {
@@ -78,9 +75,5 @@ export class DrawPathFactory extends GameFactory<DrawPathConfig, DrawPathCompone
             body: [field, tools],
             all: [backdrop, title, menu, level, ink, field, hint, tools, banner],
         };
-    }
-
-    dialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.kit.dialog(settings);
     }
 }

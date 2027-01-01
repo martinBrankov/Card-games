@@ -1,16 +1,7 @@
 import { enqueueActions, setup } from 'xstate';
 import { GameLogic } from '../base/GameLogic';
-import { createContext, failed, passed, refusal, setCost, startLevel, test, type BuildContext, type BuildEmitted, type BuildEvent, type BuildInput, type BuildPhase, type Step } from './moves';
-
-interface Enqueue {
-    assign(assigner: () => BuildContext): void;
-    emit(event: BuildEmitted): void;
-}
-
-function commit(enqueue: Enqueue, step: Step): void {
-    enqueue.assign(() => step.context);
-    for (const event of step.events) enqueue.emit(event);
-}
+import { commit } from '../base/step';
+import { createContext, failed, passed, refusal, setCost, startLevel, test, type BuildContext, type BuildEmitted, type BuildEvent, type BuildInput, type BuildPhase } from './moves';
 
 const machine = setup({
     types: {

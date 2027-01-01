@@ -1,8 +1,7 @@
 import { readNumber } from '../base/GameStorage';
-import type { GridCell, LetterState, Modal, Settings } from '../../components';
+import type { GridCell, LetterState, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { FiveLettersFactory, type FiveLettersComponents } from './FiveLettersFactory';
 import type { FiveLettersLogic } from './FiveLettersLogic';
 import { DEFAULT_FIVE_LETTERS_CONFIG, type FiveLettersConfig } from './config';
@@ -29,9 +28,8 @@ const STREAK_KEY = 'five-letters.streak';
  * „Дума от 5 букви“: a row per try (`CellGrid`), the typed row light, the marked rows gold / teal / dark; the
  * letter keys take the best mark each letter has had. A word not in the list goes in on a second „Провери“.
  */
-export class FiveLettersGame extends PuzzleGame<FiveLettersConfig, FiveLettersCommands, FiveLettersOutput> {
-    private readonly factory: FiveLettersFactory;
-    private logic!: FiveLettersLogic;
+export class FiveLettersGame extends PuzzleGame<FiveLettersConfig, FiveLettersCommands, FiveLettersOutput, FiveLettersComponents, FiveLettersLogic> {
+    protected readonly factory: FiveLettersFactory;
     private message = '';
     /** A word refused as unknown: the same word again goes in. */
     private insisted: string | null = null;
@@ -42,22 +40,6 @@ export class FiveLettersGame extends PuzzleGame<FiveLettersConfig, FiveLettersCo
         this.factory = new FiveLettersFactory(host, this.config);
     }
 
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): FiveLettersComponents {
-        return this.parts as FiveLettersComponents;
-    }
-
-    protected screen(): FiveLettersComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
-    }
-
     protected startLogic(level: string): void {
         this.logic.start({ level });
     }
@@ -66,14 +48,9 @@ export class FiveLettersGame extends PuzzleGame<FiveLettersConfig, FiveLettersCo
         this.logic.send({ type: 'NEW_GAME', level });
     }
 
-    protected stopLogic(): void {
-        this.logic?.destroy();
-    }
-
     protected wire(): void {
         const p = this.p;
         const t = this.config.texts;
-        this.logic = this.factory.createLogic();
         this.listen(p.keys.output.on('pick'), (letter) => this.logic.send({ type: 'KEY', letter }));
         this.listen(p.tools.output.on('action'), (id) => {
             if (id === 'ERASE') this.logic.send({ type: 'BACK' });

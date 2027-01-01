@@ -1,7 +1,6 @@
-import type { GridCell, Modal, Settings } from '../../components';
+import type { GridCell, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame, clock } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { KILLER_COLORS, KillerSudokuFactory, type KillerSudokuComponents } from './KillerSudokuFactory';
 import type { KillerSudokuLogic } from './KillerSudokuLogic';
 import { DEFAULT_KILLER_SUDOKU_CONFIG, type KillerSudokuConfig } from './config';
@@ -34,9 +33,8 @@ const DIGITS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
  * - digit pad → PUT or NOTE; tools → ERASE, notes on / off, HINT, UNDO, a new game when it is over
  * - the logic's state → every cell's look (clues, your digits, wrong ones red, pencil marks), counters, buttons
  */
-export class KillerSudokuGame extends PuzzleGame<KillerSudokuConfig, KillerSudokuCommands, KillerSudokuOutput> {
-    private readonly factory: KillerSudokuFactory;
-    private logic!: KillerSudokuLogic;
+export class KillerSudokuGame extends PuzzleGame<KillerSudokuConfig, KillerSudokuCommands, KillerSudokuOutput, KillerSudokuComponents, KillerSudokuLogic> {
+    protected readonly factory: KillerSudokuFactory;
     private selected: number | null = null;
     private notesMode = false;
     /** The cages the grid shows (sent again for a new puzzle). */
@@ -47,32 +45,12 @@ export class KillerSudokuGame extends PuzzleGame<KillerSudokuConfig, KillerSudok
         this.factory = new KillerSudokuFactory(host, this.config);
     }
 
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): KillerSudokuComponents {
-        return this.parts as KillerSudokuComponents;
-    }
-
-    protected screen(): KillerSudokuComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
-    }
-
     protected startLogic(level: string): void {
         this.logic.start({ level, maxMistakes: this.config.maxMistakes });
     }
 
     protected newGame(level: string): void {
         this.logic.send({ type: 'NEW_GAME', level });
-    }
-
-    protected stopLogic(): void {
-        this.logic?.destroy();
     }
 
     private phase(): KillerPhase | null {
@@ -84,7 +62,6 @@ export class KillerSudokuGame extends PuzzleGame<KillerSudokuConfig, KillerSudok
 
     protected wire(): void {
         const p = this.p;
-        this.logic = this.factory.createLogic();
         this.listen(p.grid.output.on('tap'), (cell) => this.choose(cell));
         this.listen(p.digits.output.on('action'), (id) => this.digit(Number(id)));
         this.listen(p.tools.output.on('action'), (id) => this.tool(id));

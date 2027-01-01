@@ -1,17 +1,8 @@
 import { enqueueActions, setup } from 'xstate';
 import { GameLogic } from '../base/GameLogic';
-import { botPlays, createContext, mayPlay, drop, newGame, type ConnectFourInput, type Step } from './moves';
+import { commit } from '../base/step';
+import { botPlays, createContext, mayPlay, drop, newGame, type ConnectFourInput } from './moves';
 import type { ConnectFourContext, ConnectFourEmitted, ConnectFourEvent, ConnectFourPhase } from './types';
-
-interface Enqueue {
-    assign(assigner: () => ConnectFourContext): void;
-    emit(event: ConnectFourEmitted): void;
-}
-
-function commit(enqueue: Enqueue, step: Step): void {
-    enqueue.assign(() => step.context);
-    for (const event of step.events) enqueue.emit(event);
-}
 
 const machine = setup({
     types: { input: {} as ConnectFourInput, context: {} as ConnectFourContext, events: {} as ConnectFourEvent, emitted: {} as ConnectFourEmitted, tags: {} as ConnectFourPhase },

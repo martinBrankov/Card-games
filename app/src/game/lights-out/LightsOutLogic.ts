@@ -1,17 +1,8 @@
 import { enqueueActions, setup } from 'xstate';
 import { GameLogic } from '../base/GameLogic';
-import { createContext, hint, newGame, pressCell, reset, type LightsOutInput, type Step } from './moves';
+import { commit } from '../base/step';
+import { createContext, hint, newGame, pressCell, reset, type LightsOutInput } from './moves';
 import type { LightsOutContext, LightsOutEmitted, LightsOutEvent, LightsOutPhase } from './types';
-
-interface Enqueue {
-    assign(assigner: () => LightsOutContext): void;
-    emit(event: LightsOutEmitted): void;
-}
-
-function commit(enqueue: Enqueue, step: Step): void {
-    enqueue.assign(() => step.context);
-    for (const event of step.events) enqueue.emit(event);
-}
 
 const machine = setup({
     types: { input: {} as LightsOutInput, context: {} as LightsOutContext, events: {} as LightsOutEvent, emitted: {} as LightsOutEmitted, tags: {} as LightsOutPhase },

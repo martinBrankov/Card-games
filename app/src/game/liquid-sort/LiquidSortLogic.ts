@@ -1,17 +1,8 @@
 import { enqueueActions, setup } from 'xstate';
 import { GameLogic } from '../base/GameLogic';
-import { addTube, createContext, hint, newGame, reset, tap, undo, type LiquidSortInput, type Step } from './moves';
+import { commit } from '../base/step';
+import { addTube, createContext, hint, newGame, reset, tap, undo, type LiquidSortInput } from './moves';
 import type { LiquidSortContext, LiquidSortEmitted, LiquidSortEvent, LiquidSortPhase } from './types';
-
-interface Enqueue {
-    assign(assigner: () => LiquidSortContext): void;
-    emit(event: LiquidSortEmitted): void;
-}
-
-function commit(enqueue: Enqueue, step: Step): void {
-    enqueue.assign(() => step.context);
-    for (const event of step.events) enqueue.emit(event);
-}
 
 const machine = setup({
     types: { input: {} as LiquidSortInput, context: {} as LiquidSortContext, events: {} as LiquidSortEvent, emitted: {} as LiquidSortEmitted, tags: {} as LiquidSortPhase },

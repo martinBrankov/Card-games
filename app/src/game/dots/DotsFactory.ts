@@ -1,7 +1,8 @@
-import { ActionBar, DotsBoard, Modal, type PlayerScore, TextPlate } from '../../components';
+import { ActionBar, DotsBoard, type PlayerScore, TextPlate } from '../../components';
+import { PuzzleFactory } from '../puzzle-kit/PuzzleFactory';
 import { GameFactory } from '../base/GameFactory';
-import { GOLD, GoldSkin } from '../skins/GoldSkin';
-import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
+import { GOLD } from '../skins/GoldSkin';
+import { PUZZLE_WIDE_ROLES } from '../puzzle-kit/PuzzleKit';
 import type { PuzzleScreen } from '../puzzle-kit/PuzzleGame';
 import { DotsLogic } from './DotsLogic';
 import type { DotsConfig } from './config';
@@ -26,14 +27,11 @@ const BOARD_DOTS = { left: 0.1, top: 0.1, right: 0.1, bottom: 0.1 };
 const BACKGROUND = GameFactory.backgroundRole('dots');
 
 /** Creates the „Точки и квадратчета“ screen in the gold skin: the dots, the boxes each holds, the turn. */
-export class DotsFactory extends GameFactory<DotsConfig, DotsComponents, DotsLogic> {
-    protected readonly assetRoles = PUZZLE_ROLES;
+export class DotsFactory extends PuzzleFactory<DotsConfig, DotsComponents, DotsLogic> {
     protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...DOTS_ART, BACKGROUND];
-    private kitCache: PuzzleKit | null = null;
 
-    private get kit(): PuzzleKit {
-        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles), this.optionalAsset(BACKGROUND));
-        return this.kitCache;
+    protected override get backgroundPicture(): string | null {
+        return this.optionalAsset(BACKGROUND);
     }
 
     createLogic(): DotsLogic {
@@ -75,9 +73,5 @@ export class DotsFactory extends GameFactory<DotsConfig, DotsComponents, DotsLog
             body: [board, tools],
             all: [backdrop, title, menu, you, bot, board, status, tools, banner],
         };
-    }
-
-    dialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.kit.dialog(settings);
     }
 }

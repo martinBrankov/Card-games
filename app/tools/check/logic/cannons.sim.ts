@@ -1,5 +1,6 @@
 /** „Канонада“: the ground of a seed, craters, the flight under gravity and wind, the damage, Георги's aim, whole battles through the machine. Run with `node tools/check/logic.mjs cannons`. */
-import { BEDROCK, BLAST, CANNON_X, COLUMN, CRATER, DAMAGE, DRIVE, FIELD, HEALTH, RECOIL, body, botShot, carve, damageOf, drive, groundAt, impactOf, launch, makeGround, reach, seeded, shaken, standing, type CannonState, type Ground, type Player } from '../../../src/game/cannons/battlefield';
+import { BEDROCK, BLAST, CANNON_X, COLUMN, CRATER, DAMAGE, DRIVE, FIELD, HEALTH, RECOIL, body, botShot, carve, damageOf, drive, groundAt, impactOf, launch, makeGround, reach, shaken, standing, type CannonState, type Ground, type Player } from '../../../src/game/cannons/battlefield';
+import { seeded } from '../../../src/game/base/random';
 import { CannonsLogic } from '../../../src/game/cannons/CannonsLogic';
 import { isBot, windOf } from '../../../src/game/cannons/moves';
 import type { CannonsMode } from '../../../src/game/cannons/types';

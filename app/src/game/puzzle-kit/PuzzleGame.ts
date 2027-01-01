@@ -1,7 +1,8 @@
 import { LayoutMotion, PlayerScore, TextPlate, type ActionBar, type Backdrop, type Banner, type BannerMessage, type Modal, type Picture, type Settings, type SignalMap } from '../../components';
-import { Game } from '../base/Game';
+import { ScreenGame, type AnyGameLogic, type ScreenFactory } from '../base/ScreenGame';
 import type { AnyComponent, GameHost, SceneSize } from '../base/GameHost';
 import { boardRoomAspect, fitBoardColumn, fitFrame, isWide, placeInTopRow } from '../base/FrameLayout';
+import type { PuzzleDialog } from './PuzzleFactory';
 import type { PuzzleDialogButton } from './PuzzleKit';
 
 /** Anything placed on a puzzle screen: a component with a size. */
@@ -86,12 +87,9 @@ export function clock(ms: number): string {
  * A puzzle supplies its parts (`screen()`), connects them to its logic (`wire()`), starts it
  * (`startLogic()`), begins new games of a level (`newGame()`) and may update every second (`tick()`).
  */
-export abstract class PuzzleGame<C extends PuzzleConfig, Cmd extends SignalMap & { restart: void }, Out extends SignalMap> extends Game<C, Cmd, Out> {
-    protected parts!: PuzzleScreen;
+export abstract class PuzzleGame<C extends PuzzleConfig, Cmd extends SignalMap & { restart: void }, Out extends SignalMap, Parts extends PuzzleScreen = PuzzleScreen, Logic extends AnyGameLogic = AnyGameLogic> extends ScreenGame<C, Cmd, Out, Parts, Logic> {
+    protected abstract readonly factory: ScreenFactory<Parts, Logic> & { dialog(settings: PuzzleDialog): Modal };
     protected level: string;
-    private size: SceneSize = { width: FRAME_WIDTH, height: 800 };
-    private dialog: Modal | null = null;
-    protected next: (() => void) | null = null;
     private timer: ReturnType<typeof setInterval> | null = null;
     /** Rows that appear / go glide into place; the board grows into the room they leave. */
     private readonly motion = new LayoutMotion();
@@ -108,20 +106,32 @@ export abstract class PuzzleGame<C extends PuzzleConfig, Cmd extends SignalMap &
         });
     }
 
-    /** The parts of this puzzle (from its factory). */
-    protected abstract screen(): PuzzleScreen;
+    /** The parts of this puzzle. */
+    protected get p(): Parts {
+        return this.parts;
+    }
+
+    /** Makes the parts; a game may prepare them (hide the hand from who watches). */
+    protected screen(): Parts {
+        return this.factory.createComponents();
+    }
+
+    protected sceneOrder(): AnyComponent[] {
+        return this.parts.all;
+    }
+
     /** Connect the parts to the logic. */
     protected abstract wire(): void;
     /** Start the logic with a first game of `level`. */
     protected abstract startLogic(level: string): void;
     /** A new game of `level` (the logic is running). */
     protected abstract newGame(level: string): void;
-    /** Stop the logic. */
-    protected abstract stopLogic(): void;
     /** Called every second (clocks). */
     protected tick(): void {}
     /** A dialog in the puzzle's look. */
-    protected abstract makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal;
+    protected makeDialog(settings: PuzzleDialog): Modal {
+        return this.factory.dialog(settings);
+    }
 
     // ---------------------------------------------------------------- lifecycle
 
@@ -147,6 +157,7 @@ export abstract class PuzzleGame<C extends PuzzleConfig, Cmd extends SignalMap &
         this.host.scene.add(...this.parts.all);
         this.listen(this.parts.menu.output.on('action'), () => this.openMenu());
         this.useMenu(this.parts.menu, () => this.openMenu());
+        this.logic = this.factory.createLogic();
         this.wire();
         this.timer = setInterval(() => this.tick(), 1000);
     }
@@ -156,16 +167,12 @@ export abstract class PuzzleGame<C extends PuzzleConfig, Cmd extends SignalMap &
         this.settleTimer = setTimeout(() => (this.animate = true), START_SETTLE_MS);
     }
 
-    protected teardown(): void {
+    protected override teardown(): void {
         if (this.timer) clearInterval(this.timer);
         if (this.settleTimer) clearTimeout(this.settleTimer);
         this.keepBanner();
         this.motion.dispose();
-        this.closeDialog();
-        this.stopLogic();
-        if (!this.parts) return;
-        this.host.scene.remove(...this.parts.all);
-        for (const part of this.parts.all) part.destroy({ children: true });
+        super.teardown();
     }
 
     /** The casino layouts put the bank first and the stake or result counter next to it. */
@@ -211,37 +218,6 @@ export abstract class PuzzleGame<C extends PuzzleConfig, Cmd extends SignalMap &
             }
             if (value === 'rules') this.next = () => this.openMenu(t.rules);
         });
-    }
-
-    /** Shows a dialog (one at a time); `onChoice` gets the value of the button. */
-    protected openDialog(dialog: Modal, onChoice: (value: string) => void): void {
-        if (this.dialog) {
-            dialog.destroy({ children: true });
-            return;
-        }
-        this.dialog = dialog;
-        this.host.scene.add(dialog);
-        dialog.commands.emit('setScreen', this.size);
-        dialog.output.on('close').subscribe(onChoice);
-        dialog.output.on('closed').subscribe(() => {
-            this.closeDialog(dialog);
-            // what was chosen opens only when this dialog has faded out (its `closed`)
-            const next = this.next;
-            this.next = null;
-            next?.();
-        });
-    }
-
-    private closeDialog(dialog: Modal | null = this.dialog): void {
-        if (!dialog) return;
-        if (this.dialog === dialog) this.dialog = null;
-        this.host.scene.remove(dialog);
-        dialog.destroy({ children: true });
-    }
-
-    /** A dialog (the menu, the rules) is open: a game that runs by itself waits meanwhile. */
-    protected get dialogOpen(): boolean {
-        return this.dialog !== null;
     }
 
     /** The portrait of whoever plays glows; between the turns (a move is still seen) it stays as it was. */
@@ -297,10 +273,9 @@ export abstract class PuzzleGame<C extends PuzzleConfig, Cmd extends SignalMap &
     protected layout(size: SceneSize): void {
         // a plain layout (a resize, a part that changed its size) ends any animation first
         if (!this.motion.morphing) this.motion.settle();
-        this.size = size;
+        this.setScreen(size);
         const p = this.parts;
         p.backdrop.commands.emit('setSize', { width: size.width, height: size.height });
-        this.dialog?.commands.emit('setScreen', size);
         const inlineTitle = placeInTopRow(size, p.title);
         if (isWide(size)) return this.layoutWide(size, inlineTitle);
         const messageTop = inlineTitle ? 10 : TOP.plates;

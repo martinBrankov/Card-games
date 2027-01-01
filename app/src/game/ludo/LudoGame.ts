@@ -1,6 +1,6 @@
 import { Subscription, distinctUntilChanged, map, timer } from 'rxjs';
-import { fadeShown, type Modal, type Settings } from '../../components';
-import { Game } from '../base/Game';
+import { fadeShown, type Settings } from '../../components';
+import { ScreenGame } from '../base/ScreenGame';
 import type { GameHost, SceneSize } from '../base/GameHost';
 import { showTaken } from '../base/emptySeats';
 import { fromSide } from '../base/sides';
@@ -29,8 +29,6 @@ type Snapshot = NonNullable<LudoLogic['snapshot']>;
 type Emitted<T extends LudoEmitted['type']> = Extract<LudoEmitted, { type: T }>;
 
 const PHASES: LudoPhase[] = ['playerRoll', 'playerMove', 'botTurn', 'over'];
-/** The screen is laid out on this frame (like the other board games), scaled to fit. */
-const FRAME = { width: 400, height: 808 };
 const FLASH_MS = 1300;
 /** The die where it is thrown (the middle of the board) and beside the portrait of whoever plays it. */
 const THROWN_SCALE = 1.25;
@@ -44,15 +42,9 @@ const OWNED_SCALE = 0.66;
  * - logic announcements (started, rolled, moved, passed, game over) → dice, board, banner
  * - the logic's state → whose turn (portrait glow, the plate), the roll button, the pawns you may move
  */
-export class LudoGame extends Game<LudoConfig, LudoCommands, LudoOutput> {
-    private readonly factory: LudoFactory;
-    private parts!: LudoComponents;
-    private logic!: LudoLogic;
+export class LudoGame extends ScreenGame<LudoConfig, LudoCommands, LudoOutput, LudoComponents, LudoLogic> {
+    protected readonly factory: LudoFactory;
     private bannerTimer: Subscription | null = null;
-    private size: SceneSize = { width: FRAME.width, height: FRAME.height };
-    private dialog: Modal | null = null;
-    /** „Правила“ was chosen: show the rules when the menu is gone. */
-    private rulesNext = false;
     /** Counts the turns shown: an older one that still waits for the table is not shown any more. */
     private turnShown = 0;
     /** Counts the throws, for the same reason. */
@@ -69,10 +61,6 @@ export class LudoGame extends Game<LudoConfig, LudoCommands, LudoOutput> {
         super('Ludo', DEFAULT_LUDO_CONFIG, settings, host);
         this.factory = new LudoFactory(host, this.config);
         this.onCommand('restart', () => this.restart());
-    }
-
-    protected get assetPack() {
-        return this.factory.assetPack;
     }
 
     // ---------------------------------------------------------------- lifecycle
@@ -99,14 +87,9 @@ export class LudoGame extends Game<LudoConfig, LudoCommands, LudoOutput> {
         this.logic.start({ rules: this.config.rules });
     }
 
-    protected teardown(): void {
+    protected override teardown(): void {
         this.bannerTimer?.unsubscribe();
-        this.closeDialog();
-        this.logic?.destroy();
-        if (!this.parts) return;
-        const parts = this.sceneOrder();
-        this.host.scene.remove(...parts);
-        for (const part of parts) part.destroy({ children: true });
+        super.teardown();
     }
 
     private restart(): void {
@@ -114,7 +97,7 @@ export class LudoGame extends Game<LudoConfig, LudoCommands, LudoOutput> {
         this.run();
     }
 
-    private sceneOrder() {
+    protected sceneOrder() {
         const p = this.parts;
         return [p.backdrop, p.title, p.menu, ...p.names, ...p.portraits, p.board, p.tray, p.dice, p.turn, p.buttons, p.banner];
     }
@@ -299,45 +282,17 @@ export class LudoGame extends Game<LudoConfig, LudoCommands, LudoOutput> {
         this.parts.banner.commands.emit('hide');
     }
 
-    private openMenu(message = ''): void {
-        const m = this.config.texts.menu;
-        if (this.dialog) return;
-        const dialog = this.factory.dialog({ title: m.title, message, buttons: [{ label: m.newGame, value: 'new', gold: true }, { label: m.rules, value: 'rules' }, { label: m.back, value: 'back' }] });
-        this.dialog = dialog;
-        this.host.scene.add(dialog);
-        dialog.commands.emit('setScreen', this.size);
-        dialog.output.on('close').subscribe((value) => {
-            if (value === 'new') this.restart();
-            if (value === 'rules') this.rulesNext = true;
-        });
-        dialog.output.on('closed').subscribe(() => {
-            this.closeDialog(dialog);
-            this.openRulesIfAsked();
-        });
-    }
-
-    /** „Правила“ in the menu: the rules open once the menu has faded out (its `closed`), not after a guessed delay. */
-    private openRulesIfAsked(): void {
-        if (!this.rulesNext) return;
-        this.rulesNext = false;
-        this.openMenu(this.config.texts.rules);
-    }
-
-    private closeDialog(dialog: Modal | null = this.dialog): void {
-        if (!dialog) return;
-        if (this.dialog === dialog) this.dialog = null;
-        this.host.scene.remove(dialog);
-        dialog.destroy({ children: true });
+    private openMenu(): void {
+        this.showMenu(this.config.texts, (dialog) => this.factory.dialog(dialog), () => this.restart());
     }
 
     // ---------------------------------------------------------------- layout
 
     protected layout(size: SceneSize): void {
-        this.size = size;
+        this.setScreen(size);
         const { width, height } = size;
         const p = this.parts;
         p.backdrop.commands.emit('setSize', { width, height });
-        this.dialog?.commands.emit('setScreen', size);
         if (isWide(size)) return this.layoutWide(size);
 
         const { place, center, inset, bottom, middle } = fitBoardColumn(size, p.board, 70, 190);

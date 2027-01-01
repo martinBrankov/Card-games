@@ -1,7 +1,7 @@
-import { Modal, PhysicsField, PowerMeter, type PlayerScore } from '../../components';
+import { PhysicsField, PowerMeter, type PlayerScore } from '../../components';
+import { PuzzleFactory } from '../puzzle-kit/PuzzleFactory';
 import { GameFactory } from '../base/GameFactory';
-import { GOLD, GoldSkin } from '../skins/GoldSkin';
-import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
+import { PUZZLE_WIDE_ROLES } from '../puzzle-kit/PuzzleKit';
 import type { PuzzleScreen } from '../puzzle-kit/PuzzleGame';
 import { BilliardsLogic } from './BilliardsLogic';
 import type { BilliardsConfig } from './config';
@@ -31,14 +31,11 @@ const TITLE = 'billiardsTitle';
 const BACKGROUND = GameFactory.backgroundRole('billiards');
 
 /** Creates the „Билярд“ screen in the gold skin: the table (physics field), the two players and the power meter. */
-export class BilliardsFactory extends GameFactory<BilliardsConfig, BilliardsComponents, BilliardsLogic> {
-    protected readonly assetRoles = PUZZLE_ROLES;
+export class BilliardsFactory extends PuzzleFactory<BilliardsConfig, BilliardsComponents, BilliardsLogic> {
     protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...BILLIARDS_BALL_ROLES, ...BILLIARDS_SKIN_ROLES, BILLIARDS_SHADE, ...Object.values(BILLIARDS_ART), TITLE, BACKGROUND];
-    private kitCache: PuzzleKit | null = null;
 
-    private get kit(): PuzzleKit {
-        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles), this.optionalAsset(BACKGROUND));
-        return this.kitCache;
+    protected override get backgroundPicture(): string | null {
+        return this.optionalAsset(BACKGROUND);
     }
 
     /** The picture of ball `n` (0 = the cue ball), or null (drawn). */
@@ -84,9 +81,5 @@ export class BilliardsFactory extends GameFactory<BilliardsConfig, BilliardsComp
             body: [field, power],
             all: [backdrop, title, menu, you, bot, field, power, banner],
         };
-    }
-
-    dialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.kit.dialog(settings);
     }
 }

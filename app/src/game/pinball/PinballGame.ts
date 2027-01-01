@@ -1,9 +1,8 @@
 import { readNumber } from '../base/GameStorage';
-import type { FieldBody, Modal, PhysicsField, Settings } from '../../components';
+import type { FieldBody, PhysicsField, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { World, type Body, type StepEvents } from '../physics';
 import { PhysicsGame } from '../physics/PhysicsGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { PinballFactory, type PinballComponents } from './PinballFactory';
 import type { PinballLogic } from './PinballLogic';
 import { DEFAULT_PINBALL_CONFIG, type PinballConfig } from './config';
@@ -40,9 +39,8 @@ const LANE_REST_S = 1;
  * capsules turned every step (their speed throws the ball), bumpers and kickers add a kick on contact.
  * `PinballLogic` counts points, lit targets and the three balls.
  */
-export class PinballGame extends PhysicsGame<PinballConfig, PinballCommands, PinballOutput> {
-    private readonly factory: PinballFactory;
-    private logic!: PinballLogic;
+export class PinballGame extends PhysicsGame<PinballConfig, PinballCommands, PinballOutput, PinballComponents, PinballLogic> {
+    protected readonly factory: PinballFactory;
     private table!: PinTable;
     private ball: Body | null = null;
     private readonly up: Record<FlipperSide, boolean> = { left: false, right: false };
@@ -53,24 +51,8 @@ export class PinballGame extends PhysicsGame<PinballConfig, PinballCommands, Pin
         this.factory = new PinballFactory(host, this.config);
     }
 
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): PinballComponents {
-        return this.parts as PinballComponents;
-    }
-
     protected get field(): PhysicsField {
         return this.p.field;
-    }
-
-    protected screen(): PinballComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
     }
 
     protected startLogic(): void {
@@ -80,10 +62,6 @@ export class PinballGame extends PhysicsGame<PinballConfig, PinballCommands, Pin
 
     protected newGame(): void {
         this.logic.send({ type: 'NEW_GAME' });
-    }
-
-    protected stopLogic(): void {
-        this.logic?.destroy();
     }
 
     private get phase(): PinballPhase {
@@ -99,7 +77,6 @@ export class PinballGame extends PhysicsGame<PinballConfig, PinballCommands, Pin
     protected wire(): void {
         const p = this.p;
         const art = (key: Parameters<PinballFactory['art']>[0]) => this.factory.art(key);
-        this.logic = this.factory.createLogic();
         this.world = new World({ hz: PIN.hz, iterations: 8 });
         this.table = buildTable(this.world);
         for (const w of this.table.walls) this.show(w, { picture: art('rail'), color: 0xc9a24b, edge: 0x6a4a18 });

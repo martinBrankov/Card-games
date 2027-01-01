@@ -1,8 +1,7 @@
-import type { Modal, Settings } from '../../components';
+import type { Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { NEXT_ROUND_MS, starLine } from '../kids-kit/KidsKit';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { ColouringFactory, type ColouringComponents } from './ColouringFactory';
 import type { ColouringLogic } from './ColouringLogic';
 import { DEFAULT_COLOURING_CONFIG, type ColouringConfig } from './config';
@@ -29,30 +28,13 @@ type Emitted<T extends ColouringEmitted['type']> = Extract<ColouringEmitted, { t
  * `ColouringLogic`: a pot → PICK, an area → PAINT, the logic's answer → the area fills (or goes back with UNDO);
  * a coloured picture → „Браво!“ with stars and confetti, then the next picture by itself.
  */
-export class ColouringGame extends PuzzleGame<ColouringConfig, ColouringCommands, ColouringOutput> {
-    private readonly factory: ColouringFactory;
-    private logic!: ColouringLogic;
+export class ColouringGame extends PuzzleGame<ColouringConfig, ColouringCommands, ColouringOutput, ColouringComponents, ColouringLogic> {
+    protected readonly factory: ColouringFactory;
     private nextTimer: ReturnType<typeof setTimeout> | null = null;
 
     constructor(settings: Settings<ColouringConfig> | undefined, host: GameHost) {
         super('Colouring', DEFAULT_COLOURING_CONFIG, settings, host);
         this.factory = new ColouringFactory(host, this.config);
-    }
-
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): ColouringComponents {
-        return this.parts as ColouringComponents;
-    }
-
-    protected screen(): ColouringComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
     }
 
     protected startLogic(level: string): void {
@@ -77,7 +59,6 @@ export class ColouringGame extends PuzzleGame<ColouringConfig, ColouringCommands
     protected wire(): void {
         const p = this.p;
         const t = this.config.texts;
-        this.logic = this.factory.createLogic();
         this.listen(p.book.output.on('pick'), (colour) => this.logic.send({ type: 'PICK', colour }));
         this.listen(p.book.output.on('tap'), (area) => this.logic.send({ type: 'PAINT', area }));
         this.listen(p.tools.output.on('action'), (id) => this.logic.send({ type: id === 'UNDO' ? 'UNDO' : 'SKIP' }));

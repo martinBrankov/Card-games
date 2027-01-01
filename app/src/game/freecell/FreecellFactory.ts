@@ -1,8 +1,8 @@
-import { ActionBar, Modal, SolitaireTable, TextPlate, deckCards } from '../../components';
+import { ActionBar, SolitaireTable, TextPlate, deckCards } from '../../components';
+import { PuzzleFactory } from '../puzzle-kit/PuzzleFactory';
 import { GameFactory } from '../base/GameFactory';
 import { cardFaceRole } from '../base/GameHost';
-import { GOLD, GoldSkin } from '../skins/GoldSkin';
-import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
+import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES } from '../puzzle-kit/PuzzleKit';
 import type { PuzzleScreen } from '../puzzle-kit/PuzzleGame';
 import { FreecellLogic } from './FreecellLogic';
 import type { FreecellConfig } from './config';
@@ -26,14 +26,12 @@ const TITLE = 'freecellTitle';
 const BACKGROUND = GameFactory.backgroundRole('freecell');
 
 /** Creates the „Свободна клетка“ screen in the gold skin: the table, the deal's number / moves / time, the hint line and ↶ ВЪРНИ · ПОДСКАЗКА · ОТНАЧАЛО. */
-export class FreecellFactory extends GameFactory<FreecellConfig, FreecellComponents, FreecellLogic> {
-    protected readonly assetRoles = [...PUZZLE_ROLES, 'cardBack'];
+export class FreecellFactory extends PuzzleFactory<FreecellConfig, FreecellComponents, FreecellLogic> {
+    protected override readonly assetRoles = [...PUZZLE_ROLES, 'cardBack'];
     protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...DECK.map(cardFaceRole), SLOT, TITLE, BACKGROUND];
-    private kitCache: PuzzleKit | null = null;
 
-    private get kit(): PuzzleKit {
-        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles), this.optionalAsset(BACKGROUND));
-        return this.kitCache;
+    protected override get backgroundPicture(): string | null {
+        return this.optionalAsset(BACKGROUND);
     }
 
     createLogic(): FreecellLogic {
@@ -73,9 +71,5 @@ export class FreecellFactory extends GameFactory<FreecellConfig, FreecellCompone
             body: [table, tools],
             all: [backdrop, title, menu, deal, moves, time, table, hint, tools, banner],
         };
-    }
-
-    dialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.kit.dialog(settings);
     }
 }

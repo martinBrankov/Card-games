@@ -1,7 +1,8 @@
-import { ActionBar, CellGrid, LetterPicker, Modal, TextPlate } from '../../components';
+import { ActionBar, CellGrid, LetterPicker, TextPlate } from '../../components';
+import { PuzzleFactory } from '../puzzle-kit/PuzzleFactory';
 import { GameFactory } from '../base/GameFactory';
-import { GOLD, GoldSkin } from '../skins/GoldSkin';
-import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
+import { GOLD } from '../skins/GoldSkin';
+import { PUZZLE_WIDE_ROLES } from '../puzzle-kit/PuzzleKit';
 import type { PuzzleScreen } from '../puzzle-kit/PuzzleGame';
 import { CrosswordLogic } from './CrosswordLogic';
 import type { CrosswordConfig } from './config';
@@ -23,14 +24,11 @@ const BACKGROUND = GameFactory.backgroundRole('crossword');
 const BORROWED = ['sudokuBoard', 'sudokuBoxDone', 'hangmanKey', 'hangmanKeyHit', 'hangmanKeyMiss'];
 
 /** Creates the „Кръстословица“ screen in the gold skin: the grid on parchment, the clue, the letter keys and the tools. */
-export class CrosswordFactory extends GameFactory<CrosswordConfig, CrosswordComponents, CrosswordLogic> {
-    protected readonly assetRoles = PUZZLE_ROLES;
+export class CrosswordFactory extends PuzzleFactory<CrosswordConfig, CrosswordComponents, CrosswordLogic> {
     protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...BORROWED, TITLE, BACKGROUND];
-    private kitCache: PuzzleKit | null = null;
 
-    private get kit(): PuzzleKit {
-        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles), this.optionalAsset(BACKGROUND));
-        return this.kitCache;
+    protected override get backgroundPicture(): string | null {
+        return this.optionalAsset(BACKGROUND);
     }
 
     createLogic(): CrosswordLogic {
@@ -81,9 +79,5 @@ export class CrosswordFactory extends GameFactory<CrosswordConfig, CrosswordComp
             body: [grid, clue, keys, tools],
             all: [backdrop, title, menu, time, words, grid, clue, keys, tools, banner],
         };
-    }
-
-    dialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.kit.dialog(settings);
     }
 }

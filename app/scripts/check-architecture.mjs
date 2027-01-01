@@ -43,6 +43,7 @@ const SHARED_USERS = ['core', 'docs', 'page'];
 
 /** Page globals the game package must reach through GameHost instead. */
 const PAGE_GLOBALS = /(?:(?<![.\w$])|(?<=globalThis\.))(localStorage|sessionStorage|indexedDB|document|window|location|navigator|fetch|XMLHttpRequest)\b(?!\s*\??:)/;
+const CAST_GLOBAL = /\bglobalThis\s+as\b[^;\n]*\)\s*\??\.\s*(localStorage|sessionStorage|indexedDB|document|window|location|navigator|fetch|XMLHttpRequest)\b/;
 
 /** Pages that build their own scene instead of starting core (why each one exists). */
 const STANDALONE = {
@@ -129,7 +130,9 @@ for (const file of all) {
         }
     }
     if (pkg === 'game') {
-        const found = codeOnly(source).match(PAGE_GLOBALS);
+        const code = codeOnly(source);
+        // also behind a cast: `(globalThis as { document?: … }).document`
+        const found = code.match(PAGE_GLOBALS) ?? code.match(CAST_GLOBAL);
         if (found) report(file, found[1], `the game package uses the page global "${found[1]}": go through GameHost`);
     }
     if (pkg !== 'core' && /(['"`])\.?\/?asset-packs\//.test(source.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ''))) {

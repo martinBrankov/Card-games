@@ -1,17 +1,8 @@
 import { enqueueActions, setup } from 'xstate';
 import { GameLogic } from '../base/GameLogic';
-import { betStep, broke, clearPicks, createContext, play, quick, refill, settle, toggle, type KenoInput, type Step } from './moves';
+import { commit } from '../base/step';
+import { betStep, broke, clearPicks, createContext, play, quick, refill, settle, toggle, type KenoInput } from './moves';
 import type { KenoContext, KenoEmitted, KenoEvent, KenoPhase } from './types';
-
-interface Enqueue {
-    assign(assigner: () => KenoContext): void;
-    emit(event: KenoEmitted): void;
-}
-
-function commit(enqueue: Enqueue, step: Step): void {
-    enqueue.assign(() => step.context);
-    for (const event of step.events) enqueue.emit(event);
-}
 
 const machine = setup({
     types: {

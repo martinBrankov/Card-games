@@ -1,48 +1,10 @@
 import { enqueueActions, setup, assign } from 'xstate';
 import type { CardData } from '../../components';
 import { GameLogic } from '../base/GameLogic';
-import {
-    announceMatch,
-    botChoosesTrump,
-    botDiscards,
-    botGives,
-    botPlays,
-    canDiscard,
-    canPlay,
-    chooseTrumpStep,
-    clearTable,
-    confirmSwap,
-    createContext,
-    dealNext,
-    discard,
-    finishHand,
-    give,
-    giver,
-    handsEmpty,
-    matchOver,
-    playCard,
-    resetMatch,
-    startHand,
-    takeKitty,
-    takeTrick,
-    trickComplete,
-    type Step,
-    type ThreeFiveEightInput,
-} from './moves';
+import { commit } from '../base/step';
+import { announceMatch, botChoosesTrump, botDiscards, botGives, botPlays, canDiscard, canPlay, chooseTrumpStep, clearTable, confirmSwap, createContext, dealNext, discard, finishHand, give, giver, handsEmpty, matchOver, playCard, resetMatch, startHand, takeKitty, takeTrick, trickComplete, type ThreeFiveEightInput } from './moves';
 import { has, type Seat, type Trump } from './rules';
 import type { ThreeFiveEightContext, ThreeFiveEightEmitted, ThreeFiveEightEvent, ThreeFiveEightPhase } from './types';
-
-/** The bits of XState's `enqueue` that a Step needs. */
-interface Enqueue {
-    assign(assigner: () => ThreeFiveEightContext): void;
-    emit(event: ThreeFiveEightEmitted): void;
-}
-
-/** Apply a pure Step (the context goes in through a function: XState would call `shuffle` as an assigner). */
-function commit(enqueue: Enqueue, step: Step): void {
-    enqueue.assign(() => step.context);
-    for (const event of step.events) enqueue.emit(event);
-}
 
 const machine = setup({
     types: {

@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import { Container } from 'pixi.js';
 import { DECK_RANKS, deckCards, shuffle } from '../../../src/components/base/decks';
 import { hintAlpha } from '../../../src/components/base/hintTiming';
+import { changesNothing } from '../../../src/elements/base/config';
 import { SignalBus, anchor, charLength, filterText, grid, isCharAllowed, mergeConfig, mixColor, normalizeChar, stack, tween } from '../../../src/elements';
 import { seeded } from './tap';
 
@@ -24,6 +25,18 @@ test('SignalBus: typed signals, addresses, nothing after close', () => {
     bus.close();
     bus.emit('label', 'късно');
     assert.equal(got.length, 3);
+});
+
+test('configure draws again only when a value changes', () => {
+    const list = [1];
+    const base = { texts: { text: 'А', note: '' }, width: 10, list, picture: null as object | null };
+    assert.ok(changesNothing(base, { texts: { text: 'А' } }));
+    assert.ok(changesNothing(base, { width: 10, picture: null, texts: undefined }));
+    assert.ok(!changesNothing(base, { texts: { text: 'Б' } }));
+    assert.ok(!changesNothing(base, { width: 11, texts: { text: 'А' } }));
+    assert.ok(!changesNothing(base, { list }), 'an array may have been changed in place');
+    assert.ok(!changesNothing(base, { texts: base.texts }), 'so may the same object');
+    assert.ok(!changesNothing(base, {}), 'an empty patch asks for a new drawing');
 });
 
 test('mergeConfig: objects merge deeply, arrays and instances replace, undefined keeps, the defaults stay as they were', () => {

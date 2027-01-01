@@ -1,6 +1,6 @@
 import { distinctUntilChanged, map, timer, type Subscription } from 'rxjs';
-import { fadeShown, type BannerMessage, type BoardSpot, type Modal, type Settings } from '../../components';
-import { Game } from '../base/Game';
+import { fadeShown, type BannerMessage, type BoardSpot, type Settings } from '../../components';
+import { ScreenGame } from '../base/ScreenGame';
 import type { GameHost, SceneSize } from '../base/GameHost';
 import { fromSide } from '../base/sides';
 import { fitBoardColumn, fitFrame, isWide, placeInTopRow } from '../base/FrameLayout';
@@ -30,8 +30,6 @@ type Snapshot = NonNullable<TablaLogic['snapshot']>;
 type Emitted<T extends TablaEmitted['type']> = Extract<TablaEmitted, { type: T }>;
 
 const PHASES: TablaPhase[] = ['opening', 'playerRoll', 'playerMove', 'playerAnswer', 'botTurn', 'gameOver', 'matchOver'];
-/** The screen is laid out on this frame (the GPT design), scaled to fit. */
-const FRAME = { width: 400, height: 830 };
 const FLASH_MS = 1600;
 /** Between the steps of one checker moved with several dice: the slide of the board takes 260 ms. */
 const CHAIN_MS = 320;
@@ -46,29 +44,19 @@ const CHAIN_MS = 320;
  * - logic announcements (rolled, moved, doubled, game over…) → board, dice, banner
  * - the logic's state → which buttons show, what can be moved, names, score
  */
-export class TablaGame extends Game<TablaConfig, TablaCommands, TablaOutput> {
-    private readonly factory: TablaFactory;
-    private parts!: TablaComponents;
-    private logic!: TablaLogic;
+export class TablaGame extends ScreenGame<TablaConfig, TablaCommands, TablaOutput, TablaComponents, TablaLogic> {
+    protected readonly factory: TablaFactory;
     private selected: BoardSpot | null = null;
     /** The places the picked checker reaches (open) or is shown but may not go to. */
     private reach: Reach[] = [];
     /** A checker is moving with several dice: the next step waits for the board (`afterDelay`), taps too. */
     private stepping = false;
     private bannerTimer: Subscription | null = null;
-    private size: SceneSize = { width: FRAME.width, height: FRAME.height };
-    private dialog: Modal | null = null;
-    /** „Правила“ was chosen: show the rules when the menu is gone. */
-    private rulesNext = false;
 
     constructor(settings: Settings<TablaConfig> | undefined, host: GameHost) {
         super('Tabla', DEFAULT_TABLA_CONFIG, settings, host);
         this.factory = new TablaFactory(host, this.config);
         this.onCommand('restart', () => this.restart());
-    }
-
-    protected get assetPack() {
-        return this.factory.assetPack;
     }
 
     // ---------------------------------------------------------------- lifecycle
@@ -91,14 +79,9 @@ export class TablaGame extends Game<TablaConfig, TablaCommands, TablaOutput> {
         this.logic.start({ rules: { ...this.config.rules, variant: this.config.rules.variant ?? variantOf(this.host.page.param('variant')) } });
     }
 
-    protected teardown(): void {
+    protected override teardown(): void {
         this.bannerTimer?.unsubscribe();
-        this.closeDialog();
-        this.logic?.destroy();
-        if (!this.parts) return;
-        const parts = this.sceneOrder();
-        this.host.scene.remove(...parts);
-        for (const part of parts) part.destroy({ children: true });
+        super.teardown();
     }
 
     private restart(): void {
@@ -107,7 +90,7 @@ export class TablaGame extends Game<TablaConfig, TablaCommands, TablaOutput> {
         this.run();
     }
 
-    private sceneOrder() {
+    protected sceneOrder() {
         const p = this.parts;
         return [p.backdrop, p.title, p.score, p.menu, p.settings, p.botName, p.botPortrait, p.board, p.dice, p.playerName, p.playerPortrait, p.yourTurn, p.rollBar, p.answerBar, p.undoBar, p.commitBar, p.endBar, p.banner];
     }
@@ -343,45 +326,17 @@ export class TablaGame extends Game<TablaConfig, TablaCommands, TablaOutput> {
         this.parts.banner.commands.emit('hide');
     }
 
-    private openMenu(message = ''): void {
-        if (this.dialog) return;
-        const m = this.config.texts.menu;
-        const dialog = this.factory.dialog({ title: m.title, message, buttons: [{ label: m.newGame, value: 'new' }, { label: m.rules, value: 'rules' }, { label: m.back, value: 'back' }] });
-        this.dialog = dialog;
-        this.host.scene.add(dialog);
-        dialog.commands.emit('setScreen', this.size);
-        dialog.output.on('close').subscribe((value) => {
-            if (value === 'new') this.restart();
-            if (value === 'rules') this.rulesNext = true;
-        });
-        dialog.output.on('closed').subscribe(() => {
-            this.closeDialog(dialog);
-            this.openRulesIfAsked();
-        });
-    }
-
-    /** „Правила“ in the menu: the rules open once the menu has faded out (its `closed`), not after a guessed delay. */
-    private openRulesIfAsked(): void {
-        if (!this.rulesNext) return;
-        this.rulesNext = false;
-        this.openMenu(this.config.texts.rules);
-    }
-
-    private closeDialog(dialog: Modal | null = this.dialog): void {
-        if (!dialog) return;
-        if (this.dialog === dialog) this.dialog = null;
-        this.host.scene.remove(dialog);
-        dialog.destroy({ children: true });
+    private openMenu(): void {
+        this.showMenu(this.config.texts, (dialog) => this.factory.dialog(dialog), () => this.restart());
     }
 
     // ---------------------------------------------------------------- layout
 
     protected layout(size: SceneSize): void {
-        this.size = size;
+        this.setScreen(size);
         const { width, height } = size;
         const p = this.parts;
         p.backdrop.commands.emit('setSize', { width, height });
-        this.dialog?.commands.emit('setScreen', size);
         // Widen the points on short displays so the board can still fill the column.
         const available = height * 400 / Math.max(1, width) - 208 - (size.topInset ? 0 : 62);
         const portraitWidth = Math.min(560, Math.max(398, Math.ceil(p.board.layoutHeight * 396 / Math.max(1, available))));

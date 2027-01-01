@@ -1,7 +1,6 @@
-import type { Modal, Settings } from '../../components';
+import type { Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { MancalaFactory, type MancalaComponents } from './MancalaFactory';
 import type { MancalaLogic } from './MancalaLogic';
 import { DEFAULT_MANCALA_CONFIG, type MancalaConfig } from './config';
@@ -25,29 +24,12 @@ type Emitted<T extends MancalaEmitted['type']> = Extract<MancalaEmitted, { type:
  * your pits → SOW; every sowing is played seed by seed on the board and only then the logic hears
  * DONE (so Георги waits for the seeds to land); the stores on the plates, whose turn, the end.
  */
-export class MancalaGame extends PuzzleGame<MancalaConfig, MancalaCommands, MancalaOutput> {
-    private readonly factory: MancalaFactory;
-    private logic!: MancalaLogic;
+export class MancalaGame extends PuzzleGame<MancalaConfig, MancalaCommands, MancalaOutput, MancalaComponents, MancalaLogic> {
+    protected readonly factory: MancalaFactory;
 
     constructor(settings: Settings<MancalaConfig> | undefined, host: GameHost) {
         super('Mancala', DEFAULT_MANCALA_CONFIG, settings, host);
         this.factory = new MancalaFactory(host, this.config);
-    }
-
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): MancalaComponents {
-        return this.parts as MancalaComponents;
-    }
-
-    protected screen(): MancalaComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
     }
 
     protected startLogic(level: string): void {
@@ -58,10 +40,6 @@ export class MancalaGame extends PuzzleGame<MancalaConfig, MancalaCommands, Manc
         this.logic.send({ type: 'NEW_GAME', level });
     }
 
-    protected stopLogic(): void {
-        this.logic?.destroy();
-    }
-
     private phase(): MancalaPhase | null {
         const s = this.logic.snapshot;
         return s ? (['playerTurn', 'botTurn', 'sowing', 'over'] as const).find((p) => s.hasTag(p)) ?? null : null;
@@ -70,7 +48,6 @@ export class MancalaGame extends PuzzleGame<MancalaConfig, MancalaCommands, Manc
     protected wire(): void {
         const p = this.p;
         const t = this.config.texts;
-        this.logic = this.factory.createLogic();
         this.listen(p.board.output.on('tap'), (pit) => this.logic.send({ type: 'SOW', pit }));
         this.listen(p.board.output.on('played'), () => this.logic.send({ type: 'DONE' }));
         this.listen(p.tools.output.on('action'), () => this.newGame(this.level));

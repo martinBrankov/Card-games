@@ -1,7 +1,6 @@
-import type { Modal, NumberState, Settings } from '../../components';
+import type { NumberState, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { chips, loadBank, saveBank, times } from '../casino-kit/bank';
 import { BingoFactory, type BingoComponents } from './BingoFactory';
 import type { BingoLogic } from './BingoLogic';
@@ -36,31 +35,14 @@ function place(card: number, cell: number): { board: number; index: number } {
  * themselves; the first full row, column or diagonal is a bingo – the sooner, the bigger the prize (none
  * after ball 36). The logic decides the bingo from the game's balls and pays; the game shows the draw.
  */
-export class BingoGame extends PuzzleGame<BingoConfig, BingoCommands, BingoOutput> {
-    private readonly factory: BingoFactory;
-    private logic!: BingoLogic;
+export class BingoGame extends PuzzleGame<BingoConfig, BingoCommands, BingoOutput, BingoComponents, BingoLogic> {
+    protected readonly factory: BingoFactory;
     private ballTimer: ReturnType<typeof setTimeout> | null = null;
     private fast = false;
 
     constructor(settings: Settings<BingoConfig> | undefined, host: GameHost) {
         super('Bingo', DEFAULT_BINGO_CONFIG, settings, host);
         this.factory = new BingoFactory(host, this.config);
-    }
-
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): BingoComponents {
-        return this.parts as BingoComponents;
-    }
-
-    protected screen(): BingoComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
     }
 
     protected startLogic(level: string): void {
@@ -88,7 +70,6 @@ export class BingoGame extends PuzzleGame<BingoConfig, BingoCommands, BingoOutpu
     protected wire(): void {
         const p = this.p;
         const t = this.config.texts;
-        this.logic = this.factory.createLogic();
         this.listen(p.bets.output.on('action'), (id) => {
             if (id === 'BET_DOWN' || id === 'BET_UP') this.logic.send({ type: 'BET_STEP', step: id === 'BET_UP' ? 1 : -1 });
         });

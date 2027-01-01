@@ -1,17 +1,8 @@
 import { enqueueActions, setup } from 'xstate';
 import { GameLogic } from '../base/GameLogic';
-import { createContext, hint, move, newGame, reset, turn, type Step, type TangramInput } from './moves';
+import { commit } from '../base/step';
+import { createContext, hint, move, newGame, reset, turn, type TangramInput } from './moves';
 import type { TangramContext, TangramEmitted, TangramEvent, TangramPhase } from './types';
-
-interface Enqueue {
-    assign(assigner: () => TangramContext): void;
-    emit(event: TangramEmitted): void;
-}
-
-function commit(enqueue: Enqueue, step: Step): void {
-    enqueue.assign(() => step.context);
-    for (const event of step.events) enqueue.emit(event);
-}
 
 const machine = setup({
     types: { input: {} as TangramInput, context: {} as TangramContext, events: {} as TangramEvent, emitted: {} as TangramEmitted, tags: {} as TangramPhase },

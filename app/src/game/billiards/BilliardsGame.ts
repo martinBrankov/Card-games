@@ -1,8 +1,7 @@
-import type { FieldArea, FieldGuide, Modal, PhysicsField, Settings } from '../../components';
+import type { FieldArea, FieldGuide, PhysicsField, Settings } from '../../components';
 import type { GameHost, SceneSize } from '../base/GameHost';
 import { World, type Body, type StepEvents } from '../physics';
 import { PhysicsGame } from '../physics/PhysicsGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { chooseShot } from './bot';
 import { BilliardsFactory, type BilliardsComponents } from './BilliardsFactory';
 import type { BilliardsLogic } from './BilliardsLogic';
@@ -59,9 +58,8 @@ const CLACK_MS = 70;
  * bounce by physics (`table.ts`), `ShotTracker` notes what fell and what was hit first, and
  * `BilliardsLogic` applies the rules. Георги tries his candidate shots on a copy of the table (`bot.ts`).
  */
-export class BilliardsGame extends PhysicsGame<BilliardsConfig, BilliardsCommands, BilliardsOutput> {
-    private readonly factory: BilliardsFactory;
-    private logic!: BilliardsLogic;
+export class BilliardsGame extends PhysicsGame<BilliardsConfig, BilliardsCommands, BilliardsOutput, BilliardsComponents, BilliardsLogic> {
+    protected readonly factory: BilliardsFactory;
     private tracker: ShotTracker | null = null;
     private angle = -Math.PI / 2;
     /** How strong the shot being pulled (or Георги's) is, 0…1; 0 = no one pulls. */
@@ -77,20 +75,8 @@ export class BilliardsGame extends PhysicsGame<BilliardsConfig, BilliardsCommand
         this.factory = new BilliardsFactory(host, this.config);
     }
 
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): BilliardsComponents {
-        return this.parts as BilliardsComponents;
-    }
-
     protected get field(): PhysicsField {
         return this.p.field;
-    }
-
-    protected screen(): BilliardsComponents {
-        return this.factory.createComponents();
     }
 
     /** Keep the score above the rails and centre the power gauge (or replay) below the table. */
@@ -127,10 +113,6 @@ export class BilliardsGame extends PhysicsGame<BilliardsConfig, BilliardsCommand
         footer.position.set((width - footer.layoutWidth * ui) / 2, center + half + gap);
     }
 
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
-    }
-
     protected startLogic(level: string): void {
         this.logic.start({ level });
         this.startLoop();
@@ -156,7 +138,6 @@ export class BilliardsGame extends PhysicsGame<BilliardsConfig, BilliardsCommand
 
     protected wire(): void {
         const p = this.p;
-        this.logic = this.factory.createLogic();
         this.world = new World({ hz: TABLE.hz, iterations: 8 });
         const { cushions } = buildTable(this.world);
         const cloth: FieldArea[] = this.factory.art('table') ? [] : [{ points: [{ x: CLOTH.left, y: CLOTH.top }, { x: CLOTH.right, y: CLOTH.top }, { x: CLOTH.right, y: CLOTH.bottom }, { x: CLOTH.left, y: CLOTH.bottom }], color: 0x1f6b3c }];
@@ -447,7 +428,6 @@ export class BilliardsGame extends PhysicsGame<BilliardsConfig, BilliardsCommand
             if (this.logic.snapshot?.context.winner === null) this.hideBanner();
         });
     }
-
 }
 
 /** The chalk marks on the cloth: the head string, the head, centre and foot spots. */

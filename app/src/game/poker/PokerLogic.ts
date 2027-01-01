@@ -1,22 +1,10 @@
 import { assign, enqueueActions, setup } from 'xstate';
 import { GameLogic } from '../base/GameLogic';
-import { act, advanceStage, botTurn, canDraw, createContext, draw, legalBets, resetGame, settle, startHand, turnOf, type PokerInput, type Step } from './moves';
+import { commit } from '../base/step';
+import { act, advanceStage, botTurn, canDraw, createContext, draw, legalBets, resetGame, settle, startHand, turnOf, type PokerInput } from './moves';
 import type { PokerContext, PokerEmitted, PokerEvent, PokerPhase } from './types';
 
 export type { PokerInput };
-
-/** The bits of XState's `enqueue` that a Step needs. */
-interface Enqueue {
-    assign(assigner: () => PokerContext): void;
-    emit(event: PokerEmitted): void;
-}
-
-/** Apply a pure Step: new context + its announcements (the context goes in through a function so XState does not call `shuffle` as an assigner). */
-function commit(enqueue: Enqueue, step: Step | null): void {
-    if (!step) return;
-    enqueue.assign(() => step.context);
-    for (const event of step.events) enqueue.emit(event);
-}
 
 const YOU = 'you';
 

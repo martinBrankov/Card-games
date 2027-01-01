@@ -1,8 +1,8 @@
-import { ActionBar, CountingMat, Modal, TextPlate } from '../../components';
+import { ActionBar, CountingMat, TextPlate } from '../../components';
+import { PuzzleFactory } from '../puzzle-kit/PuzzleFactory';
 import { GameFactory } from '../base/GameFactory';
-import { GOLD, GoldSkin } from '../skins/GoldSkin';
 import { KIDS_STAR, starPlate } from '../kids-kit/KidsKit';
-import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
+import { PUZZLE_WIDE_ROLES } from '../puzzle-kit/PuzzleKit';
 import type { PuzzleScreen } from '../puzzle-kit/PuzzleGame';
 import { CountingLogic } from './CountingLogic';
 import type { CountingConfig } from './config';
@@ -18,14 +18,11 @@ const TITLE = 'countingTitle';
 const BACKGROUND = GameFactory.backgroundRole('counting');
 
 /** Creates the „Броене“ screen in the gold skin: the mat with the number tiles, the stars won and a new-round button. The things are the pictures of Двойки, Балони and Форми. */
-export class CountingFactory extends GameFactory<CountingConfig, CountingComponents, CountingLogic> {
-    protected readonly assetRoles = PUZZLE_ROLES;
+export class CountingFactory extends PuzzleFactory<CountingConfig, CountingComponents, CountingLogic> {
     protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...KINDS.map((k) => k.role), KIDS_STAR, TITLE, BACKGROUND];
-    private kitCache: PuzzleKit | null = null;
 
-    private get kit(): PuzzleKit {
-        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles), this.optionalAsset(BACKGROUND));
-        return this.kitCache;
+    protected override get backgroundPicture(): string | null {
+        return this.optionalAsset(BACKGROUND);
     }
 
     /** The picture of a kind (asset alias) or null. */
@@ -53,9 +50,5 @@ export class CountingFactory extends GameFactory<CountingConfig, CountingCompone
             body: [mat, tools],
             all: [backdrop, title, menu, stars, mat, tools, banner],
         };
-    }
-
-    dialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.kit.dialog(settings);
     }
 }

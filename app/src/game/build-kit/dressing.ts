@@ -5,6 +5,7 @@
  * building games must not end in a hard edge against the background.
  */
 import type { FieldBleed, FieldDecor, FieldPoint } from '../../components';
+import { seeded } from '../base/random';
 
 /** The field of a building game, px (= the structure's units). */
 export const BUILD_FIELD = { width: 360, height: 440 };
@@ -69,18 +70,6 @@ export function topEdges(points: readonly FieldPoint[]): Edge[] {
         edges.push(a.x <= b.x ? [a, b] : [b, a]);
     }
     return edges;
-}
-
-/** A small seeded random generator (mulberry32): the same dressing every time for a level. */
-export function seeded(seed: number): () => number {
-    let s = seed >>> 0;
-    return () => {
-        s = (s + 0x6d2b79f5) >>> 0;
-        let t = s;
-        t = Math.imul(t ^ (t >>> 15), t | 1);
-        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
 }
 
 function allowed(x: number, span: DecorSpan): boolean {

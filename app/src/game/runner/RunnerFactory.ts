@@ -1,7 +1,6 @@
-import { ActionBar, Modal, RunnerTrack } from '../../components';
-import { GameFactory } from '../base/GameFactory';
-import { GOLD, GoldSkin } from '../skins/GoldSkin';
-import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
+import { ActionBar, RunnerTrack } from '../../components';
+import { PuzzleFactory } from '../puzzle-kit/PuzzleFactory';
+import { PUZZLE_WIDE_ROLES } from '../puzzle-kit/PuzzleKit';
 import type { PuzzleScreen } from '../puzzle-kit/PuzzleGame';
 import { RunnerLogic } from './RunnerLogic';
 import type { RunnerConfig } from './config';
@@ -47,17 +46,10 @@ const HARE = Array.from({ length: 14 }, (_, i) => 'runnerHare' + i);
 const TITLE = 'runnerTitle';
 
 /** Creates the „Безкрайно бягане“ screen in the gold skin: the forest track, metres and coins, and the controls. */
-export class RunnerFactory extends GameFactory<RunnerConfig, RunnerComponents, RunnerLogic> {
-    protected readonly assetRoles = PUZZLE_ROLES;
+export class RunnerFactory extends PuzzleFactory<RunnerConfig, RunnerComponents, RunnerLogic> {
     protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, TITLE, ...HARE, ...Object.values(ART)];
     /** The run starts with the page and its pictures change every few frames: it never stops for one. */
     protected readonly eagerAssetRoles = [...HARE, ...Object.values(ART)];
-    private kitCache: PuzzleKit | null = null;
-
-    private get kit(): PuzzleKit {
-        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles));
-        return this.kitCache;
-    }
 
     createLogic(): RunnerLogic {
         return new RunnerLogic();
@@ -107,9 +99,5 @@ export class RunnerFactory extends GameFactory<RunnerConfig, RunnerComponents, R
             body: [track, tools],
             all: [backdrop, track, title, menu, tools, again, banner],
         };
-    }
-
-    dialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.kit.dialog(settings);
     }
 }

@@ -1,7 +1,6 @@
-import type { IslandState, Modal, Settings } from '../../components';
+import type { IslandState, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame, clock } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { IslandsFactory, type IslandsComponents } from './IslandsFactory';
 import type { IslandsLogic } from './IslandsLogic';
 import { DEFAULT_ISLANDS_CONFIG, type IslandsConfig } from './config';
@@ -21,9 +20,8 @@ export interface IslandsOutput {
 type Emitted<T extends IslandsEmitted['type']> = Extract<IslandsEmitted, { type: T }>;
 
 /** „Мостове между острови“: taps and slides on the sea (`IslandBoard`) build bridges; the logic checks the islands. */
-export class IslandsGame extends PuzzleGame<IslandsConfig, IslandsCommands, IslandsOutput> {
-    private readonly factory: IslandsFactory;
-    private logic!: IslandsLogic;
+export class IslandsGame extends PuzzleGame<IslandsConfig, IslandsCommands, IslandsOutput, IslandsComponents, IslandsLogic> {
+    protected readonly factory: IslandsFactory;
     private shownIslands: unknown = null;
     private note = '';
 
@@ -32,24 +30,8 @@ export class IslandsGame extends PuzzleGame<IslandsConfig, IslandsCommands, Isla
         this.factory = new IslandsFactory(host, this.config);
     }
 
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): IslandsComponents {
-        return this.parts as IslandsComponents;
-    }
-
     private get ctx(): IslandsContext | undefined {
         return this.logic?.snapshot?.context;
-    }
-
-    protected screen(): IslandsComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
     }
 
     protected startLogic(level: string): void {
@@ -60,14 +42,9 @@ export class IslandsGame extends PuzzleGame<IslandsConfig, IslandsCommands, Isla
         this.logic.send({ type: 'NEW_GAME', level });
     }
 
-    protected stopLogic(): void {
-        this.logic?.destroy();
-    }
-
     protected wire(): void {
         const p = this.p;
         const t = this.config.texts;
-        this.logic = this.factory.createLogic();
         this.listen(p.board.output.on('tap'), (cell) => this.logic.send({ type: 'TAP', cell }));
         this.listen(p.board.output.on('swipe'), ({ cell, dir }) => this.logic.send({ type: 'SWIPE', cell, dir }));
         this.listen(p.tools.output.on('action'), (id) => {

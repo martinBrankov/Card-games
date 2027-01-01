@@ -1,22 +1,11 @@
 import { enqueueActions, setup } from 'xstate';
 import { GameLogic } from '../base/GameLogic';
-import { bid, biddingDone, botBid, botPlay, createContext, legalFor, play, resetGame, scoreHand, startHand, takeTrick, type SpadesInput, type Step } from './moves';
+import { commit } from '../base/step';
+import { bid, biddingDone, botBid, botPlay, createContext, legalFor, play, resetGame, scoreHand, startHand, takeTrick, type SpadesInput } from './moves';
 import { same } from './rules';
 import type { SpadesContext, SpadesEmitted, SpadesEvent, SpadesPhase } from './types';
 
 export type { SpadesInput };
-
-interface Enqueue {
-    assign(assigner: () => SpadesContext): void;
-    emit(event: SpadesEmitted): void;
-}
-
-/** Apply a pure Step: new context + its announcements (through a function: the context holds `shuffle`). */
-function commit(enqueue: Enqueue, step: Step | null): void {
-    if (!step) return;
-    enqueue.assign(() => step.context);
-    for (const event of step.events) enqueue.emit(event);
-}
 
 const machine = setup({
     types: {

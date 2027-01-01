@@ -1,17 +1,8 @@
 import { enqueueActions, setup } from 'xstate';
 import { GameLogic } from '../base/GameLogic';
-import { aim, createContext, fire, landed, move, nextTurn, startBattle, type CannonsInput, type Step } from './moves';
+import { commit } from '../base/step';
+import { aim, createContext, fire, landed, move, nextTurn, startBattle, type CannonsInput } from './moves';
 import type { CannonsContext, CannonsEmitted, CannonsEvent, CannonsPhase } from './types';
-
-interface Enqueue {
-    assign(assigner: () => CannonsContext): void;
-    emit(event: CannonsEmitted): void;
-}
-
-function commit(enqueue: Enqueue, step: Step): void {
-    enqueue.assign(() => step.context);
-    for (const event of step.events) enqueue.emit(event);
-}
 
 const machine = setup({
     types: {

@@ -1,18 +1,8 @@
 import { enqueueActions, setup } from 'xstate';
 import { GameLogic } from '../base/GameLogic';
-import { agreeDraw, botAcceptsDraw, botMoves, canMove, createContext, newGame, playerMoves, playersTurn, resign, timeLeft, timeout, type ChessInput, type Step } from './moves';
+import { commit } from '../base/step';
+import { agreeDraw, botAcceptsDraw, botMoves, canMove, createContext, newGame, playerMoves, playersTurn, resign, timeLeft, timeout, type ChessInput } from './moves';
 import type { ChessContext, ChessEmitted, ChessEvent, ChessPhase } from './types';
-
-interface Enqueue {
-    assign(assigner: () => ChessContext): void;
-    emit(event: ChessEmitted): void;
-}
-
-/** Apply a pure Step: new context + its announcements. */
-function commit(enqueue: Enqueue, step: Step): void {
-    enqueue.assign(() => step.context);
-    for (const event of step.events) enqueue.emit(event);
-}
 
 const machine = setup({
     types: {

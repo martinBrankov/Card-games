@@ -1,7 +1,7 @@
-import { ActionBar, FlightSky, Modal, TextPlate } from '../../components';
+import { ActionBar, FlightSky, TextPlate } from '../../components';
+import { PuzzleFactory } from '../puzzle-kit/PuzzleFactory';
 import { GameFactory } from '../base/GameFactory';
-import { GOLD, GoldSkin } from '../skins/GoldSkin';
-import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
+import { PUZZLE_WIDE_ROLES } from '../puzzle-kit/PuzzleKit';
 import type { PuzzleScreen } from '../puzzle-kit/PuzzleGame';
 import { FlightLogic } from './FlightLogic';
 import { MAX_PLANES, RATE } from './rules';
@@ -33,14 +33,11 @@ const TITLE = 'flightTitle';
 const BACKGROUND = GameFactory.backgroundRole('flight');
 
 /** Creates the „Полет“ screen in the gold skin: the sky, the bet, auto cash-out and three plane controls. */
-export class FlightFactory extends GameFactory<FlightConfig, FlightComponents, FlightLogic> {
-    protected readonly assetRoles = PUZZLE_ROLES;
+export class FlightFactory extends PuzzleFactory<FlightConfig, FlightComponents, FlightLogic> {
     protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, FLIGHT_ART.chips, FLIGHT_ART.player, FLIGHT_ART.cloud, FLIGHT_ART.contrail, TITLE, BACKGROUND];
-    private kitCache: PuzzleKit | null = null;
 
-    private get kit(): PuzzleKit {
-        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles), this.optionalAsset(BACKGROUND));
-        return this.kitCache;
+    protected override get backgroundPicture(): string | null {
+        return this.optionalAsset(BACKGROUND);
     }
 
     private art(key: keyof typeof FLIGHT_ART): string | null {
@@ -99,9 +96,5 @@ export class FlightFactory extends GameFactory<FlightConfig, FlightComponents, F
             body: [sky, bets, autos, ...planes],
             all: [backdrop, sky, title, menu, summary, bank, win, bets, autos, ...planes, replay, banner],
         };
-    }
-
-    dialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.kit.dialog(settings);
     }
 }

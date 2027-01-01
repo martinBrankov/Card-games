@@ -1,17 +1,8 @@
 import { enqueueActions, setup } from 'xstate';
 import { GameLogic } from '../base/GameLogic';
-import { createContext, hint, move, newGame, nextRoom, reset, undo, walk, type CratesInput, type Step } from './moves';
+import { commit } from '../base/step';
+import { createContext, hint, move, newGame, nextRoom, reset, undo, walk, type CratesInput } from './moves';
 import type { CratesContext, CratesEmitted, CratesEvent, CratesPhase } from './types';
-
-interface Enqueue {
-    assign(assigner: () => CratesContext): void;
-    emit(event: CratesEmitted): void;
-}
-
-function commit(enqueue: Enqueue, step: Step): void {
-    enqueue.assign(() => step.context);
-    for (const event of step.events) enqueue.emit(event);
-}
 
 const machine = setup({
     types: { input: {} as CratesInput, context: {} as CratesContext, events: {} as CratesEvent, emitted: {} as CratesEmitted, tags: {} as CratesPhase },

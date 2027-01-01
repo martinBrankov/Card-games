@@ -1,9 +1,8 @@
-import { readLevels, writeLevel } from '../base/GameStorage';
-import type { Modal, PhysicsField, Settings } from '../../components';
+import { keepBest } from '../base/GameStorage';
+import type { PhysicsField, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { type StepEvents } from '../physics';
 import { PhysicsGame } from '../physics/PhysicsGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { BowlingFactory, type BowlingComponents } from './BowlingFactory';
 import type { BowlingLogic } from './BowlingLogic';
 import { DEFAULT_BOWLING_CONFIG, type BowlingConfig } from './config';
@@ -40,9 +39,8 @@ const MID = (LANE.left + LANE.right) / 2;
  * foul line places the ball, a quick slide up rolls it (its way and speed); the hook button curves it. When the
  * roll settles, the pins down go to `BowlingLogic` (frames and score), which says whether the pins are set up again.
  */
-export class BowlingGame extends PhysicsGame<BowlingConfig, BowlingCommands, BowlingOutput> {
-    private readonly factory: BowlingFactory;
-    private logic!: BowlingLogic;
+export class BowlingGame extends PhysicsGame<BowlingConfig, BowlingCommands, BowlingOutput, BowlingComponents, BowlingLogic> {
+    protected readonly factory: BowlingFactory;
     private lane!: LaneBodies;
     private ballX = MID;
     private curve = 0;
@@ -57,24 +55,8 @@ export class BowlingGame extends PhysicsGame<BowlingConfig, BowlingCommands, Bow
         this.factory = new BowlingFactory(host, this.config);
     }
 
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): BowlingComponents {
-        return this.parts as BowlingComponents;
-    }
-
     protected get field(): PhysicsField {
         return this.p.field;
-    }
-
-    protected screen(): BowlingComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
     }
 
     protected startLogic(level: string): void {
@@ -207,7 +189,6 @@ export class BowlingGame extends PhysicsGame<BowlingConfig, BowlingCommands, Bow
     protected wire(): void {
         const p = this.p;
         const t = this.config.texts;
-        this.logic = this.factory.createLogic();
         this.listen(p.field.output.on('press'), ({ x, y }) => this.onPress(x, y));
         this.listen(p.field.output.on('drag'), ({ x, y }) => this.onDrag(x, y));
         this.listen(p.field.output.on('release'), () => this.onRelease());
@@ -234,9 +215,7 @@ export class BowlingGame extends PhysicsGame<BowlingConfig, BowlingCommands, Bow
             if (e.strike) this.notify('strike');
         });
         on('over', (e) => {
-            const best = readLevels(this.host.storage, BEST_KEY)[this.level] ?? 0;
-            const record = e.score > best;
-            if (record) writeLevel(this.host.storage, BEST_KEY, this.level, e.score);
+            const record = keepBest(this.host.storage, BEST_KEY, this.level, e.score);
             this.showBanner({ title: t.over, subtitle: t.overDetails.replace('{score}', String(e.score)) + (record ? t.record : ''), tone: record ? 'success' : 'info' });
             this.notify('over');
         });

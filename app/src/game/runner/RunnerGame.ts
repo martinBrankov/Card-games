@@ -1,9 +1,8 @@
-import { readLevels, writeLevel } from '../base/GameStorage';
+import { keepBest } from '../base/GameStorage';
 import { type Subscription } from 'rxjs';
-import type { Modal, Settings } from '../../components';
+import type { Settings } from '../../components';
 import type { GameHost, SceneSize } from '../base/GameHost';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { RunnerFactory, type RunnerComponents } from './RunnerFactory';
 import type { RunnerLogic } from './RunnerLogic';
 import { DEFAULT_RUNNER_CONFIG, type RunnerConfig } from './config';
@@ -33,31 +32,14 @@ const BEST_KEY = 'runner.best';
 const MAX_FRAME = 0.05;
 
 /** Endless runner with on-screen controls and optional gestures. */
-export class RunnerGame extends PuzzleGame<RunnerConfig, RunnerCommands, RunnerOutput> {
-    private readonly factory: RunnerFactory;
-    private logic!: RunnerLogic;
+export class RunnerGame extends PuzzleGame<RunnerConfig, RunnerCommands, RunnerOutput, RunnerComponents, RunnerLogic> {
+    protected readonly factory: RunnerFactory;
     private loop: Subscription | null = null;
     private phase?: RunnerPhase;
 
     constructor(settings: Settings<RunnerConfig> | undefined, host: GameHost) {
         super('Runner', DEFAULT_RUNNER_CONFIG, settings, host);
         this.factory = new RunnerFactory(host, this.config);
-    }
-
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): RunnerComponents {
-        return this.parts as RunnerComponents;
-    }
-
-    protected screen(): RunnerComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
     }
 
     protected override layout(size: SceneSize): void {
@@ -127,7 +109,6 @@ export class RunnerGame extends PuzzleGame<RunnerConfig, RunnerCommands, RunnerO
     protected wire(): void {
         const p = this.p;
         const t = this.config.texts;
-        this.logic = this.factory.createLogic();
         this.listen(p.track.output.on('jump'), () => this.logic.send({ type: 'JUMP' }));
         this.listen(p.track.output.on('duck'), () => this.logic.send({ type: 'DUCK' }));
         this.listen(p.again.output.on('action'), () => {
@@ -155,9 +136,7 @@ export class RunnerGame extends PuzzleGame<RunnerConfig, RunnerCommands, RunnerO
             this.notify('hit');
         });
         on('over', (e) => {
-            const best = readLevels(this.host.storage, BEST_KEY)[this.level] ?? 0;
-            const record = e.score > best;
-            if (record) writeLevel(this.host.storage, BEST_KEY, this.level, e.score);
+            const record = keepBest(this.host.storage, BEST_KEY, this.level, e.score);
             const coins = this.logic.snapshot?.context.coins ?? 0;
             this.showBanner({ title: t.over, subtitle: t.overDetails.replace('{score}', String(e.score)).replace('{metres}', String(e.metres)).replace('{coins}', String(coins)) + (record ? t.record : ''), tone: record ? 'success' : 'info' });
             this.notify('over');

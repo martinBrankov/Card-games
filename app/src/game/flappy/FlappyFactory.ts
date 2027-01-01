@@ -1,7 +1,7 @@
-import { ActionBar, FlyerField, Modal, TextPlate } from '../../components';
+import { ActionBar, FlyerField, TextPlate } from '../../components';
+import { PuzzleFactory } from '../puzzle-kit/PuzzleFactory';
 import { GameFactory } from '../base/GameFactory';
-import { GOLD, GoldSkin } from '../skins/GoldSkin';
-import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
+import { PUZZLE_WIDE_ROLES } from '../puzzle-kit/PuzzleKit';
 import type { PuzzleScreen } from '../puzzle-kit/PuzzleGame';
 import { FlappyLogic } from './FlappyLogic';
 import type { FlappyConfig } from './config';
@@ -19,14 +19,11 @@ const TITLE = 'flappyTitle';
 const BACKGROUND = GameFactory.backgroundRole('flappy');
 
 /** Creates the „Летящо птиче“ screen in the gold skin: the sky with the columns, the score and best, the line and the tools. */
-export class FlappyFactory extends GameFactory<FlappyConfig, FlappyComponents, FlappyLogic> {
-    protected readonly assetRoles = PUZZLE_ROLES;
+export class FlappyFactory extends PuzzleFactory<FlappyConfig, FlappyComponents, FlappyLogic> {
     protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, 'flappySky', 'flappyColumn', 'flappyBird', 'flappyCoin', TITLE, BACKGROUND];
-    private kitCache: PuzzleKit | null = null;
 
-    private get kit(): PuzzleKit {
-        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles), this.optionalAsset(BACKGROUND));
-        return this.kitCache;
+    protected override get backgroundPicture(): string | null {
+        return this.optionalAsset(BACKGROUND);
     }
 
     createLogic(): FlappyLogic {
@@ -52,9 +49,5 @@ export class FlappyFactory extends GameFactory<FlappyConfig, FlappyComponents, F
             body: [sky, tools],
             all: [backdrop, title, menu, score, best, sky, status, tools, banner],
         };
-    }
-
-    dialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.kit.dialog(settings);
     }
 }

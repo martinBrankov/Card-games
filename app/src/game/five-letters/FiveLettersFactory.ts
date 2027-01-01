@@ -1,7 +1,7 @@
-import { ActionBar, CellGrid, LetterPicker, Modal, TextPlate } from '../../components';
+import { ActionBar, CellGrid, LetterPicker, TextPlate } from '../../components';
+import { PuzzleFactory } from '../puzzle-kit/PuzzleFactory';
 import { GameFactory } from '../base/GameFactory';
-import { GOLD, GoldSkin } from '../skins/GoldSkin';
-import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
+import { PUZZLE_WIDE_ROLES } from '../puzzle-kit/PuzzleKit';
 import type { PuzzleScreen } from '../puzzle-kit/PuzzleGame';
 import { FiveLettersLogic } from './FiveLettersLogic';
 import type { FiveLettersConfig } from './config';
@@ -20,14 +20,11 @@ const TITLE = 'fiveLettersTitle';
 const BACKGROUND = GameFactory.backgroundRole('five-letters');
 
 /** Creates the „Дума от 5 букви“ screen in the gold skin: the rows of tries, the letter keys and the buttons. */
-export class FiveLettersFactory extends GameFactory<FiveLettersConfig, FiveLettersComponents, FiveLettersLogic> {
-    protected readonly assetRoles = PUZZLE_ROLES;
+export class FiveLettersFactory extends PuzzleFactory<FiveLettersConfig, FiveLettersComponents, FiveLettersLogic> {
     protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, TITLE, BACKGROUND];
-    private kitCache: PuzzleKit | null = null;
 
-    private get kit(): PuzzleKit {
-        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles), this.optionalAsset(BACKGROUND));
-        return this.kitCache;
+    protected override get backgroundPicture(): string | null {
+        return this.optionalAsset(BACKGROUND);
     }
 
     createLogic(): FiveLettersLogic {
@@ -75,9 +72,5 @@ export class FiveLettersFactory extends GameFactory<FiveLettersConfig, FiveLette
             body: [grid, keys, tools],
             all: [backdrop, title, menu, triesPlate, streak, grid, status, keys, tools, banner],
         };
-    }
-
-    dialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.kit.dialog(settings);
     }
 }

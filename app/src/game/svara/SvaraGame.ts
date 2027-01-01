@@ -1,6 +1,6 @@
 import { distinctUntilChanged, map } from 'rxjs';
 import type { Settings } from '../../components';
-import { Game } from '../base/Game';
+import { ScreenGame } from '../base/ScreenGame';
 import type { GameHost, SceneSize } from '../base/GameHost';
 import { showTaken } from '../base/emptySeats';
 import { WIDE_FRAME, fitFrame, isWide, type FramePlacer } from '../base/FrameLayout';
@@ -46,20 +46,13 @@ type Mode = 'none' | 'bet' | 'next' | 'newGame';
  * - player input (action bar) → logic events
  * - logic announcements (hand dealt, bet made, showdown, svara…) → component commands
  */
-export class SvaraGame extends Game<SvaraConfig, SvaraCommands, SvaraOutput> {
-    private readonly factory: SvaraFactory;
-    private parts!: SvaraComponents;
-    private logic!: SvaraLogic;
-    private size: SceneSize = { width: 390, height: 844 };
+export class SvaraGame extends ScreenGame<SvaraConfig, SvaraCommands, SvaraOutput, SvaraComponents, SvaraLogic> {
+    protected readonly factory: SvaraFactory;
 
     constructor(settings: Settings<SvaraConfig> | undefined, host: GameHost) {
         super('Svara', DEFAULT_SVARA_CONFIG, settings, host);
         this.factory = new SvaraFactory(host, this.config);
         this.onCommand('restart', () => this.restart());
-    }
-
-    protected get assetPack() {
-        return this.factory.assetPack;
     }
 
     // ---------------------------------------------------------------- lifecycle
@@ -78,14 +71,6 @@ export class SvaraGame extends Game<SvaraConfig, SvaraCommands, SvaraOutput> {
         this.logic.start({ rules: this.config.rules });
     }
 
-    protected teardown(): void {
-        this.logic?.destroy();
-        if (!this.parts) return;
-        const parts = this.sceneOrder();
-        this.host.scene.remove(...parts);
-        for (const part of parts) part.destroy({ children: true });
-    }
-
     private restart(): void {
         if (!this.isRunning) return;
         this.clearTable();
@@ -102,7 +87,7 @@ export class SvaraGame extends Game<SvaraConfig, SvaraCommands, SvaraOutput> {
     }
 
     /** Back to front: the backdrop first, the banner on top. */
-    private sceneOrder() {
+    protected sceneOrder() {
         const p = this.parts;
         return [p.backdrop, p.opponentHands.georgi, p.opponentHands.maria, p.seats.georgi, p.seats.maria, p.pot, p.playerHand, p.seats.you, p.actions, p.banner];
     }
@@ -297,7 +282,7 @@ export class SvaraGame extends Game<SvaraConfig, SvaraCommands, SvaraOutput> {
 
     /** The backdrop fills the scene; everything else sits on a design frame scaled to fit. */
     protected layout(size: SceneSize): void {
-        this.size = size;
+        this.setScreen(size);
         this.parts.backdrop.commands.emit('setSize', { width: size.width, height: size.height });
         if (isWide(size)) return this.arrange(fitFrame(size, WIDE_FRAME), WIDE);
         this.arrange(fitFrame(size, FRAME), TALL);

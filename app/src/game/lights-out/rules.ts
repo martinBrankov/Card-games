@@ -1,3 +1,5 @@
+import { shuffled } from '../base/random';
+
 /**
  * „Изгаси светлините“ as pure functions: a square of lights; a press toggles a light and its four neighbours.
  * Every puzzle is made by presses from all-dark, so it can be solved; the fewest presses are found exactly by
@@ -69,15 +71,6 @@ export function solve(lights: readonly boolean[], size: number): number[] | null
         if (!best || presses.length < best.length) best = presses;
     }
     return best;
-}
-
-function shuffled<T>(items: readonly T[], random: () => number): T[] {
-    const out = [...items];
-    for (let i = out.length - 1; i > 0; i--) {
-        const j = Math.floor(random() * (i + 1));
-        [out[i], out[j]] = [out[j], out[i]];
-    }
-    return out;
 }
 
 /** A puzzle: random different presses from all-dark, as many as the level asks; solvable by construction. */

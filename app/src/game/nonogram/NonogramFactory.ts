@@ -1,7 +1,7 @@
-import { ActionBar, Modal, NonogramBoard, TextPlate } from '../../components';
+import { ActionBar, NonogramBoard, TextPlate } from '../../components';
+import { PuzzleFactory } from '../puzzle-kit/PuzzleFactory';
 import { GameFactory } from '../base/GameFactory';
-import { GOLD, GoldSkin } from '../skins/GoldSkin';
-import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
+import { PUZZLE_WIDE_ROLES } from '../puzzle-kit/PuzzleKit';
 import type { PuzzleScreen } from '../puzzle-kit/PuzzleGame';
 import { NonogramLogic } from './NonogramLogic';
 import type { NonogramConfig } from './config';
@@ -21,14 +21,11 @@ const TITLE = 'nonogramTitle';
 const BACKGROUND = GameFactory.backgroundRole('nonogram');
 
 /** Creates the „Японски кръстословици“ screen in the gold skin: the squares with their clue strips, the modes and the tools. */
-export class NonogramFactory extends GameFactory<NonogramConfig, NonogramComponents, NonogramLogic> {
-    protected readonly assetRoles = PUZZLE_ROLES;
+export class NonogramFactory extends PuzzleFactory<NonogramConfig, NonogramComponents, NonogramLogic> {
     protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, TITLE, BACKGROUND];
-    private kitCache: PuzzleKit | null = null;
 
-    private get kit(): PuzzleKit {
-        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles), this.optionalAsset(BACKGROUND));
-        return this.kitCache;
+    protected override get backgroundPicture(): string | null {
+        return this.optionalAsset(BACKGROUND);
     }
 
     createLogic(): NonogramLogic {
@@ -75,9 +72,5 @@ export class NonogramFactory extends GameFactory<NonogramConfig, NonogramCompone
             body: [board, modes, tools],
             all: [backdrop, title, menu, time, size, board, status, modes, tools, banner],
         };
-    }
-
-    dialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.kit.dialog(settings);
     }
 }

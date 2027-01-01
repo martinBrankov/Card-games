@@ -1,17 +1,8 @@
 import { enqueueActions, setup } from 'xstate';
 import { GameLogic } from '../base/GameLogic';
-import { allFound, createContext, hint, newGame, pick, type Step, type WordSearchInput } from './moves';
+import { commit } from '../base/step';
+import { allFound, createContext, hint, newGame, pick, type WordSearchInput } from './moves';
 import type { WordSearchContext, WordSearchEmitted, WordSearchEvent, WordSearchPhase } from './types';
-
-interface Enqueue {
-    assign(assigner: () => WordSearchContext): void;
-    emit(event: WordSearchEmitted): void;
-}
-
-function commit(enqueue: Enqueue, step: Step): void {
-    enqueue.assign(() => step.context);
-    for (const event of step.events) enqueue.emit(event);
-}
 
 const machine = setup({
     types: { input: {} as WordSearchInput, context: {} as WordSearchContext, events: {} as WordSearchEvent, emitted: {} as WordSearchEmitted, tags: {} as WordSearchPhase },

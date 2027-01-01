@@ -1,8 +1,8 @@
-import { ActionBar, Modal, SlotReels, TextPlate } from '../../components';
+import { ActionBar, SlotReels, TextPlate } from '../../components';
+import { PuzzleFactory } from '../puzzle-kit/PuzzleFactory';
 import { GameFactory } from '../base/GameFactory';
 import { pictureButton } from '../skins/pictureLooks';
-import { GOLD, GoldSkin } from '../skins/GoldSkin';
-import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
+import { PUZZLE_WIDE_ROLES } from '../puzzle-kit/PuzzleKit';
 import type { PuzzleScreen } from '../puzzle-kit/PuzzleGame';
 import { SlotsLogic } from './SlotsLogic';
 import { REELS, ROWS } from './rules';
@@ -32,14 +32,11 @@ const WINDOW = { left: 0.068, top: 0.214, right: 0.07, bottom: 0.094 };
 const BUTTON_SLICE: [number, number, number, number] = [36, 30, 36, 30];
 
 /** Creates the „Слот“ screen in the gold skin: the reels in their cabinet, the result, the bets and the spin buttons. */
-export class SlotsFactory extends GameFactory<SlotsConfig, SlotsComponents, SlotsLogic> {
-    protected readonly assetRoles = PUZZLE_ROLES;
+export class SlotsFactory extends PuzzleFactory<SlotsConfig, SlotsComponents, SlotsLogic> {
     protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...Object.values(SLOTS_ART), ...SLOTS_SYMBOLS, TITLE, BACKGROUND];
-    private kitCache: PuzzleKit | null = null;
 
-    private get kit(): PuzzleKit {
-        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles), this.optionalAsset(BACKGROUND));
-        return this.kitCache;
+    protected override get backgroundPicture(): string | null {
+        return this.optionalAsset(BACKGROUND);
     }
 
     createLogic(): SlotsLogic {
@@ -89,9 +86,5 @@ export class SlotsFactory extends GameFactory<SlotsConfig, SlotsComponents, Slot
             body: [reels, result, bets, spins],
             all: [backdrop, title, menu, bank, win, reels, result, bets, spins, banner],
         };
-    }
-
-    dialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.kit.dialog(settings);
     }
 }

@@ -1,7 +1,6 @@
-import type { GridCell, Modal, Settings } from '../../components';
+import type { GridCell, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame, clock } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { KAKURO_COLORS, KakuroFactory, type KakuroComponents } from './KakuroFactory';
 import type { KakuroLogic } from './KakuroLogic';
 import { DEFAULT_KAKURO_CONFIG, type KakuroConfig } from './config';
@@ -29,9 +28,8 @@ const PHASES: KakuroPhase[] = ['playing', 'won', 'lost'];
  * „Какуро“: a cross-sum grid (`CellGrid` with clue cells). Tap a white cell, then a digit (or, with „Бележки“
  * on, a pencil mark); the cell's two runs are lit and told under the grid. The grid takes the level's size.
  */
-export class KakuroGame extends PuzzleGame<KakuroConfig, KakuroCommands, KakuroOutput> {
-    private readonly factory: KakuroFactory;
-    private logic!: KakuroLogic;
+export class KakuroGame extends PuzzleGame<KakuroConfig, KakuroCommands, KakuroOutput, KakuroComponents, KakuroLogic> {
+    protected readonly factory: KakuroFactory;
     private selected: number | null = null;
     private notesMode = false;
     private shownSize = 0;
@@ -39,22 +37,6 @@ export class KakuroGame extends PuzzleGame<KakuroConfig, KakuroCommands, KakuroO
     constructor(settings: Settings<KakuroConfig> | undefined, host: GameHost) {
         super('Kakuro', DEFAULT_KAKURO_CONFIG, settings, host);
         this.factory = new KakuroFactory(host, this.config);
-    }
-
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): KakuroComponents {
-        return this.parts as KakuroComponents;
-    }
-
-    protected screen(): KakuroComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
     }
 
     protected startLogic(level: string): void {
@@ -65,10 +47,6 @@ export class KakuroGame extends PuzzleGame<KakuroConfig, KakuroCommands, KakuroO
         this.logic.send({ type: 'NEW_GAME', level });
     }
 
-    protected stopLogic(): void {
-        this.logic?.destroy();
-    }
-
     private phase(): KakuroPhase | null {
         const s = this.logic.snapshot;
         return s ? PHASES.find((p) => s.hasTag(p)) ?? null : null;
@@ -76,7 +54,6 @@ export class KakuroGame extends PuzzleGame<KakuroConfig, KakuroCommands, KakuroO
 
     protected wire(): void {
         const p = this.p;
-        this.logic = this.factory.createLogic();
         this.listen(p.grid.output.on('tap'), (cell) => this.choose(cell));
         this.listen(p.digits.output.on('action'), (id) => this.digit(Number(id)));
         this.listen(p.tools.output.on('action'), (id) => this.tool(id));

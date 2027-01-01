@@ -1,6 +1,6 @@
 import { distinctUntilChanged, map, timer, type Subscription } from 'rxjs';
-import { cardLayoutMotion, fadeShown, Modal, cardCode, type BannerMessage, type CardData, type Settings } from '../../components';
-import { Game } from '../base/Game';
+import { cardLayoutMotion, fadeShown, cardCode, type BannerMessage, type CardData, type Settings } from '../../components';
+import { ScreenGame } from '../base/ScreenGame';
 import type { GameHost, SceneSize } from '../base/GameHost';
 import { WIDE_FRAME, fitFrame, isWide } from '../base/FrameLayout';
 import { message } from '../base/messages';
@@ -57,11 +57,9 @@ const SUIT_ORDER = ['S', 'H', 'C', 'D'];
  * - logic announcements (dealt, swapped, trump, kitty, played, trick taken…) → component commands
  * - the logic's state → what is shown (bars, hints, playable cards, names with tricks / quota)
  */
-export class ThreeFiveEightGame extends Game<ThreeFiveEightConfig, ThreeFiveEightCommands, ThreeFiveEightOutput> {
+export class ThreeFiveEightGame extends ScreenGame<ThreeFiveEightConfig, ThreeFiveEightCommands, ThreeFiveEightOutput, ThreeFiveEightComponents, ThreeFiveEightLogic> {
     private returnTo: { x: number; y: number } | null = null;
-    private readonly factory: ThreeFiveEightFactory;
-    private parts!: ThreeFiveEightComponents;
-    private logic!: ThreeFiveEightLogic;
+    protected readonly factory: ThreeFiveEightFactory;
     private gift: CardData | null = null;
     private armedCard: string | null = null;
     /** Cards above your hand until you confirm: the kitty (dealer) or a card you got. */
@@ -75,19 +73,11 @@ export class ThreeFiveEightGame extends Game<ThreeFiveEightConfig, ThreeFiveEigh
         if (this.tableMotion) this.tableMotion.morph(this.sceneOrder(), () => this.layout(this.size));
         else this.layout(this.size);
     }
-    private size: SceneSize = { width: FRAME.width, height: FRAME.height };
-    private menu: Modal | null = null;
-    /** „Правила“ was chosen: show the rules when the menu is gone. */
-    private rulesNext = false;
 
     constructor(settings: Settings<ThreeFiveEightConfig> | undefined, host: GameHost) {
         super('ThreeFiveEight', DEFAULT_THREE_FIVE_EIGHT_CONFIG, settings, host);
         this.factory = new ThreeFiveEightFactory(host, this.config);
         this.onCommand('restart', () => this.restart());
-    }
-
-    protected get assetPack() {
-        return this.factory.assetPack;
     }
 
     // ---------------------------------------------------------------- lifecycle
@@ -107,15 +97,10 @@ export class ThreeFiveEightGame extends Game<ThreeFiveEightConfig, ThreeFiveEigh
         this.logic.start({ rules: this.config.rules });
     }
 
-    protected teardown(): void {
+    protected override teardown(): void {
         this.bannerTimer?.unsubscribe();
-        this.closeMenu();
-        this.logic?.destroy();
-        if (!this.parts) return;
-        const parts = this.sceneOrder();
         this.tableMotion?.dispose();
-        this.host.scene.remove(...parts);
-        for (const part of parts) part.destroy({ children: true });
+        super.teardown();
     }
 
     private restart(): void {
@@ -125,7 +110,7 @@ export class ThreeFiveEightGame extends Game<ThreeFiveEightConfig, ThreeFiveEigh
         this.run();
     }
 
-    private sceneOrder() {
+    protected sceneOrder() {
         const p = this.parts;
         return [p.backdrop, p.menu, p.message, p.kitty, p.portraits.west, p.portraits.east, p.trick, p.hand, p.portraits.south, p.stage, p.trumps, p.actions, p.scores, p.banner];
     }
@@ -423,49 +408,8 @@ export class ThreeFiveEightGame extends Game<ThreeFiveEightConfig, ThreeFiveEigh
         this.parts.banner.commands.emit('hide');
     }
 
-    private openMenu(message = ''): void {
-        if (this.menu) return;
-        const m = this.config.texts.menu;
-        const look = this.factory.menuLook;
-        const menu = this.host.create(Modal, {
-            texts: { title: m.title, message },
-            buttons: [
-                { label: m.newGame, value: 'new', assets: look.gold },
-                { label: m.rules, value: 'rules', assets: look.dark },
-                { label: m.back, value: 'back', assets: look.dark },
-            ],
-            buttonLayout: 'column',
-            font: 'serif',
-            textColor: look.text,
-            dismissValue: 'back',
-            width: 330,
-            assets: { dialog: look.dialog, dim: 0.6 },
-        });
-        this.menu = menu;
-        this.host.scene.add(menu);
-        menu.commands.emit('setScreen', this.size);
-        menu.output.on('close').subscribe((value) => {
-            if (value === 'new') this.restart();
-            if (value === 'rules') this.rulesNext = true;
-        });
-        menu.output.on('closed').subscribe(() => {
-            this.closeMenu(menu);
-            this.openRulesIfAsked();
-        });
-    }
-
-    /** „Правила“ in the menu: the rules open once the menu has faded out (its `closed`), not after a guessed delay. */
-    private openRulesIfAsked(): void {
-        if (!this.rulesNext) return;
-        this.rulesNext = false;
-        this.openMenu(this.config.texts.rules);
-    }
-
-    private closeMenu(menu: Modal | null = this.menu): void {
-        if (!menu) return;
-        if (this.menu === menu) this.menu = null;
-        this.host.scene.remove(menu);
-        menu.destroy({ children: true });
+    private openMenu(): void {
+        this.showMenu(this.config.texts, (dialog) => this.factory.dialog(dialog), () => this.restart());
     }
 
     // ---------------------------------------------------------------- logic state → components
@@ -572,11 +516,10 @@ export class ThreeFiveEightGame extends Game<ThreeFiveEightConfig, ThreeFiveEigh
 
     protected layout(size: SceneSize): void {
         if (this.tableMotion && !this.tableMotion.morphing) this.tableMotion.settle();
-        this.size = size;
+        this.setScreen(size);
         const { width, height } = size;
         const p = this.parts;
         p.backdrop.commands.emit('setSize', { width, height });
-        this.menu?.commands.emit('setScreen', size);
         if (isWide(size)) return this.layoutWide(size);
 
         const scale = Math.min(width / FRAME.width, height / FRAME.height);

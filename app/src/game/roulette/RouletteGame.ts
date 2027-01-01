@@ -1,7 +1,6 @@
-import type { Modal, Settings } from '../../components';
+import type { Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { chips, loadBank, saveBank } from '../casino-kit/bank';
 import { RouletteFactory, type RouletteComponents } from './RouletteFactory';
 import type { RouletteLogic } from './RouletteLogic';
@@ -32,29 +31,12 @@ const BANK_KEY = 'roulette.bank';
  * wheel turns, the ball runs the other way and drops into the number; the winning spots light up and the
  * marker stands on the number. The logic picks the number and pays; the wheel and the table only show it.
  */
-export class RouletteGame extends PuzzleGame<RouletteConfig, RouletteCommands, RouletteOutput> {
-    private readonly factory: RouletteFactory;
-    private logic!: RouletteLogic;
+export class RouletteGame extends PuzzleGame<RouletteConfig, RouletteCommands, RouletteOutput, RouletteComponents, RouletteLogic> {
+    protected readonly factory: RouletteFactory;
 
     constructor(settings: Settings<RouletteConfig> | undefined, host: GameHost) {
         super('Roulette', DEFAULT_ROULETTE_CONFIG, settings, host);
         this.factory = new RouletteFactory(host, this.config);
-    }
-
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): RouletteComponents {
-        return this.parts as RouletteComponents;
-    }
-
-    protected screen(): RouletteComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
     }
 
     protected startLogic(): void {
@@ -66,14 +48,9 @@ export class RouletteGame extends PuzzleGame<RouletteConfig, RouletteCommands, R
         this.logic.send({ type: 'CLEAR' });
     }
 
-    protected stopLogic(): void {
-        this.logic?.destroy();
-    }
-
     protected wire(): void {
         const p = this.p;
         const t = this.config.texts;
-        this.logic = this.factory.createLogic();
         this.listen(p.table.output.on('tap'), (spot) => this.logic.send({ type: 'PLACE', spot }));
         this.listen(p.chips.output.on('action'), (id) => {
             if (id === 'CHIP_DOWN' || id === 'CHIP_UP') this.logic.send({ type: 'CHIP_STEP', step: id === 'CHIP_UP' ? 1 : -1 });

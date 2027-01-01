@@ -1,8 +1,7 @@
 import { addToLevel, readLevels } from '../base/GameStorage';
-import type { Modal, Settings } from '../../components';
+import type { Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { LiquidSortFactory, type LiquidSortComponents } from './LiquidSortFactory';
 import type { LiquidSortLogic } from './LiquidSortLogic';
 import { DEFAULT_LIQUID_SORT_CONFIG, type LiquidSortConfig } from './config';
@@ -26,8 +25,6 @@ type Emitted<T extends LiquidSortEmitted['type']> = Extract<LiquidSortEmitted, {
 
 const SOLVED_KEY = 'liquid-sort.solved';
 
-/** Puzzles solved per level. */
-
 /** When exactly one tube got shorter and one longer, that was a pour (an undo is one backwards). */
 function pourBetween(before: Tubes, after: Tubes): { from: number; to: number } | undefined {
     if (before.length !== after.length) return undefined;
@@ -40,30 +37,13 @@ function pourBetween(before: Tubes, after: Tubes): { from: number; to: number } 
 }
 
 /** „Сортирай течностите“: taps on the tubes (`TubeRack`) pick and pour; undo, restart, an extra tube, hints. */
-export class LiquidSortGame extends PuzzleGame<LiquidSortConfig, LiquidSortCommands, LiquidSortOutput> {
-    private readonly factory: LiquidSortFactory;
-    private logic!: LiquidSortLogic;
+export class LiquidSortGame extends PuzzleGame<LiquidSortConfig, LiquidSortCommands, LiquidSortOutput, LiquidSortComponents, LiquidSortLogic> {
+    protected readonly factory: LiquidSortFactory;
     private shownTubes: Tubes | null = null;
 
     constructor(settings: Settings<LiquidSortConfig> | undefined, host: GameHost) {
         super('LiquidSort', DEFAULT_LIQUID_SORT_CONFIG, settings, host);
         this.factory = new LiquidSortFactory(host, this.config);
-    }
-
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): LiquidSortComponents {
-        return this.parts as LiquidSortComponents;
-    }
-
-    protected screen(): LiquidSortComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
     }
 
     protected startLogic(level: string): void {
@@ -76,14 +56,9 @@ export class LiquidSortGame extends PuzzleGame<LiquidSortConfig, LiquidSortComma
         this.logic.send({ type: 'NEW_GAME', level });
     }
 
-    protected stopLogic(): void {
-        this.logic?.destroy();
-    }
-
     protected wire(): void {
         const p = this.p;
         const t = this.config.texts;
-        this.logic = this.factory.createLogic();
         this.listen(p.rack.output.on('tap'), (tube) => this.logic.send({ type: 'TAP', tube }));
         this.listen(p.tools.output.on('action'), (id) => {
             if (id === 'UNDO') this.logic.send({ type: 'UNDO' });

@@ -1,7 +1,7 @@
-import { ActionBar, CellGrid, Modal, TextPlate } from '../../components';
+import { ActionBar, CellGrid, TextPlate } from '../../components';
+import { PuzzleFactory } from '../puzzle-kit/PuzzleFactory';
 import { GameFactory } from '../base/GameFactory';
-import { GOLD, GoldSkin } from '../skins/GoldSkin';
-import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
+import { PUZZLE_WIDE_ROLES } from '../puzzle-kit/PuzzleKit';
 import type { PuzzleScreen } from '../puzzle-kit/PuzzleGame';
 import { LightsOutLogic } from './LightsOutLogic';
 import type { LightsOutConfig } from './config';
@@ -19,14 +19,11 @@ const TITLE = 'lightsOutTitle';
 const BACKGROUND = GameFactory.backgroundRole('lights-out');
 
 /** Creates the „Изгаси светлините“ screen in the gold skin: the lamps as raised squares, the counters, the tools. */
-export class LightsOutFactory extends GameFactory<LightsOutConfig, LightsOutComponents, LightsOutLogic> {
-    protected readonly assetRoles = PUZZLE_ROLES;
+export class LightsOutFactory extends PuzzleFactory<LightsOutConfig, LightsOutComponents, LightsOutLogic> {
     protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, 'lightsOutLamp', 'lightsOutDark', 'lightsOutFrame', TITLE, BACKGROUND];
-    private kitCache: PuzzleKit | null = null;
 
-    private get kit(): PuzzleKit {
-        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles), this.optionalAsset(BACKGROUND));
-        return this.kitCache;
+    protected override get backgroundPicture(): string | null {
+        return this.optionalAsset(BACKGROUND);
     }
 
     createLogic(): LightsOutLogic {
@@ -68,9 +65,5 @@ export class LightsOutFactory extends GameFactory<LightsOutConfig, LightsOutComp
             body: [grid, tools],
             all: [backdrop, title, menu, moves, fewest, grid, status, tools, banner],
         };
-    }
-
-    dialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.kit.dialog(settings);
     }
 }

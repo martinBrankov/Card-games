@@ -1,10 +1,9 @@
 import { readJson, writeJson } from '../base/GameStorage';
 import { type Subscription } from 'rxjs';
-import type { FieldArea, FieldDecor, FieldPoint, FieldPose, Modal, Settings } from '../../components';
+import type { FieldArea, FieldDecor, FieldPoint, FieldPose, Settings } from '../../components';
 import { BUILD_BLEED, reach, scatter, standing, topEdges } from '../build-kit/dressing';
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import type { Truss } from '../truss';
 import { CARGO_FIELD, CargoTruckFactory, type CargoTruckComponents } from './CargoTruckFactory';
 import type { CargoTruckLogic } from './CargoTruckLogic';
@@ -49,9 +48,8 @@ const LEAD = 120;
  * bounce on the bed (`drive.ts`, the building games' structure simulation); every crate that falls off is
  * lost. Six roads (`tracks.ts`); stars for the crates delivered (`CargoTruckLogic`).
  */
-export class CargoTruckGame extends PuzzleGame<CargoTruckConfig, CargoTruckCommands, CargoTruckOutput> {
-    private readonly factory: CargoTruckFactory;
-    private logic!: CargoTruckLogic;
+export class CargoTruckGame extends PuzzleGame<CargoTruckConfig, CargoTruckCommands, CargoTruckOutput, CargoTruckComponents, CargoTruckLogic> {
+    protected readonly factory: CargoTruckFactory;
     private truss: Truss | null = null;
     private drive: CargoRun | null = null;
     private loop: Subscription | null = null;
@@ -61,22 +59,6 @@ export class CargoTruckGame extends PuzzleGame<CargoTruckConfig, CargoTruckComma
     constructor(settings: Settings<CargoTruckConfig> | undefined, host: GameHost) {
         super('CargoTruck', DEFAULT_CARGO_TRUCK_CONFIG, settings, host);
         this.factory = new CargoTruckFactory(host, this.config);
-    }
-
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): CargoTruckComponents {
-        return this.parts as CargoTruckComponents;
-    }
-
-    protected screen(): CargoTruckComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
     }
 
     protected startLogic(level: string): void {
@@ -105,7 +87,6 @@ export class CargoTruckGame extends PuzzleGame<CargoTruckConfig, CargoTruckComma
 
     protected wire(): void {
         const p = this.p;
-        this.logic = this.factory.createLogic();
         this.listen(p.field.output.on('press'), (pt) => this.steer(pt));
         this.listen(p.field.output.on('drag'), (pt) => this.steer(pt));
         this.listen(p.field.output.on('release'), () => (this.throttle = 0));

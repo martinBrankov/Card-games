@@ -1,7 +1,6 @@
-import type { Modal, PointPiece, Settings } from '../../components';
+import type { PointPiece, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { ShogiFactory, type ShogiComponents } from './ShogiFactory';
 import type { ShogiLogic } from './ShogiLogic';
 import { DEFAULT_SHOGI_CONFIG, type ShogiConfig } from './config';
@@ -25,9 +24,8 @@ type Emitted<T extends ShogiEmitted['type']> = Extract<ShogiEmitted, { type: T }
  * an own piece – or on a kind in hand – marks its legal targets; a tap on a target moves (asking about
  * promotion when both are allowed) or drops. Each piece keeps an id while it moves, so the board slides it.
  */
-export class ShogiGame extends PuzzleGame<ShogiConfig, ShogiCommands, ShogiOutput> {
-    private readonly factory: ShogiFactory;
-    private logic!: ShogiLogic;
+export class ShogiGame extends PuzzleGame<ShogiConfig, ShogiCommands, ShogiOutput, ShogiComponents, ShogiLogic> {
+    protected readonly factory: ShogiFactory;
     private selected: number | null = null;
     private dropKind: number | null = null;
     private ids: (string | null)[] = [];
@@ -38,32 +36,12 @@ export class ShogiGame extends PuzzleGame<ShogiConfig, ShogiCommands, ShogiOutpu
         this.factory = new ShogiFactory(host, this.config);
     }
 
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): ShogiComponents {
-        return this.parts as ShogiComponents;
-    }
-
-    protected screen(): ShogiComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
-    }
-
     protected startLogic(level: string): void {
         this.logic.start({ level, botDelay: this.config.botDelay });
     }
 
     protected newGame(level: string): void {
         this.logic.send({ type: 'NEW_GAME', level });
-    }
-
-    protected stopLogic(): void {
-        this.logic?.destroy();
     }
 
     private phase(): ShogiPhase | null {
@@ -74,7 +52,6 @@ export class ShogiGame extends PuzzleGame<ShogiConfig, ShogiCommands, ShogiOutpu
     protected wire(): void {
         const p = this.p;
         const t = this.config.texts;
-        this.logic = this.factory.createLogic();
         this.listen(p.board.output.on('tap'), (square) => this.tap(square));
         this.listen(p.hand.output.on('action'), (id) => this.chooseDrop(Number(id.split(':')[1])));
         this.listen(p.tools.output.on('action'), () => this.newGame(this.level));

@@ -1,17 +1,8 @@
 import { enqueueActions, setup } from 'xstate';
 import { GameLogic } from '../base/GameLogic';
-import { betStep, broke, canPlay, createContext, deal, decide, refill, type CaribbeanInput, type Step } from './moves';
+import { commit } from '../base/step';
+import { betStep, broke, canPlay, createContext, deal, decide, refill, type CaribbeanInput } from './moves';
 import type { CaribbeanContext, CaribbeanEmitted, CaribbeanEvent, CaribbeanPhase } from './types';
-
-interface Enqueue {
-    assign(assigner: () => CaribbeanContext): void;
-    emit(event: CaribbeanEmitted): void;
-}
-
-function commit(enqueue: Enqueue, step: Step): void {
-    enqueue.assign(() => step.context);
-    for (const event of step.events) enqueue.emit(event);
-}
 
 const machine = setup({
     types: {

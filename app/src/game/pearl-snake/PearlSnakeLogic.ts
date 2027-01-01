@@ -1,17 +1,8 @@
 import { enqueueActions, setup } from 'xstate';
 import { GameLogic } from '../base/GameLogic';
-import { createContext, newGame, nextStage, retry, shoot, swap, tick, type PearlSnakeInput, type Step } from './moves';
+import { commit } from '../base/step';
+import { createContext, newGame, nextStage, retry, shoot, swap, tick, type PearlSnakeInput } from './moves';
 import type { PearlSnakeContext, PearlSnakeEmitted, PearlSnakeEvent, PearlSnakePhase } from './types';
-
-interface Enqueue {
-    assign(assigner: () => PearlSnakeContext): void;
-    emit(event: PearlSnakeEmitted): void;
-}
-
-function commit(enqueue: Enqueue, step: Step): void {
-    enqueue.assign(() => step.context);
-    for (const event of step.events) enqueue.emit(event);
-}
 
 const machine = setup({
     types: {

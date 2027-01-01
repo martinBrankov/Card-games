@@ -1,17 +1,8 @@
 import { enqueueActions, setup } from 'xstate';
 import { GameLogic } from '../base/GameLogic';
-import { advance, createContext, duck, jump, newGame, nextStage, stageComplete, type RunnerInput, type Step } from './moves';
+import { commit } from '../base/step';
+import { advance, createContext, duck, jump, newGame, nextStage, stageComplete, type RunnerInput } from './moves';
 import type { RunnerContext, RunnerEmitted, RunnerEvent, RunnerPhase } from './types';
-
-interface Enqueue {
-    assign(assigner: () => RunnerContext): void;
-    emit(event: RunnerEmitted): void;
-}
-
-function commit(enqueue: Enqueue, step: Step): void {
-    enqueue.assign(() => step.context);
-    for (const event of step.events) enqueue.emit(event);
-}
 
 const machine = setup({
     types: { input: {} as RunnerInput, context: {} as RunnerContext, events: {} as RunnerEvent, emitted: {} as RunnerEmitted, tags: {} as RunnerPhase },

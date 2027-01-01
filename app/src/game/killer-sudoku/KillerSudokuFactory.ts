@@ -1,7 +1,8 @@
-import { ActionBar, CellGrid, Modal, TextPlate } from '../../components';
+import { ActionBar, CellGrid, TextPlate } from '../../components';
+import { PuzzleFactory } from '../puzzle-kit/PuzzleFactory';
 import { GameFactory } from '../base/GameFactory';
-import { GOLD, GoldSkin } from '../skins/GoldSkin';
-import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
+import { GOLD } from '../skins/GoldSkin';
+import { PUZZLE_WIDE_ROLES } from '../puzzle-kit/PuzzleKit';
 import type { PuzzleScreen } from '../puzzle-kit/PuzzleGame';
 import { KillerSudokuLogic } from './KillerSudokuLogic';
 import type { KillerSudokuConfig } from './config';
@@ -25,14 +26,11 @@ const TITLE = 'killerSudokuTitle';
 const BACKGROUND = GameFactory.backgroundRole('killer-sudoku');
 
 /** Creates the „Убийствено судоку“ screen in the gold skin: Судоку's parchment grid with the cages, the cage line, the digit pad and the tools. */
-export class KillerSudokuFactory extends GameFactory<KillerSudokuConfig, KillerSudokuComponents, KillerSudokuLogic> {
-    protected readonly assetRoles = PUZZLE_ROLES;
+export class KillerSudokuFactory extends PuzzleFactory<KillerSudokuConfig, KillerSudokuComponents, KillerSudokuLogic> {
     protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...SUDOKU_ART, TITLE, BACKGROUND];
-    private kitCache: PuzzleKit | null = null;
 
-    private get kit(): PuzzleKit {
-        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles), this.optionalAsset(BACKGROUND));
-        return this.kitCache;
+    protected override get backgroundPicture(): string | null {
+        return this.optionalAsset(BACKGROUND);
     }
 
     createLogic(): KillerSudokuLogic {
@@ -81,9 +79,5 @@ export class KillerSudokuFactory extends GameFactory<KillerSudokuConfig, KillerS
             body: [grid, cage, digits, tools],
             all: [backdrop, title, menu, mistakes, time, grid, cage, digits, tools, banner],
         };
-    }
-
-    dialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.kit.dialog(settings);
     }
 }

@@ -4,6 +4,7 @@
  * then a solver that knows the sums checks the solution is unique; while it is not, a digit is shown.
  */
 import { CELLS, PEERS, UNITS, fullGrid } from '../sudoku/rules';
+import { shuffled } from '../base/random';
 
 export interface Cage {
     cells: number[];
@@ -29,15 +30,6 @@ const NEIGHBOURS: readonly number[][] = Array.from({ length: CELLS }, (_, i) => 
         .filter(([rr, cc]) => rr >= 0 && rr < 9 && cc >= 0 && cc < 9)
         .map(([rr, cc]) => rr * 9 + cc);
 });
-
-function shuffled<T>(items: readonly T[], random: () => number): T[] {
-    const out = [...items];
-    for (let i = out.length - 1; i > 0; i--) {
-        const j = Math.floor(random() * (i + 1));
-        [out[i], out[j]] = [out[j], out[i]];
-    }
-    return out;
-}
 
 /** Grows cages over a full grid: each from a random free cell, by touching free cells with digits not yet in it. */
 export function makeCages(solution: readonly number[], level: string, random: () => number): Cage[] {

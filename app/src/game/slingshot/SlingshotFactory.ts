@@ -1,7 +1,7 @@
-import { ActionBar, Modal, PhysicsField, TextPlate, type FieldBleed } from '../../components';
+import { ActionBar, PhysicsField, TextPlate, type FieldBleed } from '../../components';
+import { PuzzleFactory } from '../puzzle-kit/PuzzleFactory';
 import { GameFactory } from '../base/GameFactory';
-import { GOLD, GoldSkin } from '../skins/GoldSkin';
-import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
+import { PUZZLE_WIDE_ROLES } from '../puzzle-kit/PuzzleKit';
 import type { PuzzleScreen } from '../puzzle-kit/PuzzleGame';
 import type { Material } from './levels';
 import { RANGE } from './range';
@@ -41,14 +41,11 @@ export const SLINGSHOT_BLEED: FieldBleed = { x: 72, top: 16, bottom: 460, fade: 
 const BACKGROUND = GameFactory.backgroundRole('slingshot');
 
 /** Creates the „Прашка“ screen in the gold skin: the range (physics field), level and stones plates, retry / next. */
-export class SlingshotFactory extends GameFactory<SlingshotConfig, SlingshotComponents, SlingshotLogic> {
-    protected readonly assetRoles = PUZZLE_ROLES;
+export class SlingshotFactory extends PuzzleFactory<SlingshotConfig, SlingshotComponents, SlingshotLogic> {
     protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...Object.values(SLINGSHOT_ART), TITLE, BACKGROUND];
-    private kitCache: PuzzleKit | null = null;
 
-    private get kit(): PuzzleKit {
-        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles), this.optionalAsset(BACKGROUND));
-        return this.kitCache;
+    protected override get backgroundPicture(): string | null {
+        return this.optionalAsset(BACKGROUND);
     }
 
     art(key: keyof typeof SLINGSHOT_ART): string | null {
@@ -82,9 +79,5 @@ export class SlingshotFactory extends GameFactory<SlingshotConfig, SlingshotComp
             body: [field, tools],
             all: [backdrop, title, menu, level, stones, field, tools, banner],
         };
-    }
-
-    dialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.kit.dialog(settings);
     }
 }

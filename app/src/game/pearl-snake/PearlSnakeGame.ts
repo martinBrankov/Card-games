@@ -1,9 +1,8 @@
 import { readNumber } from '../base/GameStorage';
 import { type Subscription } from 'rxjs';
-import type { FieldArea, FieldGuide, FieldPoint, FieldPose, Modal, PhysicsField, Settings, TextPlate } from '../../components';
+import type { FieldArea, FieldGuide, FieldPoint, FieldPose, PhysicsField, Settings, TextPlate } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { DEFAULT_PEARL_SNAKE_CONFIG, type PearlSnakeConfig } from './config';
 import { PEARL_COLOURS, PearlSnakeFactory, type PearlSnakeComponents } from './PearlSnakeFactory';
 import type { PearlSnakeLogic } from './PearlSnakeLogic';
@@ -68,9 +67,8 @@ const bestKey = (mode: string) => `pearl-snake.best.${mode}`;
  * treasure loses the track. Aim by dragging, shoot by letting go; a tap on the shooter swaps its two pearls.
  * The game sends TICK every frame; the snake is `snake.ts`, the tracks `track.ts`, the machine `PearlSnakeLogic`.
  */
-export class PearlSnakeGame extends PuzzleGame<PearlSnakeConfig, PearlSnakeCommands, PearlSnakeOutput> {
-    private readonly factory: PearlSnakeFactory;
-    private logic!: PearlSnakeLogic;
+export class PearlSnakeGame extends PuzzleGame<PearlSnakeConfig, PearlSnakeCommands, PearlSnakeOutput, PearlSnakeComponents, PearlSnakeLogic> {
+    protected readonly factory: PearlSnakeFactory;
     private loop: Subscription | null = null;
     /** The track drawn now (its groove, burrow and treasure). */
     private drawnTrack = -1;
@@ -97,14 +95,6 @@ export class PearlSnakeGame extends PuzzleGame<PearlSnakeConfig, PearlSnakeComma
         this.factory = new PearlSnakeFactory(host, this.config);
     }
 
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): PearlSnakeComponents {
-        return this.parts as PearlSnakeComponents;
-    }
-
     private get field(): PhysicsField {
         return this.p.field;
     }
@@ -116,14 +106,6 @@ export class PearlSnakeGame extends PuzzleGame<PearlSnakeConfig, PearlSnakeComma
     private get phase(): PearlSnakePhase {
         const s = this.logic.snapshot;
         return s?.hasTag('playing') ? 'playing' : s?.hasTag('losing') ? 'losing' : s?.hasTag('won') ? 'won' : 'lost';
-    }
-
-    protected screen(): PearlSnakeComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
     }
 
     protected startLogic(level: string): void {
@@ -143,7 +125,6 @@ export class PearlSnakeGame extends PuzzleGame<PearlSnakeConfig, PearlSnakeComma
 
     protected wire(): void {
         const p = this.p;
-        this.logic = this.factory.createLogic();
         this.listen(p.field.output.on('press'), (pt) => this.press(pt));
         this.listen(p.field.output.on('drag'), (pt) => this.drag(pt));
         this.listen(p.field.output.on('release'), (pt) => this.release(pt));

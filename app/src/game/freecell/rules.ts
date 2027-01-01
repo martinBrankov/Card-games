@@ -5,6 +5,7 @@
  * Nothing here changes its input.
  */
 import { wayOn } from '../puzzle-kit/deadEnd';
+import { seeded } from '../base/random';
 
 export type Suit = 'S' | 'H' | 'D' | 'C';
 
@@ -40,21 +41,9 @@ const RANK_NAMES = ['', 'A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 
 export const rankName = (rank: number) => RANK_NAMES[rank];
 export const isRed = (suit: Suit) => suit === 'H' || suit === 'D';
 
-/** A random number generator from a seed (mulberry32): the same seed (the deal's number), the same deal. */
-export function random(seed: number): () => number {
-    let s = seed >>> 0;
-    return () => {
-        s = (s + 0x6d2b79f5) >>> 0;
-        let t = s;
-        t = Math.imul(t ^ (t >>> 15), t | 1);
-        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-}
-
 /** A shuffled deal: seven cards in each of the first four columns, six in the others, all face up. */
 export function deal(seed: number, cells: number): Table {
-    const next = random(seed);
+    const next = seeded(seed);
     const cards: FCard[] = SUITS.flatMap((suit) => Array.from({ length: 13 }, (_, i) => ({ id: `${RANK_NAMES[i + 1]}${suit}`, rank: i + 1, suit })));
     for (let i = cards.length - 1; i > 0; i--) {
         const j = Math.floor(next() * (i + 1));

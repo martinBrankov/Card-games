@@ -1,10 +1,10 @@
 import { type Subscription } from 'rxjs';
-import type { FieldArea, FieldGuide, FieldPoint, Modal, PhysicsField, Settings } from '../../components';
+import { seeded } from '../base/random';
+import type { FieldArea, FieldGuide, FieldPoint, PhysicsField, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { fromSide } from '../base/sides';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
-import { BLAST, COLUMN, DRIVE, FIELD, HEALTH, aimAt, aimDots, body, botShot, fly, groundAt, launch, pivot, reach, seeded, standing, type BotLevel, type CannonState, type Ground, type Player, type Pt, type Shell, type Shot } from './battlefield';
+import { BLAST, COLUMN, DRIVE, FIELD, HEALTH, aimAt, aimDots, body, botShot, fly, groundAt, launch, pivot, reach, standing, type BotLevel, type CannonState, type Ground, type Player, type Pt, type Shell, type Shot } from './battlefield';
 import { CANNONS_BLEED, CannonsFactory, type CannonsComponents } from './CannonsFactory';
 import type { CannonsLogic } from './CannonsLogic';
 import { DEFAULT_CANNONS_CONFIG, type CannonsConfig } from './config';
@@ -65,9 +65,8 @@ const DODGE = { near: BLAST * 1.6, everyMs: 170 };
  * carries it; where it falls it blows a hole in the ground (`battlefield.ts`), the earth settles and the
  * cannons with it. A blast near a cannon hurts it; the one left whole wins. `CannonsLogic` holds the battle.
  */
-export class CannonsGame extends PuzzleGame<CannonsConfig, CannonsCommands, CannonsOutput> {
-    private readonly factory: CannonsFactory;
-    private logic!: CannonsLogic;
+export class CannonsGame extends PuzzleGame<CannonsConfig, CannonsCommands, CannonsOutput, CannonsComponents, CannonsLogic> {
+    protected readonly factory: CannonsFactory;
     private loop: Subscription | null = null;
     private drawnGround: Ground | null = null;
     private shell: Shell | null = null;
@@ -93,14 +92,6 @@ export class CannonsGame extends PuzzleGame<CannonsConfig, CannonsCommands, Cann
         this.factory = new CannonsFactory(host, this.config);
     }
 
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): CannonsComponents {
-        return this.parts as CannonsComponents;
-    }
-
     private get field(): PhysicsField {
         return this.p.field;
     }
@@ -112,14 +103,6 @@ export class CannonsGame extends PuzzleGame<CannonsConfig, CannonsCommands, Cann
     private get phase(): CannonsPhase {
         const s = this.logic.snapshot;
         return s?.hasTag('aiming') ? 'aiming' : s?.hasTag('flying') ? 'flying' : s?.hasTag('settling') ? 'settling' : 'over';
-    }
-
-    protected screen(): CannonsComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
     }
 
     protected startLogic(level: string): void {
@@ -139,7 +122,6 @@ export class CannonsGame extends PuzzleGame<CannonsConfig, CannonsCommands, Cann
 
     protected wire(): void {
         const p = this.p;
-        this.logic = this.factory.createLogic();
         this.listen(p.field.output.on('press'), (pt) => {
             if (!this.humanAims()) return;
             this.aiming = true;

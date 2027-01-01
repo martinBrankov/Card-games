@@ -1,7 +1,6 @@
-import type { LetterState, Modal, Settings } from '../../components';
+import type { LetterState, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { HangmanFactory, type HangmanComponents } from './HangmanFactory';
 import type { HangmanLogic } from './HangmanLogic';
 import { DEFAULT_HANGMAN_CONFIG, type HangmanConfig } from './config';
@@ -28,29 +27,12 @@ type Emitted<T extends HangmanEmitted['type']> = Extract<HangmanEmitted, { type:
  * gallows (`Gallows`, one part per wrong letter), the keys tried (gold = in the word, dark = not),
  * the category, the mistakes and the streak.
  */
-export class HangmanGame extends PuzzleGame<HangmanConfig, HangmanCommands, HangmanOutput> {
-    private readonly factory: HangmanFactory;
-    private logic!: HangmanLogic;
+export class HangmanGame extends PuzzleGame<HangmanConfig, HangmanCommands, HangmanOutput, HangmanComponents, HangmanLogic> {
+    protected readonly factory: HangmanFactory;
 
     constructor(settings: Settings<HangmanConfig> | undefined, host: GameHost) {
         super('Hangman', DEFAULT_HANGMAN_CONFIG, settings, host);
         this.factory = new HangmanFactory(host, this.config);
-    }
-
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): HangmanComponents {
-        return this.parts as HangmanComponents;
-    }
-
-    protected screen(): HangmanComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
     }
 
     protected startLogic(): void {
@@ -61,10 +43,6 @@ export class HangmanGame extends PuzzleGame<HangmanConfig, HangmanCommands, Hang
         this.logic.send({ type: 'NEW_GAME' });
     }
 
-    protected stopLogic(): void {
-        this.logic?.destroy();
-    }
-
     private phase(): HangmanPhase | null {
         const s = this.logic.snapshot;
         return s ? (['playing', 'won', 'lost'] as const).find((p) => s.hasTag(p)) ?? null : null;
@@ -73,7 +51,6 @@ export class HangmanGame extends PuzzleGame<HangmanConfig, HangmanCommands, Hang
     protected wire(): void {
         const p = this.p;
         const t = this.config.texts;
-        this.logic = this.factory.createLogic();
         this.listen(p.letters.output.on('pick'), (letter) => this.logic.send({ type: 'GUESS', letter }));
         this.listen(p.tools.output.on('action'), () => this.newGame());
         const on = <T extends HangmanEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);

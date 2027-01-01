@@ -1,7 +1,7 @@
-import { ActionBar, Modal, PegBoard, type PlayerScore, TextPlate, type PegPoint } from '../../components';
+import { ActionBar, PegBoard, type PlayerScore, TextPlate, type PegPoint } from '../../components';
+import { PuzzleFactory } from '../puzzle-kit/PuzzleFactory';
 import { GameFactory } from '../base/GameFactory';
-import { GOLD, GoldSkin } from '../skins/GoldSkin';
-import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
+import { PUZZLE_WIDE_ROLES } from '../puzzle-kit/PuzzleKit';
 import type { PuzzleScreen } from '../puzzle-kit/PuzzleGame';
 import { HalmaLogic } from './HalmaLogic';
 import type { HalmaConfig } from './config';
@@ -36,14 +36,11 @@ function starOutline(): PegPoint[][] {
 }
 
 /** Creates the „Китайска дама“ screen in the gold skin: the wooden star, the score, the move count and the turn. */
-export class HalmaFactory extends GameFactory<HalmaConfig, HalmaComponents, HalmaLogic> {
-    protected readonly assetRoles = PUZZLE_ROLES;
+export class HalmaFactory extends PuzzleFactory<HalmaConfig, HalmaComponents, HalmaLogic> {
     protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...MARBLES, TITLE, BACKGROUND];
-    private kitCache: PuzzleKit | null = null;
 
-    private get kit(): PuzzleKit {
-        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles), this.optionalAsset(BACKGROUND));
-        return this.kitCache;
+    protected override get backgroundPicture(): string | null {
+        return this.optionalAsset(BACKGROUND);
     }
 
     createLogic(): HalmaLogic {
@@ -81,9 +78,5 @@ export class HalmaFactory extends GameFactory<HalmaConfig, HalmaComponents, Halm
             body: [board, tools],
             all: [backdrop, title, menu, you, moves, bot, board, status, tools, banner],
         };
-    }
-
-    dialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.kit.dialog(settings);
     }
 }

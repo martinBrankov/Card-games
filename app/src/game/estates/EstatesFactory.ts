@@ -1,7 +1,7 @@
-import { ActionBar, Dice, Modal, type PlayerScore, TextPlate, TrackBoard, type TrackSpace } from '../../components';
+import { ActionBar, Dice, type PlayerScore, TextPlate, TrackBoard, type TrackSpace } from '../../components';
+import { PuzzleFactory } from '../puzzle-kit/PuzzleFactory';
 import { GameFactory } from '../base/GameFactory';
-import { GOLD, GoldSkin } from '../skins/GoldSkin';
-import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
+import { PUZZLE_WIDE_ROLES } from '../puzzle-kit/PuzzleKit';
 import type { PuzzleScreen } from '../puzzle-kit/PuzzleGame';
 import { EstatesLogic } from './EstatesLogic';
 import type { EstatesConfig } from './config';
@@ -23,14 +23,11 @@ const TITLE = 'estatesTitle';
 const BACKGROUND = GameFactory.backgroundRole('estates');
 
 /** Creates the „Игра с имоти“ screen in the gold skin: the track with the dice in the middle, the money, the info line and the buttons. */
-export class EstatesFactory extends GameFactory<EstatesConfig, EstatesComponents, EstatesLogic> {
-    protected readonly assetRoles = PUZZLE_ROLES;
+export class EstatesFactory extends PuzzleFactory<EstatesConfig, EstatesComponents, EstatesLogic> {
     protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...TOKENS, TITLE, BACKGROUND];
-    private kitCache: PuzzleKit | null = null;
 
-    private get kit(): PuzzleKit {
-        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles), this.optionalAsset(BACKGROUND));
-        return this.kitCache;
+    protected override get backgroundPicture(): string | null {
+        return this.optionalAsset(BACKGROUND);
     }
 
     createLogic(): EstatesLogic {
@@ -80,9 +77,5 @@ export class EstatesFactory extends GameFactory<EstatesConfig, EstatesComponents
             overBoard: [dice],
             all: [backdrop, title, menu, you, round, bot, board, dice, info, status, actions, banner],
         };
-    }
-
-    dialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.kit.dialog(settings);
     }
 }

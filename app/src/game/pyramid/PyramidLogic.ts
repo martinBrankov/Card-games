@@ -1,19 +1,9 @@
 import { enqueueActions, setup } from 'xstate';
 import { GameLogic } from '../base/GameLogic';
-import { createContext, drawCard, hint, newGame, removeCards, undo, type PyramidInput, type Step } from './moves';
+import { commit } from '../base/step';
+import { createContext, drawCard, hint, newGame, removeCards, undo, type PyramidInput } from './moves';
 import { stuck, won } from './rules';
 import type { PyramidContext, PyramidEmitted, PyramidEvent, PyramidPhase } from './types';
-
-interface Enqueue {
-    assign(assigner: () => PyramidContext): void;
-    emit(event: PyramidEmitted): void;
-}
-
-/** Apply a pure Step: new context + its announcements. */
-function commit(enqueue: Enqueue, step: Step): void {
-    enqueue.assign(() => step.context);
-    for (const event of step.events) enqueue.emit(event);
-}
 
 const machine = setup({
     types: {

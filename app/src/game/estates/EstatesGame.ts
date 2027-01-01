@@ -1,8 +1,7 @@
-import type { Modal, Settings } from '../../components';
+import type { Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { fromSide } from '../base/sides';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { EstatesFactory, type EstatesComponents } from './EstatesFactory';
 import type { EstatesLogic } from './EstatesLogic';
 import { DEFAULT_ESTATES_CONFIG, type EstatesConfig } from './config';
@@ -30,9 +29,8 @@ const die = () => 1 + Math.floor(Math.random() * 6);
  * tells the last turn (the roll, a purchase, a rent, a card); a tap on a space shows it in the info line and,
  * on an own whole pair before the roll, offers „Построй“.
  */
-export class EstatesGame extends PuzzleGame<EstatesConfig, EstatesCommands, EstatesOutput> {
-    private readonly factory: EstatesFactory;
-    private logic!: EstatesLogic;
+export class EstatesGame extends PuzzleGame<EstatesConfig, EstatesCommands, EstatesOutput, EstatesComponents, EstatesLogic> {
+    protected readonly factory: EstatesFactory;
     /** The colours as against the computer. */
     private look!: EstatesComponents['board']['settings']['assets'];
     private rolling = false;
@@ -46,32 +44,12 @@ export class EstatesGame extends PuzzleGame<EstatesConfig, EstatesCommands, Esta
         this.factory = new EstatesFactory(host, this.config);
     }
 
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): EstatesComponents {
-        return this.parts as EstatesComponents;
-    }
-
-    protected screen(): EstatesComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
-    }
-
     protected startLogic(level: string): void {
         this.logic.start({ level, botDelay: this.config.botDelay });
     }
 
     protected newGame(level: string): void {
         this.logic.send({ type: 'NEW_GAME', level });
-    }
-
-    protected stopLogic(): void {
-        this.logic?.destroy();
     }
 
     private phase(): EstatesPhase | null {
@@ -95,7 +73,6 @@ export class EstatesGame extends PuzzleGame<EstatesConfig, EstatesCommands, Esta
     protected wire(): void {
         const p = this.p;
         const t = this.config.texts;
-        this.logic = this.factory.createLogic();
         this.look = p.board.settings.assets;
         this.listen(p.dice.output.on('landed'), () => {
             this.rolling = false;

@@ -1,17 +1,8 @@
 import { enqueueActions, setup } from 'xstate';
 import { GameLogic } from '../base/GameLogic';
-import { createContext, newGame, settle, shoot, type BilliardsInput, type Step } from './moves';
+import { commit } from '../base/step';
+import { createContext, newGame, settle, shoot, type BilliardsInput } from './moves';
 import type { BilliardsContext, BilliardsEmitted, BilliardsEvent, BilliardsPhase } from './types';
-
-interface Enqueue {
-    assign(assigner: () => BilliardsContext): void;
-    emit(event: BilliardsEmitted): void;
-}
-
-function commit(enqueue: Enqueue, step: Step): void {
-    enqueue.assign(() => step.context);
-    for (const event of step.events) enqueue.emit(event);
-}
 
 const machine = setup({
     types: {

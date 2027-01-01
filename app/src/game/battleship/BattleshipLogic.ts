@@ -1,18 +1,8 @@
 import { enqueueActions, setup } from 'xstate';
 import { GameLogic } from '../base/GameLogic';
-import { botFires, botTarget, canTarget, createContext, fleetReady, moveShip, newGame, placeShip, playerFires, randomizeFleet, rotate, rotateShip, selectShip, setTarget, type BattleshipInput, type Step } from './moves';
+import { commit } from '../base/step';
+import { botFires, botTarget, canTarget, createContext, fleetReady, moveShip, newGame, placeShip, playerFires, randomizeFleet, rotate, rotateShip, selectShip, setTarget, type BattleshipInput } from './moves';
 import type { BattleshipContext, BattleshipEmitted, BattleshipEvent, BattleshipPhase } from './types';
-
-interface Enqueue {
-    assign(assigner: () => BattleshipContext): void;
-    emit(event: BattleshipEmitted): void;
-}
-
-/** Apply a pure Step: new context + its announcements. */
-function commit(enqueue: Enqueue, step: Step): void {
-    enqueue.assign(() => step.context);
-    for (const event of step.events) enqueue.emit(event);
-}
 
 const machine = setup({
     types: {

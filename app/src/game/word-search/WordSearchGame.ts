@@ -1,7 +1,6 @@
-import type { GridCell, Modal, Settings } from '../../components';
+import type { GridCell, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame, clock } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { WordSearchFactory, type WordSearchComponents } from './WordSearchFactory';
 import type { WordSearchLogic } from './WordSearchLogic';
 import { DEFAULT_WORD_SEARCH_CONFIG, type WordSearchConfig } from './config';
@@ -26,9 +25,8 @@ type Emitted<T extends WordSearchEmitted['type']> = Extract<WordSearchEmitted, {
  * and checked when lifted; a tap on the first letter, then on the last, does the same. Found words keep their
  * colour; the list under the grid ticks them.
  */
-export class WordSearchGame extends PuzzleGame<WordSearchConfig, WordSearchCommands, WordSearchOutput> {
-    private readonly factory: WordSearchFactory;
-    private logic!: WordSearchLogic;
+export class WordSearchGame extends PuzzleGame<WordSearchConfig, WordSearchCommands, WordSearchOutput, WordSearchComponents, WordSearchLogic> {
+    protected readonly factory: WordSearchFactory;
     /** The first letter of a two-tap line. */
     private lineStart: number | null = null;
     private sweep: number[] = [];
@@ -40,22 +38,6 @@ export class WordSearchGame extends PuzzleGame<WordSearchConfig, WordSearchComma
         this.factory = new WordSearchFactory(host, this.config);
     }
 
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): WordSearchComponents {
-        return this.parts as WordSearchComponents;
-    }
-
-    protected screen(): WordSearchComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
-    }
-
     protected startLogic(level: string): void {
         this.logic.start({ level, themes: this.config.themes });
     }
@@ -64,14 +46,9 @@ export class WordSearchGame extends PuzzleGame<WordSearchConfig, WordSearchComma
         this.logic.send({ type: 'NEW_GAME', level });
     }
 
-    protected stopLogic(): void {
-        this.logic?.destroy();
-    }
-
     protected wire(): void {
         const p = this.p;
         const t = this.config.texts;
-        this.logic = this.factory.createLogic();
         this.listen(p.grid.output.on('sweep'), ({ from, to }) => {
             this.lineStart = null;
             const ctx = this.logic.snapshot?.context;

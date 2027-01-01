@@ -4,6 +4,7 @@
  * suit leaves the table. Nothing here changes its input.
  */
 import { wayOn } from '../puzzle-kit/deadEnd';
+import { seeded } from '../base/random';
 
 export type Suit = 'S' | 'H' | 'D' | 'C';
 
@@ -43,18 +44,6 @@ const SUITS_OF: Record<SuitCount, Suit[]> = { 1: ['S'], 2: ['S', 'H'], 4: ['S', 
 
 export const rankName = (rank: number) => RANK_NAMES[rank];
 
-/** A random number generator from a seed (mulberry32): the same seed, the same deal. */
-export function random(seed: number): () => number {
-    let s = seed >>> 0;
-    return () => {
-        s = (s + 0x6d2b79f5) >>> 0;
-        let t = s;
-        t = Math.imul(t ^ (t >>> 15), t | 1);
-        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-}
-
 /** The 104 cards: eight sets of 13, of the suits the level has. */
 export function cardsFor(suits: SuitCount): SCard[] {
     const list = SUITS_OF[suits];
@@ -65,7 +54,7 @@ export function cardsFor(suits: SuitCount): SCard[] {
 
 /** A shuffled deal: six cards in each of the first four columns, five in the others, the last ones up; 50 in the stock. */
 export function deal(seed: number, suits: SuitCount): Table {
-    const next = random(seed);
+    const next = seeded(seed);
     const cards = cardsFor(suits);
     for (let i = cards.length - 1; i > 0; i--) {
         const j = Math.floor(next() * (i + 1));

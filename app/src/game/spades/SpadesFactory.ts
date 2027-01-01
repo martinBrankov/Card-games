@@ -2,7 +2,7 @@ import { ActionBar, Backdrop, Banner, Hand, Modal, Portrait, TextPlate, TrickAre
 import { GameFactory } from '../base/GameFactory';
 import { messagePlate } from '../base/messages';
 import { cardFaceRole } from '../base/GameHost';
-import { GOLD, GoldSkin, type GoldAvatar } from '../skins/GoldSkin';
+import { GOLD, GoldSkin, type GoldAvatar, type GoldDialog } from '../skins/GoldSkin';
 import { SpadesLogic } from './SpadesLogic';
 import type { SpadesConfig } from './config';
 import type { Seat } from './rules';
@@ -96,17 +96,7 @@ export class SpadesFactory extends GameFactory<SpadesConfig, SpadesComponents, S
     }
 
     /** A dialog in the gold look (the menu, the rules). */
-    dialog(settings: { title: string; message?: string; buttons: { label: string; value: string; gold?: boolean }[] }): Modal {
-        const look = this.gold.dialog();
-        return this.create(Modal, {
-            texts: { title: settings.title, message: settings.message ?? '' },
-            buttons: settings.buttons.map((b) => ({ label: b.label, value: b.value, assets: b.gold ? look.gold : look.dark })),
-            buttonLayout: 'column',
-            font: 'serif',
-            textColor: look.text,
-            dismissValue: 'back',
-            width: 320,
-            assets: { dialog: look.dialog, dim: 0.6 },
-        });
+    dialog(settings: GoldDialog): Modal {
+        return this.create(Modal, this.gold.modal(settings));
     }
 }

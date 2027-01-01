@@ -1,9 +1,8 @@
-import { readLevels, writeLevel } from '../base/GameStorage';
+import { keepBest } from '../base/GameStorage';
 import { type Subscription } from 'rxjs';
-import type { Modal, Settings } from '../../components';
+import type { Settings } from '../../components';
 import type { GameHost, SceneSize } from '../base/GameHost';
 import { PuzzleGame, clock } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { FishingFactory, type FishingComponents } from './FishingFactory';
 import type { FishingLogic } from './FishingLogic';
 import { DEFAULT_FISHING_CONFIG, type FishingConfig } from './config';
@@ -36,9 +35,8 @@ const NOTE_MS = 1800;
  * (`FishingLake`) gets the whole state; a tap casts, strikes (when the hook is in the water) – a held finger reels
  * during a fight.
  */
-export class FishingGame extends PuzzleGame<FishingConfig, FishingCommands, FishingOutput> {
-    private readonly factory: FishingFactory;
-    private logic!: FishingLogic;
+export class FishingGame extends PuzzleGame<FishingConfig, FishingCommands, FishingOutput, FishingComponents, FishingLogic> {
+    protected readonly factory: FishingFactory;
     private loop: Subscription | null = null;
     private holding = false;
     private landed: { kind: number; until: number } | null = null;
@@ -57,22 +55,6 @@ export class FishingGame extends PuzzleGame<FishingConfig, FishingCommands, Fish
     constructor(settings: Settings<FishingConfig> | undefined, host: GameHost) {
         super('Fishing', DEFAULT_FISHING_CONFIG, settings, host);
         this.factory = new FishingFactory(host, this.config);
-    }
-
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): FishingComponents {
-        return this.parts as FishingComponents;
-    }
-
-    protected screen(): FishingComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
     }
 
     protected startLogic(level: string): void {
@@ -120,7 +102,6 @@ export class FishingGame extends PuzzleGame<FishingConfig, FishingCommands, Fish
     protected wire(): void {
         const p = this.p;
         const t = this.config.texts;
-        this.logic = this.factory.createLogic();
         this.listen(p.lake.output.on('press'), ({ x, y }) => {
             const ctx = this.logic.snapshot!.context;
             if (ctx.fight) {
@@ -158,9 +139,7 @@ export class FishingGame extends PuzzleGame<FishingConfig, FishingCommands, Fish
             this.notify('lost');
         });
         on('over', (e) => {
-            const best = readLevels(this.host.storage, BEST_KEY)[this.level] ?? 0;
-            const record = e.score > best;
-            if (record) writeLevel(this.host.storage, BEST_KEY, this.level, e.score);
+            const record = keepBest(this.host.storage, BEST_KEY, this.level, e.score);
             this.showBanner({ title: t.over, subtitle: t.overDetails.replace('{score}', String(e.score)).replace('{count}', String(e.caught.length)) + (record ? t.record : ''), tone: record ? 'success' : 'info' });
             this.notify('over');
         });

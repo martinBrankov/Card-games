@@ -1,10 +1,9 @@
 import { addToLevel } from '../base/GameStorage';
 import { type Subscription } from 'rxjs';
-import type { FieldBody, Modal, Settings } from '../../components';
+import type { FieldBody, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { fromSide } from '../base/sides';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { TableTennisFactory, type TableTennisComponents } from './TableTennisFactory';
 import type { TableTennisLogic } from './TableTennisLogic';
 import { DEFAULT_TABLE_TENNIS_CONFIG, type TableTennisConfig } from './config';
@@ -39,9 +38,8 @@ const NOTE_MS = 1600;
  * drag), a tap serves; every animation frame sends the logic a TICK and moves the paddles, the ball (lifted by
  * its height) and its shadow. The logic (pure flight) decides hits, bounces and points.
  */
-export class TableTennisGame extends PuzzleGame<TableTennisConfig, TableTennisCommands, TableTennisOutput> {
-    private readonly factory: TableTennisFactory;
-    private logic!: TableTennisLogic;
+export class TableTennisGame extends PuzzleGame<TableTennisConfig, TableTennisCommands, TableTennisOutput, TableTennisComponents, TableTennisLogic> {
+    protected readonly factory: TableTennisFactory;
     private loop: Subscription | null = null;
     private note = '';
     private noteAt = 0;
@@ -50,22 +48,6 @@ export class TableTennisGame extends PuzzleGame<TableTennisConfig, TableTennisCo
     constructor(settings: Settings<TableTennisConfig> | undefined, host: GameHost) {
         super('TableTennis', DEFAULT_TABLE_TENNIS_CONFIG, settings, host);
         this.factory = new TableTennisFactory(host, this.config);
-    }
-
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): TableTennisComponents {
-        return this.parts as TableTennisComponents;
-    }
-
-    protected screen(): TableTennisComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
     }
 
     protected startLogic(level: string): void {
@@ -137,7 +119,6 @@ export class TableTennisGame extends PuzzleGame<TableTennisConfig, TableTennisCo
     protected wire(): void {
         const p = this.p;
         const t = this.config.texts;
-        this.logic = this.factory.createLogic();
         this.listen(p.field.output.on('press'), ({ x, y }) => this.logic.send({ type: 'AIM', x, y }));
         this.listen(p.field.output.on('drag'), ({ x, y }) => this.logic.send({ type: 'AIM', x, y }));
         this.listen(p.field.output.on('release'), () => this.logic.send({ type: 'SERVE' }));

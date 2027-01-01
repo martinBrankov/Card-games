@@ -1,8 +1,8 @@
-import { ActionBar, Backdrop, Banner, Hand, Portrait, ScoreBoard, TextPlate, TrickArea, deckCards, overlappingSlots, type PlayingCardAssets } from '../../components';
+import { Modal, ActionBar, Backdrop, Banner, Hand, Portrait, ScoreBoard, TextPlate, TrickArea, deckCards, overlappingSlots, type PlayingCardAssets } from '../../components';
 import { GameFactory } from '../base/GameFactory';
 import { messagePlate } from '../base/messages';
 import { cardFaceRole } from '../base/GameHost';
-import { GoldSkin, type GoldAvatar } from '../skins/GoldSkin';
+import { GoldSkin, type GoldAvatar, type GoldDialog } from '../skins/GoldSkin';
 import { ThreeFiveEightLogic } from './ThreeFiveEightLogic';
 import type { ThreeFiveEightConfig } from './config';
 import { SEATS, type Seat } from './rules';
@@ -71,9 +71,9 @@ export class ThreeFiveEightFactory extends GameFactory<ThreeFiveEightConfig, Thr
         };
     }
 
-    /** The design's look for dialogs (the menu). */
-    get menuLook() {
-        return this.gold.dialog();
+    /** The menu. */
+    dialog(settings: GoldDialog): Modal {
+        return this.create(Modal, this.gold.modal(settings, 330));
     }
 
     get cardAssets(): Partial<PlayingCardAssets> {

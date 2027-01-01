@@ -34,9 +34,8 @@ const GREEN = 0x9be08a;
 const RED = 0xf08070;
 
 /** One pilot controls up to five aircraft on a private round clock. */
-export class FlightGame extends PuzzleGame<FlightConfig, FlightCommands, FlightOutput> {
-    private readonly factory: FlightFactory;
-    private logic!: FlightLogic;
+export class FlightGame extends PuzzleGame<FlightConfig, FlightCommands, FlightOutput, FlightComponents, FlightLogic> {
+    protected readonly factory: FlightFactory;
     private net: GameNetwork | null = null;
     private you: string | null = null;
     private wallet: { balance: number; enabled: boolean } | null = null;
@@ -51,18 +50,6 @@ export class FlightGame extends PuzzleGame<FlightConfig, FlightCommands, FlightO
     constructor(settings: Settings<FlightConfig> | undefined, host: GameHost) {
         super('Flight', DEFAULT_FLIGHT_CONFIG, settings, host);
         this.factory = new FlightFactory(host, this.config);
-    }
-
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): FlightComponents {
-        return this.parts as FlightComponents;
-    }
-
-    protected screen(): FlightComponents {
-        return this.factory.createComponents();
     }
 
     protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
@@ -266,7 +253,6 @@ export class FlightGame extends PuzzleGame<FlightConfig, FlightCommands, FlightO
     protected wire(): void {
         const p = this.p;
         const t = this.config.texts;
-        this.logic = this.factory.createLogic();
         this.listen(p.replay.output.on('action'), () => this.newGame());
         this.listen(p.bets.output.on('action'), (id) => {
             if (id === 'BET_DOWN' || id === 'BET_UP') this.logic.send({ type: 'BET_STEP', step: id === 'BET_UP' ? 1 : -1 });

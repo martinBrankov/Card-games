@@ -1,17 +1,8 @@
 import { enqueueActions, setup } from 'xstate';
 import { GameLogic } from '../base/GameLogic';
-import { advance, createContext, move, newGame, type SpaceShooterInput, type Step } from './moves';
+import { commit } from '../base/step';
+import { advance, createContext, move, newGame, type SpaceShooterInput } from './moves';
 import type { SpaceShooterContext, SpaceShooterEmitted, SpaceShooterEvent, SpaceShooterPhase } from './types';
-
-interface Enqueue {
-    assign(assigner: () => SpaceShooterContext): void;
-    emit(event: SpaceShooterEmitted): void;
-}
-
-function commit(enqueue: Enqueue, step: Step): void {
-    enqueue.assign(() => step.context);
-    for (const event of step.events) enqueue.emit(event);
-}
 
 const machine = setup({
     types: { input: {} as SpaceShooterInput, context: {} as SpaceShooterContext, events: {} as SpaceShooterEvent, emitted: {} as SpaceShooterEmitted, tags: {} as SpaceShooterPhase },

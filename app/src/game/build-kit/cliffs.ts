@@ -5,7 +5,8 @@
  * Every corner stays steep, so the wall keeps its ragged-face strip (`PhysicsField` trims, `side`).
  */
 import type { Vec } from '../physics/vec';
-import { BUILD_FIELD, seeded } from './dressing';
+import { seeded } from '../base/random';
+import { BUILD_FIELD } from './dressing';
 
 /** How far apart the corners of a broken wall are, from–to, px. */
 const STEP: [number, number] = [20, 32];

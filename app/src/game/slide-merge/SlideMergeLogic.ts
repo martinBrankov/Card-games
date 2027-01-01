@@ -1,18 +1,9 @@
 import { enqueueActions, setup } from 'xstate';
 import { GameLogic } from '../base/GameLogic';
-import { createContext, newGame, swipe, type SlideMergeInput, type Step } from './moves';
+import { commit } from '../base/step';
+import { createContext, newGame, swipe, type SlideMergeInput } from './moves';
 import type { Direction } from './rules';
 import type { SlideMergeContext, SlideMergeEmitted, SlideMergeEvent, SlideMergePhase } from './types';
-
-interface Enqueue {
-    assign(assigner: () => SlideMergeContext): void;
-    emit(event: SlideMergeEmitted): void;
-}
-
-function commit(enqueue: Enqueue, step: Step): void {
-    enqueue.assign(() => step.context);
-    for (const event of step.events) enqueue.emit(event);
-}
 
 const machine = setup({
     types: {

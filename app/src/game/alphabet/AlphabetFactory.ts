@@ -1,8 +1,8 @@
-import { ActionBar, AlphabetCard, Modal, TextPlate } from '../../components';
+import { ActionBar, AlphabetCard, TextPlate } from '../../components';
+import { PuzzleFactory } from '../puzzle-kit/PuzzleFactory';
 import { GameFactory } from '../base/GameFactory';
-import { GOLD, GoldSkin } from '../skins/GoldSkin';
 import { KIDS_STAR, starPlate } from '../kids-kit/KidsKit';
-import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
+import { PUZZLE_WIDE_ROLES } from '../puzzle-kit/PuzzleKit';
 import type { PuzzleScreen } from '../puzzle-kit/PuzzleGame';
 import { AlphabetLogic } from './AlphabetLogic';
 import type { AlphabetConfig } from './config';
@@ -18,14 +18,11 @@ const TITLE = 'alphabetTitle';
 const BACKGROUND = GameFactory.backgroundRole('alphabet');
 
 /** Creates the „Азбука“ screen in the gold skin: the card with the tiles, the stars won and a new-round button. */
-export class AlphabetFactory extends GameFactory<AlphabetConfig, AlphabetComponents, AlphabetLogic> {
-    protected readonly assetRoles = PUZZLE_ROLES;
+export class AlphabetFactory extends PuzzleFactory<AlphabetConfig, AlphabetComponents, AlphabetLogic> {
     protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...WORDS.map(pictureRole), KIDS_STAR, TITLE, BACKGROUND];
-    private kitCache: PuzzleKit | null = null;
 
-    private get kit(): PuzzleKit {
-        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles), this.optionalAsset(BACKGROUND));
-        return this.kitCache;
+    protected override get backgroundPicture(): string | null {
+        return this.optionalAsset(BACKGROUND);
     }
 
     /** The picture of a word (asset alias) or null until GPT's picture is in the pack. */
@@ -53,9 +50,5 @@ export class AlphabetFactory extends GameFactory<AlphabetConfig, AlphabetCompone
             body: [card, tools],
             all: [backdrop, title, menu, stars, card, tools, banner],
         };
-    }
-
-    dialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.kit.dialog(settings);
     }
 }

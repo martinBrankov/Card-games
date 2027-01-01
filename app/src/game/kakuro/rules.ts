@@ -1,3 +1,5 @@
+import { shuffled } from '../base/random';
+
 /**
  * „Какуро“ as pure functions: a grid of dark clue cells and white cells. Each run of white cells (across or
  * down) adds up to the sum in the clue cell before it and has no digit twice. Puzzles are made at random: a
@@ -31,15 +33,6 @@ export const LEVELS: Readonly<Record<string, { size: number; maxRun: number; dar
     medium: { size: 8, maxRun: 6, dark: 0.22 },
     hard: { size: 9, maxRun: 7, dark: 0.2 },
 };
-
-function shuffled<T>(items: readonly T[], random: () => number): T[] {
-    const out = [...items];
-    for (let i = out.length - 1; i > 0; i--) {
-        const j = Math.floor(random() * (i + 1));
-        [out[i], out[j]] = [out[j], out[i]];
-    }
-    return out;
-}
 
 /** The runs of a pattern (each white cell in one across and one down run). */
 export function runsOf(size: number, blocks: readonly boolean[]): { cells: number[]; dir: 'across' | 'down'; clue: number }[] {

@@ -1,9 +1,9 @@
-import { ActionBar, Modal, PhysicsField, TextPlate } from '../../components';
+import { ActionBar, PhysicsField, TextPlate } from '../../components';
+import { PuzzleFactory } from '../puzzle-kit/PuzzleFactory';
 import { GameFactory } from '../base/GameFactory';
 import { BUILD_ART } from '../build-kit/BuildFactory';
 import { BUILD_BLEED } from '../build-kit/dressing';
-import { GOLD, GoldSkin } from '../skins/GoldSkin';
-import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
+import { PUZZLE_WIDE_ROLES } from '../puzzle-kit/PuzzleKit';
 import type { PuzzleScreen } from '../puzzle-kit/PuzzleGame';
 import { CargoTruckLogic } from './CargoTruckLogic';
 import type { CargoTruckConfig } from './config';
@@ -36,14 +36,11 @@ const BACKGROUND = GameFactory.backgroundRole('cargo-truck');
 export const CARGO_FIELD = { width: 360, height: 420 };
 
 /** Creates the „Камион с товар“ screen in the gold skin: the road (a physics field the camera moves over), road and crates plates, the hint, retry / next. */
-export class CargoTruckFactory extends GameFactory<CargoTruckConfig, CargoTruckComponents, CargoTruckLogic> {
-    protected readonly assetRoles = PUZZLE_ROLES;
+export class CargoTruckFactory extends PuzzleFactory<CargoTruckConfig, CargoTruckComponents, CargoTruckLogic> {
     protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...Object.values(CARGO_TRUCK_ART), BUILD_ART.truck, BUILD_ART.wheel, BUILD_ART.wood, BUILD_ART.flag, BUILD_ART.water, TITLE, BACKGROUND];
-    private kitCache: PuzzleKit | null = null;
 
-    private get kit(): PuzzleKit {
-        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles), this.optionalAsset(BACKGROUND));
-        return this.kitCache;
+    protected override get backgroundPicture(): string | null {
+        return this.optionalAsset(BACKGROUND);
     }
 
     art(key: keyof typeof CARGO_TRUCK_ART): string | null {
@@ -78,9 +75,5 @@ export class CargoTruckFactory extends GameFactory<CargoTruckConfig, CargoTruckC
             body: [field, tools],
             all: [backdrop, title, menu, level, crates, field, hint, tools, banner],
         };
-    }
-
-    dialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.kit.dialog(settings);
     }
 }

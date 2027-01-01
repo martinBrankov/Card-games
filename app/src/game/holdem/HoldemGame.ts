@@ -1,6 +1,6 @@
 import { distinctUntilChanged, map } from 'rxjs';
 import { fadeShown, type CardData, type Settings } from '../../components';
-import { Game } from '../base/Game';
+import { ScreenGame } from '../base/ScreenGame';
 import type { GameHost, SceneSize } from '../base/GameHost';
 import { showTaken } from '../base/emptySeats';
 import { WIDE_FRAME, fitFrame, isWide } from '../base/FrameLayout';
@@ -53,10 +53,8 @@ interface PendingCard {
  * - player input (action bar, raise stepper) → logic events
  * - logic announcements (card dealt, bet, showdown…) → component commands
  */
-export class HoldemGame extends Game<HoldemConfig, HoldemCommands, HoldemOutput> {
-    private readonly factory: HoldemFactory;
-    private parts!: HoldemComponents;
-    private logic!: HoldemLogic;
+export class HoldemGame extends ScreenGame<HoldemConfig, HoldemCommands, HoldemOutput, HoldemComponents, HoldemLogic> {
+    protected readonly factory: HoldemFactory;
     private readonly pendingCards: PendingCard[] = [];
     private dealer = 0;
     private readonly markerSeats = { dealer: 0, smallBlind: 0, bigBlind: 0 };
@@ -65,10 +63,6 @@ export class HoldemGame extends Game<HoldemConfig, HoldemCommands, HoldemOutput>
         super('Holdem', DEFAULT_HOLDEM_CONFIG, settings, host);
         this.factory = new HoldemFactory(host, this.config);
         this.onCommand('restart', () => this.restart());
-    }
-
-    protected get assetPack() {
-        return this.factory.assetPack;
     }
 
     // ---------------------------------------------------------------- lifecycle
@@ -88,14 +82,6 @@ export class HoldemGame extends Game<HoldemConfig, HoldemCommands, HoldemOutput>
         this.logic.start({ rules: this.config.rules });
     }
 
-    protected teardown(): void {
-        this.logic?.destroy();
-        if (!this.parts) return;
-        const parts = this.sceneOrder();
-        this.host.scene.remove(...parts);
-        for (const part of parts) part.destroy({ children: true });
-    }
-
     private restart(): void {
         if (this.isRunning) this.logic.send({ type: 'NEW_GAME' });
     }
@@ -105,7 +91,7 @@ export class HoldemGame extends Game<HoldemConfig, HoldemCommands, HoldemOutput>
     }
 
     /** Back to front. */
-    private sceneOrder() {
+    protected sceneOrder() {
         const p = this.parts;
         return [p.backdrop, p.discard, p.deck, p.board, p.pot, ...p.holes, ...p.bets, ...p.seats, ...Object.values(p.markers), p.stepper, p.actions, p.banner];
     }

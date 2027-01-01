@@ -1,8 +1,7 @@
 import type { FaceDown } from '../online/hiding';
-import type { DominoEnd, Modal, Settings } from '../../components';
+import type { DominoEnd, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { DominoesFactory, type DominoesComponents } from './DominoesFactory';
 import type { DominoesLogic } from './DominoesLogic';
 import { DEFAULT_DOMINOES_CONFIG, type DominoesConfig } from './config';
@@ -29,9 +28,8 @@ type Emitted<T extends DominoesEmitted['type']> = Extract<DominoesEmitted, { typ
  * A tap on a playable tile plays it; a tile that fits both ends lights them and waits for a tap on one.
  * Without a move: „Вземи от купа“ / „Пас“. Rounds to 100 points.
  */
-export class DominoesGame extends PuzzleGame<DominoesConfig, DominoesCommands, DominoesOutput> {
-    private readonly factory: DominoesFactory;
-    private logic!: DominoesLogic;
+export class DominoesGame extends PuzzleGame<DominoesConfig, DominoesCommands, DominoesOutput, DominoesComponents, DominoesLogic> {
+    protected readonly factory: DominoesFactory;
     /** A tile that fits both ends, waiting for the end. */
     private selected: string | null = null;
     /** What Георги just did (shown while it is the player's turn again). */
@@ -42,22 +40,10 @@ export class DominoesGame extends PuzzleGame<DominoesConfig, DominoesCommands, D
         this.factory = new DominoesFactory(host, this.config);
     }
 
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): DominoesComponents {
-        return this.parts as DominoesComponents;
-    }
-
     protected screen(): DominoesComponents {
         const parts = this.factory.createComponents();
         if (this.spectating) parts.hand.visible = false;
         return parts;
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
     }
 
     protected startLogic(level: string): void {
@@ -68,10 +54,6 @@ export class DominoesGame extends PuzzleGame<DominoesConfig, DominoesCommands, D
         this.logic.send({ type: 'NEW_GAME', level });
     }
 
-    protected stopLogic(): void {
-        this.logic?.destroy();
-    }
-
     private phase(): DominoesPhase | null {
         const s = this.logic.snapshot;
         return s ? (['playerTurn', 'botTurn', 'roundOver', 'over'] as const).find((p) => s.hasTag(p)) ?? null : null;
@@ -80,7 +62,6 @@ export class DominoesGame extends PuzzleGame<DominoesConfig, DominoesCommands, D
     protected wire(): void {
         const p = this.p;
         const t = this.config.texts;
-        this.logic = this.factory.createLogic();
         this.listen(p.hand.output.on('tap'), (id) => this.tapTile(id));
         this.listen(p.line.output.on('end'), (end) => this.playOn(end));
         this.listen(p.actions.output.on('action'), (id) => {

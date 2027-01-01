@@ -1,8 +1,7 @@
 import { readNumber } from '../base/GameStorage';
-import type { Modal, Settings } from '../../components';
+import type { Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame, clock } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { JigsawFactory, type JigsawComponents } from './JigsawFactory';
 import type { JigsawLogic } from './JigsawLogic';
 import { DEFAULT_JIGSAW_CONFIG, type JigsawConfig } from './config';
@@ -25,9 +24,8 @@ type Emitted<T extends JigsawEmitted['type']> = Extract<JigsawEmitted, { type: T
 const PICTURE_KEY = 'jigsaw.picture';
 
 /** „Пъзел с парчета“: pieces dragged on the table (`JigsawTable`) are placed by the logic; hints, the faint picture, shuffling. */
-export class JigsawGame extends PuzzleGame<JigsawConfig, JigsawCommands, JigsawOutput> {
-    private readonly factory: JigsawFactory;
-    private logic!: JigsawLogic;
+export class JigsawGame extends PuzzleGame<JigsawConfig, JigsawCommands, JigsawOutput, JigsawComponents, JigsawLogic> {
+    protected readonly factory: JigsawFactory;
     private shownEdges: unknown = null;
     private shownSeed = 0;
     private shownPlaced: unknown = null;
@@ -37,24 +35,8 @@ export class JigsawGame extends PuzzleGame<JigsawConfig, JigsawCommands, JigsawO
         this.factory = new JigsawFactory(host, this.config);
     }
 
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): JigsawComponents {
-        return this.parts as JigsawComponents;
-    }
-
     private get ctx(): JigsawContext | undefined {
         return this.logic?.snapshot?.context;
-    }
-
-    protected screen(): JigsawComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
     }
 
     protected startLogic(level: string): void {
@@ -65,14 +47,9 @@ export class JigsawGame extends PuzzleGame<JigsawConfig, JigsawCommands, JigsawO
         this.logic.send({ type: 'NEW_GAME', level });
     }
 
-    protected stopLogic(): void {
-        this.logic?.destroy();
-    }
-
     protected wire(): void {
         const p = this.p;
         const t = this.config.texts;
-        this.logic = this.factory.createLogic();
         this.listen(p.table.output.on('drop'), ({ piece, slot }) => this.logic.send({ type: 'DROP', piece, slot }));
         this.listen(p.tools.output.on('action'), (id) => {
             if (id === 'HINT') this.logic.send({ type: 'HINT' });

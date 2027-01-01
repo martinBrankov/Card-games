@@ -1,8 +1,7 @@
-import type { Modal, Settings } from '../../components';
+import type { Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { fromSide } from '../base/sides';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { TicTacToeFactory, type TicTacToeComponents } from './TicTacToeFactory';
 import type { TicTacToeLogic } from './TicTacToeLogic';
 import { DEFAULT_TIC_TAC_TOE_CONFIG, type TicTacToeConfig } from './config';
@@ -24,9 +23,8 @@ type Emitted<T extends TicTacToeEmitted['type']> = Extract<TicTacToeEmitted, { t
  * „Морски шах“ against Мира. This class connects the board (`StoneBoard` in cells, the marks as its
  * stones) to `TicTacToeLogic`: taps → PLAY, the logic's board → the marks, the winning three lit, the score.
  */
-export class TicTacToeGame extends PuzzleGame<TicTacToeConfig, TicTacToeCommands, TicTacToeOutput> {
-    private readonly factory: TicTacToeFactory;
-    private logic!: TicTacToeLogic;
+export class TicTacToeGame extends PuzzleGame<TicTacToeConfig, TicTacToeCommands, TicTacToeOutput, TicTacToeComponents, TicTacToeLogic> {
+    protected readonly factory: TicTacToeFactory;
     /** The pictures of the player's and the opponent's, as against the computer. */
     private stoneImages: (string | null)[] = [];
 
@@ -35,32 +33,12 @@ export class TicTacToeGame extends PuzzleGame<TicTacToeConfig, TicTacToeCommands
         this.factory = new TicTacToeFactory(host, this.config);
     }
 
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): TicTacToeComponents {
-        return this.parts as TicTacToeComponents;
-    }
-
-    protected screen(): TicTacToeComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
-    }
-
     protected startLogic(level: string): void {
         this.logic.start({ level, botDelay: this.config.botDelay });
     }
 
     protected newGame(level: string): void {
         this.logic.send({ type: 'NEW_GAME', level });
-    }
-
-    protected stopLogic(): void {
-        this.logic?.destroy();
     }
 
     private phase(): TicTacToePhase | null {
@@ -76,7 +54,6 @@ export class TicTacToeGame extends PuzzleGame<TicTacToeConfig, TicTacToeCommands
     protected wire(): void {
         const p = this.p;
         const t = this.config.texts;
-        this.logic = this.factory.createLogic();
         const { blackImage, whiteImage } = p.board.settings.assets;
         this.stoneImages = [blackImage, whiteImage];
         this.listen(p.board.output.on('tap'), (cell) => this.logic.send({ type: 'PLAY', cell }));

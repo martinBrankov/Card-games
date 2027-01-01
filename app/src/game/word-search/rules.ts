@@ -1,3 +1,5 @@
+import { shuffled } from '../base/random';
+
 /**
  * „Търсене на думи“ as pure functions: words of one theme hidden in a square of letters along straight lines
  * (by level: right and down; also the diagonals; also backwards), the other squares filled with letters as
@@ -51,15 +53,6 @@ export interface WordGrid {
     size: number;
     letters: string[];
     words: Placed[];
-}
-
-function shuffled<T>(items: readonly T[], random: () => number): T[] {
-    const out = [...items];
-    for (let i = out.length - 1; i > 0; i--) {
-        const j = Math.floor(random() * (i + 1));
-        [out[i], out[j]] = [out[j], out[i]];
-    }
-    return out;
 }
 
 /** Hides up to the level's count of `words` (letters only, ones that fit) and fills the rest. */

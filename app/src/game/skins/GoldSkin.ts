@@ -1,5 +1,14 @@
-import type { BackdropConfig, BannerConfig, ButtonAssets, DeepPartial, SkinAsset } from '../../components';
+import type { BackdropConfig, BannerConfig, ButtonAssets, DeepPartial, ModalConfig, Settings, SkinAsset } from '../../components';
 import { pictureButton, type Slice } from './pictureLooks';
+
+/** What a dialog says. */
+export interface GoldDialog {
+    title: string;
+    message?: string;
+    buttons: { label: string; value: string; gold?: boolean }[];
+    /** The buttons two in a row. */
+    grid?: boolean;
+}
 
 /** 9-slice borders [left, top, right, bottom] in points (the files are @2x: half their pixels). */
 export type { Slice };
@@ -103,6 +112,21 @@ export class GoldSkin {
     /** Dialogs (menus): dark plate, dark and gold buttons, cream text. */
     dialog() {
         return { dialog: this.plate(), dark: this.button('dark'), gold: this.button('gold'), text: this.cream };
+    }
+
+    /** The settings of a `Modal` in that look: every menu and question of the gold games. */
+    modal({ title, message = '', buttons, grid = false }: GoldDialog, width = 320): Settings<ModalConfig> {
+        const look = this.dialog();
+        return {
+            texts: { title, message },
+            buttons: buttons.map((b) => ({ label: b.label, value: b.value, assets: b.gold ? look.gold : look.dark })),
+            buttonLayout: grid ? 'grid' : 'column',
+            font: 'serif',
+            textColor: look.text,
+            dismissValue: 'back',
+            width,
+            assets: { dialog: look.dialog, dim: 0.6 },
+        };
     }
 
     /** A framed portrait from the pack. */

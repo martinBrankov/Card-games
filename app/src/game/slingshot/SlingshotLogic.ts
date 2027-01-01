@@ -1,18 +1,9 @@
 import { enqueueActions, setup } from 'xstate';
 import { GameLogic } from '../base/GameLogic';
+import { commit } from '../base/step';
 import { LEVELS } from './levels';
-import { broke, createContext, settle, shot, startLevel, type SlingshotInput, type Step } from './moves';
+import { broke, createContext, settle, shot, startLevel, type SlingshotInput } from './moves';
 import type { SlingshotContext, SlingshotEmitted, SlingshotEvent, SlingshotPhase } from './types';
-
-interface Enqueue {
-    assign(assigner: () => SlingshotContext): void;
-    emit(event: SlingshotEmitted): void;
-}
-
-function commit(enqueue: Enqueue, step: Step): void {
-    enqueue.assign(() => step.context);
-    for (const event of step.events) enqueue.emit(event);
-}
 
 const machine = setup({
     types: {

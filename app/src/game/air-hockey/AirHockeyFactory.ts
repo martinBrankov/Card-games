@@ -1,7 +1,7 @@
-import { Modal, PhysicsField, type PlayerScore, TextPlate } from '../../components';
+import { PhysicsField, type PlayerScore, TextPlate } from '../../components';
+import { PuzzleFactory } from '../puzzle-kit/PuzzleFactory';
 import { GameFactory } from '../base/GameFactory';
-import { GOLD, GoldSkin } from '../skins/GoldSkin';
-import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
+import { PUZZLE_WIDE_ROLES } from '../puzzle-kit/PuzzleKit';
 import type { PuzzleScreen } from '../puzzle-kit/PuzzleGame';
 import { AirHockeyLogic } from './AirHockeyLogic';
 import type { AirHockeyConfig } from './config';
@@ -22,14 +22,11 @@ const TITLE = 'airHockeyTitle';
 const BACKGROUND = GameFactory.backgroundRole('air-hockey');
 
 /** Creates the „Аерохокей“ screen in the gold skin: the rink (physics field) and the score plates. */
-export class AirHockeyFactory extends GameFactory<AirHockeyConfig, AirHockeyComponents, AirHockeyLogic> {
-    protected readonly assetRoles = PUZZLE_ROLES;
+export class AirHockeyFactory extends PuzzleFactory<AirHockeyConfig, AirHockeyComponents, AirHockeyLogic> {
     protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, ...Object.values(AIR_HOCKEY_ART), TITLE, BACKGROUND];
-    private kitCache: PuzzleKit | null = null;
 
-    private get kit(): PuzzleKit {
-        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles), this.optionalAsset(BACKGROUND));
-        return this.kitCache;
+    protected override get backgroundPicture(): string | null {
+        return this.optionalAsset(BACKGROUND);
     }
 
     art(key: keyof typeof AIR_HOCKEY_ART): string | null {
@@ -69,9 +66,5 @@ export class AirHockeyFactory extends GameFactory<AirHockeyConfig, AirHockeyComp
             body: [field],
             all: [backdrop, title, menu, bot, you, field, hint, banner],
         };
-    }
-
-    dialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.kit.dialog(settings);
     }
 }

@@ -1,3 +1,5 @@
+import { shuffled } from '../base/random';
+
 /**
  * Sudoku as pure functions: a board is 81 numbers in reading order, 0 = empty.
  * A full grid is made by randomized backtracking; a puzzle takes clues away one by one and keeps
@@ -30,15 +32,6 @@ function candidates(board: readonly number[], cell: number): number {
     let mask = 0b1111111110;
     for (const p of PEERS[cell]) mask &= ~(1 << board[p]);
     return mask;
-}
-
-function shuffled<T>(items: readonly T[], random: () => number): T[] {
-    const out = [...items];
-    for (let i = out.length - 1; i > 0; i--) {
-        const j = Math.floor(random() * (i + 1));
-        [out[i], out[j]] = [out[j], out[i]];
-    }
-    return out;
 }
 
 /**

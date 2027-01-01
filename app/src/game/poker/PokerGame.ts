@@ -1,7 +1,7 @@
 import { distinctUntilChanged, map } from 'rxjs';
 import type { CardData, Settings } from '../../components';
 import { cardCode } from '../../components';
-import { Game } from '../base/Game';
+import { ScreenGame } from '../base/ScreenGame';
 import type { GameHost, SceneSize } from '../base/GameHost';
 import { showTaken } from '../base/emptySeats';
 import { WIDE_FRAME, fitFrame, isWide, type FramePlacer } from '../base/FrameLayout';
@@ -44,11 +44,8 @@ type Mode = 'none' | 'bet' | 'draw' | 'next' | 'newGame';
  * - player input (action bar, tapping cards) → logic events
  * - logic announcements (hand dealt, bet made, cards swapped, showdown…) → component commands
  */
-export class PokerGame extends Game<PokerConfig, PokerCommands, PokerOutput> {
-    private readonly factory: PokerFactory;
-    private parts!: PokerComponents;
-    private logic!: PokerLogic;
-    private size: SceneSize = { width: 390, height: 844 };
+export class PokerGame extends ScreenGame<PokerConfig, PokerCommands, PokerOutput, PokerComponents, PokerLogic> {
+    protected readonly factory: PokerFactory;
     /** The cards the player has marked for swapping. */
     private selection: CardData[] = [];
 
@@ -56,10 +53,6 @@ export class PokerGame extends Game<PokerConfig, PokerCommands, PokerOutput> {
         super('Poker', DEFAULT_POKER_CONFIG, settings, host);
         this.factory = new PokerFactory(host, this.config);
         this.onCommand('restart', () => this.restart());
-    }
-
-    protected get assetPack() {
-        return this.factory.assetPack;
     }
 
     // ---------------------------------------------------------------- lifecycle
@@ -76,14 +69,6 @@ export class PokerGame extends Game<PokerConfig, PokerCommands, PokerOutput> {
 
     protected run(): void {
         this.logic.start({ rules: this.config.rules });
-    }
-
-    protected teardown(): void {
-        this.logic?.destroy();
-        if (!this.parts) return;
-        const parts = this.sceneOrder();
-        this.host.scene.remove(...parts);
-        for (const part of parts) part.destroy({ children: true });
     }
 
     private restart(): void {
@@ -103,7 +88,7 @@ export class PokerGame extends Game<PokerConfig, PokerCommands, PokerOutput> {
     }
 
     /** Back to front: the backdrop first, the banner on top. */
-    private sceneOrder() {
+    protected sceneOrder() {
         const p = this.parts;
         return [p.backdrop, p.opponentHands.georgi, p.opponentHands.elena, p.seats.georgi, p.seats.elena, p.pot, p.stage, p.hint, p.playerHand, p.seats.you, p.actions, p.banner];
     }
@@ -352,7 +337,7 @@ export class PokerGame extends Game<PokerConfig, PokerCommands, PokerOutput> {
 
     /** The backdrop fills the scene; everything else sits on a design frame scaled to fit. */
     protected layout(size: SceneSize): void {
-        this.size = size;
+        this.setScreen(size);
         this.parts.backdrop.commands.emit('setSize', { width: size.width, height: size.height });
         if (isWide(size)) return this.arrange(fitFrame(size, WIDE_FRAME), WIDE);
         this.arrange(fitFrame(size, FRAME), TALL);

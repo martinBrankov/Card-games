@@ -1,8 +1,7 @@
-import type { FieldArea, FieldGuide, Modal, PhysicsField, Settings } from '../../components';
+import type { FieldArea, FieldGuide, PhysicsField, Settings } from '../../components';
 import type { GameHost, SceneSize } from '../base/GameHost';
 import { World, type Body, type StepEvents } from '../physics';
 import { PhysicsGame } from '../physics/PhysicsGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { NO_SPIN, SpinTracker, cast, cueAfterContact, pocketAt, type Spin } from '../cue-kit/spin';
 import { chooseShot } from './bot';
 import { SNOOKER_BALL_COLORS, STEPS, SnookerFactory, kindOf, type ShotStep, type SnookerComponents } from './SnookerFactory';
@@ -66,9 +65,8 @@ const TIP_REACH = 0.72;
  * The balls roll by the shared cue-sports physics (`cue-kit/table.ts`), `ShotTracker` notes what fell and what
  * was hit first, and `SnookerLogic` applies the rules. Георги tries his shots on a copy of the table (`bot.ts`).
  */
-export class SnookerGame extends PhysicsGame<SnookerConfig, SnookerCommands, SnookerOutput> {
-    private readonly factory: SnookerFactory;
-    private logic!: SnookerLogic;
+export class SnookerGame extends PhysicsGame<SnookerConfig, SnookerCommands, SnookerOutput, SnookerComponents, SnookerLogic> {
+    protected readonly factory: SnookerFactory;
     private tracker: ShotTracker | null = null;
     private angle = -Math.PI / 2;
     /** How strong the shot being pulled (or Георги's) is, 0…1; 0 = no one pulls. */
@@ -91,20 +89,8 @@ export class SnookerGame extends PhysicsGame<SnookerConfig, SnookerCommands, Sno
         this.factory = new SnookerFactory(host, this.config);
     }
 
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): SnookerComponents {
-        return this.parts as SnookerComponents;
-    }
-
     protected get field(): PhysicsField {
         return this.p.field;
-    }
-
-    protected screen(): SnookerComponents {
-        return this.factory.createComponents();
     }
 
     /** Keep the scores above the rails; below the table the steps, then the spin ball beside the power gauge (after the frame: the replay). */
@@ -152,10 +138,6 @@ export class SnookerGame extends PhysicsGame<SnookerConfig, SnookerCommands, Sno
         put(power, x + (spin.layoutWidth + 10) * ui, y + ((row - power.layoutHeight) / 2) * ui);
     }
 
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
-    }
-
     protected startLogic(level: string): void {
         this.logic.start({ level });
         this.startLoop();
@@ -181,7 +163,6 @@ export class SnookerGame extends PhysicsGame<SnookerConfig, SnookerCommands, Sno
 
     protected wire(): void {
         const p = this.p;
-        this.logic = this.factory.createLogic();
         this.world = new World({ hz: TABLE.hz, iterations: 8 });
         const { cushions } = buildTable(this.world);
         const drawn = !this.factory.art('table');
@@ -585,7 +566,6 @@ export class SnookerGame extends PhysicsGame<SnookerConfig, SnookerCommands, Sno
             if (this.logic.snapshot?.context.winner === null) this.hideBanner();
         });
     }
-
 }
 
 /** The chalk marks on the cloth: the baulk line, the D and the six colour spots. */

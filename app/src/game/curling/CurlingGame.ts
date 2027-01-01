@@ -1,10 +1,9 @@
 import { addToLevel } from '../base/GameStorage';
-import type { FieldGuide, Modal, PhysicsField, Settings } from '../../components';
+import type { FieldGuide, PhysicsField, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { fromSide } from '../base/sides';
 import { type Body, type StepEvents } from '../physics';
 import { PhysicsGame } from '../physics/PhysicsGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { CurlingFactory, type CurlingComponents } from './CurlingFactory';
 import type { CurlingLogic } from './CurlingLogic';
 import { DEFAULT_CURLING_CONFIG, type CurlingConfig } from './config';
@@ -42,9 +41,8 @@ const GHOST_ID = 99999;
  * the hack back like a slingshot (a dotted path on the easy level and online) and sweeps by holding a finger on the ice; the
  * bot's throws come planned from `CurlingLogic`. When everything is still, the stones in play go to the logic.
  */
-export class CurlingGame extends PhysicsGame<CurlingConfig, CurlingCommands, CurlingOutput> {
-    private readonly factory: CurlingFactory;
-    private logic!: CurlingLogic;
+export class CurlingGame extends PhysicsGame<CurlingConfig, CurlingCommands, CurlingOutput, CurlingComponents, CurlingLogic> {
+    protected readonly factory: CurlingFactory;
     private sheet!: SheetBodies;
     private moving: Body | null = null;
     private time = 0;
@@ -62,24 +60,8 @@ export class CurlingGame extends PhysicsGame<CurlingConfig, CurlingCommands, Cur
         this.factory = new CurlingFactory(host, this.config);
     }
 
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): CurlingComponents {
-        return this.parts as CurlingComponents;
-    }
-
     protected get field(): PhysicsField {
         return this.p.field;
-    }
-
-    protected screen(): CurlingComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
     }
 
     protected startLogic(level: string): void {
@@ -243,7 +225,6 @@ export class CurlingGame extends PhysicsGame<CurlingConfig, CurlingCommands, Cur
     protected wire(): void {
         const p = this.p;
         const t = this.config.texts;
-        this.logic = this.factory.createLogic();
         this.listen(p.field.output.on('press'), ({ x, y }) => {
             const ctx = this.logic.snapshot!.context;
             if (this.moving) {

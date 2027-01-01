@@ -1,7 +1,6 @@
-import type { Modal, PointPiece, Settings } from '../../components';
+import type { PointPiece, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { XiangqiFactory, type XiangqiComponents } from './XiangqiFactory';
 import type { XiangqiLogic } from './XiangqiLogic';
 import { DEFAULT_XIANGQI_CONFIG, type XiangqiConfig } from './config';
@@ -24,9 +23,8 @@ type Emitted<T extends XiangqiEmitted['type']> = Extract<XiangqiEmitted, { type:
  * „Китайски шах“ against Георги on a board of points (`PointBoard`): a tap on a red piece rings it and dots
  * its legal moves, a tap on a dot moves it. Each piece keeps an id while it moves, so the board slides it.
  */
-export class XiangqiGame extends PuzzleGame<XiangqiConfig, XiangqiCommands, XiangqiOutput> {
-    private readonly factory: XiangqiFactory;
-    private logic!: XiangqiLogic;
+export class XiangqiGame extends PuzzleGame<XiangqiConfig, XiangqiCommands, XiangqiOutput, XiangqiComponents, XiangqiLogic> {
+    protected readonly factory: XiangqiFactory;
     private selected: number | null = null;
     /** The id of the piece on every point, and the ply it is true for. */
     private ids: (string | null)[] = [];
@@ -37,32 +35,12 @@ export class XiangqiGame extends PuzzleGame<XiangqiConfig, XiangqiCommands, Xian
         this.factory = new XiangqiFactory(host, this.config);
     }
 
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): XiangqiComponents {
-        return this.parts as XiangqiComponents;
-    }
-
-    protected screen(): XiangqiComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
-    }
-
     protected startLogic(level: string): void {
         this.logic.start({ level, botDelay: this.config.botDelay });
     }
 
     protected newGame(level: string): void {
         this.logic.send({ type: 'NEW_GAME', level });
-    }
-
-    protected stopLogic(): void {
-        this.logic?.destroy();
     }
 
     private phase(): XiangqiPhase | null {
@@ -73,7 +51,6 @@ export class XiangqiGame extends PuzzleGame<XiangqiConfig, XiangqiCommands, Xian
     protected wire(): void {
         const p = this.p;
         const t = this.config.texts;
-        this.logic = this.factory.createLogic();
         this.listen(p.board.output.on('tap'), (point) => this.tap(point));
         this.listen(p.tools.output.on('action'), () => this.newGame(this.level));
         const on = <T extends XiangqiEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);

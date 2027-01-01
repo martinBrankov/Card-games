@@ -1,8 +1,7 @@
 import { readNumber } from '../base/GameStorage';
-import type { CardData, Modal, Settings, SolitairePile, SolitaireSpot } from '../../components';
+import type { CardData, Settings, SolitairePile, SolitaireSpot } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame, clock } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { DEFAULT_SPIDER_CONFIG, type SpiderConfig } from './config';
 import { SPIDER_TABLE, SpiderFactory, type SpiderComponents } from './SpiderFactory';
 import type { SpiderLogic } from './SpiderLogic';
@@ -51,9 +50,8 @@ const column = (pile: string) => (pile[0] === 'c' ? Number(pile.slice(1)) : -1);
  * it goes where it fits best; ↶ ВЪРНИ undoes, ПОДСКАЗКА shows a move, РАЗДАЙ (or a tap on the stock) deals.
  * The table is a `SolitaireTable`; the rules are `rules.ts`, the machine `SpiderLogic`.
  */
-export class SpiderGame extends PuzzleGame<SpiderConfig, SpiderCommands, SpiderOutput> {
-    private readonly factory: SpiderFactory;
-    private logic!: SpiderLogic;
+export class SpiderGame extends PuzzleGame<SpiderConfig, SpiderCommands, SpiderOutput, SpiderComponents, SpiderLogic> {
+    protected readonly factory: SpiderFactory;
     /** The deal shown (a new one flies out of the stock). */
     private shownDeal = 0;
     private shownPhase: SpiderPhase | null = null;
@@ -67,14 +65,6 @@ export class SpiderGame extends PuzzleGame<SpiderConfig, SpiderCommands, SpiderO
         this.factory = new SpiderFactory(host, this.config);
     }
 
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): SpiderComponents {
-        return this.parts as SpiderComponents;
-    }
-
     private get ctx(): SpiderContext | null {
         return this.logic?.snapshot?.context ?? null;
     }
@@ -84,14 +74,6 @@ export class SpiderGame extends PuzzleGame<SpiderConfig, SpiderCommands, SpiderO
         return s?.hasTag('won') ? 'won' : s?.hasTag('stuck') ? 'stuck' : 'playing';
     }
 
-    protected screen(): SpiderComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
-    }
-
     protected startLogic(level: string): void {
         this.shownDeal = 0;
         this.logic.start({ suits: suitsOf(level), seed: newSeed() });
@@ -99,10 +81,6 @@ export class SpiderGame extends PuzzleGame<SpiderConfig, SpiderCommands, SpiderO
 
     protected newGame(level: string): void {
         this.logic.send({ type: 'NEW', suits: suitsOf(level), seed: newSeed() });
-    }
-
-    protected stopLogic(): void {
-        this.logic?.destroy();
     }
 
     protected tick(): void {
@@ -115,7 +93,6 @@ export class SpiderGame extends PuzzleGame<SpiderConfig, SpiderCommands, SpiderO
 
     protected wire(): void {
         const p = this.p;
-        this.logic = this.factory.createLogic();
         this.listen(p.table.output.on('tap'), (spot) => this.tap(spot));
         this.listen(p.table.output.on('drop'), (d) => {
             this.tapped = false;

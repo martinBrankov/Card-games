@@ -1,6 +1,6 @@
 import type { FaceDown } from '../online/hiding';
-import type { CardData, MeldView, Modal, Settings } from '../../components';
-import { Game } from '../base/Game';
+import type { CardData, MeldView, Settings } from '../../components';
+import { ScreenGame } from '../base/ScreenGame';
 import type { GameHost, SceneSize } from '../base/GameHost';
 import { message } from '../base/messages';
 import { WIDE_FRAME, fitFrame, handWidth, isWide } from '../base/FrameLayout';
@@ -43,30 +43,20 @@ const WIDE = { frame: WIDE_FRAME, menu: { x: 18, y: 14 }, message: 8, georgi: { 
  * the cards, „Нова комбинация“, or tap one of your melds to add them), throw one card. Canastas of seven score
  * 500 / 300, going out needs one; the game is to 2500. The factory builds the components and the logic.
  */
-export class CanastaGame extends Game<CanastaConfig, CanastaCommands, CanastaOutput> {
+export class CanastaGame extends ScreenGame<CanastaConfig, CanastaCommands, CanastaOutput, CanastaComponents, CanastaLogic> {
     private source: 'pile' | 'stock' = 'stock';
     private melding = false;
-    private readonly factory: CanastaFactory;
-    private parts!: CanastaComponents;
-    private logic!: CanastaLogic;
-    private size: SceneSize = { width: 400, height: 700 };
-    private dialog: Modal | null = null;
-    private rulesNext = false;
+    protected readonly factory: CanastaFactory;
     /** The chosen cards (their ids) and the hand as shown (sorted). */
     private chosen: string[] = [];
     private handShown: CCard[] = [];
     private note = '';
     private noteTimer: ReturnType<typeof setTimeout> | null = null;
-    private readonly shown = new Map<string, string>();
 
     constructor(settings: Settings<CanastaConfig> | undefined, host: GameHost) {
         super('Canasta', DEFAULT_CANASTA_CONFIG, settings, host);
         this.factory = new CanastaFactory(host, this.config);
         this.onCommand('restart', () => this.restart());
-    }
-
-    protected get assetPack() {
-        return this.factory.assetPack;
     }
 
     // ---------------------------------------------------------------- lifecycle
@@ -85,24 +75,19 @@ export class CanastaGame extends Game<CanastaConfig, CanastaCommands, CanastaOut
         this.logic.start({ rules: this.config.rules });
     }
 
-    protected teardown(): void {
+    protected override teardown(): void {
         if (this.noteTimer) clearTimeout(this.noteTimer);
-        this.closeDialog();
-        this.logic?.destroy();
-        if (!this.parts) return;
-        const parts = this.sceneOrder();
-        this.host.scene.remove(...parts);
-        for (const part of parts) part.destroy({ children: true });
+        super.teardown();
     }
 
     private restart(): void {
         if (!this.isRunning) return;
-        this.shown.clear();
+        this.showAgain();
         this.parts.banner.commands.emit('hide');
         this.run();
     }
 
-    private sceneOrder() {
+    protected sceneOrder() {
         const p = this.parts;
         return [p.backdrop, p.menu, p.message, p.georgi, p.georgiMelds, p.stock, p.pile, p.myMelds, p.hand, p.you, p.actions, p.banner];
     }
@@ -149,7 +134,6 @@ export class CanastaGame extends Game<CanastaConfig, CanastaCommands, CanastaOut
         }
         return ids;
     }
-
 
     // ---------------------------------------------------------------- logic → components
 
@@ -215,12 +199,6 @@ export class CanastaGame extends Game<CanastaConfig, CanastaCommands, CanastaOut
     }
 
     // ---------------------------------------------------------------- state → what is shown
-
-    private once(key: string, value: string, apply: () => void): void {
-        if (this.shown.get(key) === value) return;
-        this.shown.set(key, value);
-        apply();
-    }
 
     /** A seat's melds for the meld row: red threes first, then the melds (a canasta squared with its ring). */
     private meldViews(melds: readonly Meld[], red: readonly CCard[]): MeldView[] {
@@ -297,46 +275,16 @@ export class CanastaGame extends Game<CanastaConfig, CanastaCommands, CanastaOut
 
     // ---------------------------------------------------------------- the menu
 
-    private openMenu(message = ''): void {
-        const m = this.config.texts.menu;
-        this.openDialog(this.factory.dialog({ title: m.title, message, buttons: [{ label: m.newGame, value: 'new', gold: true }, { label: m.rules, value: 'rules' }, { label: m.back, value: 'back' }] }), (value) => {
-            if (value === 'new') this.restart();
-            if (value === 'rules') this.rulesNext = true;
-        });
-    }
-
-    private openDialog(dialog: Modal, onChoice: (value: string) => void): void {
-        if (this.dialog) {
-            dialog.destroy({ children: true });
-            return;
-        }
-        this.dialog = dialog;
-        this.host.scene.add(dialog);
-        dialog.commands.emit('setScreen', this.size);
-        dialog.output.on('close').subscribe(onChoice);
-        dialog.output.on('closed').subscribe(() => {
-            this.closeDialog(dialog);
-            if (this.rulesNext) {
-                this.rulesNext = false;
-                this.openMenu(this.config.texts.rules);
-            }
-        });
-    }
-
-    private closeDialog(dialog: Modal | null = this.dialog): void {
-        if (!dialog) return;
-        if (this.dialog === dialog) this.dialog = null;
-        this.host.scene.remove(dialog);
-        dialog.destroy({ children: true });
+    private openMenu(): void {
+        this.showMenu(this.config.texts, (dialog) => this.factory.dialog(dialog), () => this.restart());
     }
 
     // ---------------------------------------------------------------- layout
 
     protected layout(size: SceneSize): void {
-        this.size = size;
+        this.setScreen(size);
         const p = this.parts;
         p.backdrop.commands.emit('setSize', { width: size.width, height: size.height });
-        this.dialog?.commands.emit('setScreen', size);
         const L = isWide(size) ? WIDE : TALL;
         const { place, center, scale } = fitFrame(size, L.frame);
         const cx = L.frame.width / 2;

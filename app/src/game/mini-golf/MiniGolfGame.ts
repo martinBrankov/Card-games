@@ -1,9 +1,8 @@
 import { readNumber } from '../base/GameStorage';
-import type { FieldGuide, Modal, PhysicsField, Settings } from '../../components';
+import type { FieldGuide, PhysicsField, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { World, type Body } from '../physics';
 import { PhysicsGame } from '../physics/PhysicsGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { BallWatch, COURSE, PULL_FULL, buildHole, placeBall, shotFromPull } from './course';
 import { HOLES, TOTAL_PAR, resultName, type Hole, type Point } from './holes';
 import { MiniGolfFactory, type MiniGolfComponents } from './MiniGolfFactory';
@@ -69,9 +68,8 @@ function slopeChevrons(hole: Hole): FieldGuide[] {
  * (`course.ts`: borders, bumpers, blocks, a windmill, sand and slopes as forces); `BallWatch` tells when
  * it is in the cup, in the water or stopped, and `MiniGolfLogic` counts the strokes against par.
  */
-export class MiniGolfGame extends PhysicsGame<MiniGolfConfig, MiniGolfCommands, MiniGolfOutput> {
-    private readonly factory: MiniGolfFactory;
-    private logic!: MiniGolfLogic;
+export class MiniGolfGame extends PhysicsGame<MiniGolfConfig, MiniGolfCommands, MiniGolfOutput, MiniGolfComponents, MiniGolfLogic> {
+    protected readonly factory: MiniGolfFactory;
     private hole: Hole = HOLES[0];
     private ball: Body | null = null;
     private readonly watch = new BallWatch();
@@ -86,24 +84,8 @@ export class MiniGolfGame extends PhysicsGame<MiniGolfConfig, MiniGolfCommands, 
         this.factory = new MiniGolfFactory(host, this.config);
     }
 
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): MiniGolfComponents {
-        return this.parts as MiniGolfComponents;
-    }
-
     protected get field(): PhysicsField {
         return this.p.field;
-    }
-
-    protected screen(): MiniGolfComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
     }
 
     protected startLogic(): void {
@@ -127,7 +109,6 @@ export class MiniGolfGame extends PhysicsGame<MiniGolfConfig, MiniGolfCommands, 
 
     protected wire(): void {
         const p = this.p;
-        this.logic = this.factory.createLogic();
         this.world = new World({ hz: COURSE.hz, iterations: 8 });
         this.listen(p.field.output.on('press'), (pt) => {
             if (this.phase === 'aiming' && this.ball) this.pullStart = pt;
@@ -308,7 +289,6 @@ export class MiniGolfGame extends PhysicsGame<MiniGolfConfig, MiniGolfCommands, 
             if (this.phase === 'aiming' || this.phase === 'rolling') this.hideBanner();
         });
     }
-
 }
 
 /** For docs and tests: par of the round. */

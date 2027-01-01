@@ -1,8 +1,7 @@
 import { readNumber } from '../base/GameStorage';
-import type { CardData, Modal, Settings, SolitairePile, SolitaireSpot } from '../../components';
+import type { CardData, Settings, SolitairePile, SolitaireSpot } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame, clock } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { DEFAULT_FREECELL_CONFIG, type FreecellConfig } from './config';
 import { FREECELL_TABLE, FreecellFactory, type FreecellComponents } from './FreecellFactory';
 import type { FreecellLogic } from './FreecellLogic';
@@ -45,9 +44,8 @@ const cellsOf = (level: string) => (level === 'two' ? 2 : level === 'three' ? 3 
  * it fits best; safe cards go up by themselves. ↶ ВЪРНИ undoes, ПОДСКАЗКА shows a move, ОТНАЧАЛО plays the same
  * deal again (each deal has a number). The table is a `SolitaireTable`; the rules are `rules.ts`.
  */
-export class FreecellGame extends PuzzleGame<FreecellConfig, FreecellCommands, FreecellOutput> {
-    private readonly factory: FreecellFactory;
-    private logic!: FreecellLogic;
+export class FreecellGame extends PuzzleGame<FreecellConfig, FreecellCommands, FreecellOutput, FreecellComponents, FreecellLogic> {
+    protected readonly factory: FreecellFactory;
     private shownDeal = 0;
     private shownPhase: FreecellPhase | null = null;
     private hintText = '';
@@ -61,14 +59,6 @@ export class FreecellGame extends PuzzleGame<FreecellConfig, FreecellCommands, F
         this.factory = new FreecellFactory(host, this.config);
     }
 
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): FreecellComponents {
-        return this.parts as FreecellComponents;
-    }
-
     private get ctx(): FreecellContext | null {
         return this.logic?.snapshot?.context ?? null;
     }
@@ -78,14 +68,6 @@ export class FreecellGame extends PuzzleGame<FreecellConfig, FreecellCommands, F
         return s?.hasTag('won') ? 'won' : s?.hasTag('stuck') ? 'stuck' : 'playing';
     }
 
-    protected screen(): FreecellComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
-    }
-
     protected startLogic(level: string): void {
         this.shownDeal = 0;
         this.logic.start({ cells: cellsOf(level), seed: newSeed() });
@@ -93,10 +75,6 @@ export class FreecellGame extends PuzzleGame<FreecellConfig, FreecellCommands, F
 
     protected newGame(level: string): void {
         this.logic.send({ type: 'NEW', cells: cellsOf(level), seed: newSeed() });
-    }
-
-    protected stopLogic(): void {
-        this.logic?.destroy();
     }
 
     protected tick(): void {
@@ -109,7 +87,6 @@ export class FreecellGame extends PuzzleGame<FreecellConfig, FreecellCommands, F
 
     protected wire(): void {
         const p = this.p;
-        this.logic = this.factory.createLogic();
         this.listen(p.table.output.on('tap'), (spot) => this.tap(spot));
         this.listen(p.table.output.on('drop'), (d) => {
             this.tapped = false;

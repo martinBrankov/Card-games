@@ -1,7 +1,7 @@
-import { ActionBar, Modal, PhysicsField, type PlayerScore, TextPlate } from '../../components';
+import { ActionBar, PhysicsField, type PlayerScore, TextPlate } from '../../components';
+import { PuzzleFactory } from '../puzzle-kit/PuzzleFactory';
 import { GameFactory } from '../base/GameFactory';
-import { GOLD, GoldSkin } from '../skins/GoldSkin';
-import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
+import { PUZZLE_WIDE_ROLES } from '../puzzle-kit/PuzzleKit';
 import type { PuzzleScreen } from '../puzzle-kit/PuzzleGame';
 import { CurlingLogic } from './CurlingLogic';
 import type { CurlingConfig } from './config';
@@ -25,14 +25,11 @@ const TITLE = 'curlingTitle';
 const BACKGROUND = GameFactory.backgroundRole('curling');
 
 /** Creates the „Кърлинг“ screen in the gold skin: the sheet from above, the two scores, the line and the tools. */
-export class CurlingFactory extends GameFactory<CurlingConfig, CurlingComponents, CurlingLogic> {
-    protected readonly assetRoles = PUZZLE_ROLES;
+export class CurlingFactory extends PuzzleFactory<CurlingConfig, CurlingComponents, CurlingLogic> {
     protected readonly optionalAssetRoles = [...PUZZLE_WIDE_ROLES, TITLE, BACKGROUND, ...Object.values(ART)];
-    private kitCache: PuzzleKit | null = null;
 
-    private get kit(): PuzzleKit {
-        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles), this.picture('hall') ?? this.optionalAsset(BACKGROUND));
-        return this.kitCache;
+    protected override get backgroundPicture(): string | null {
+        return this.picture('hall') ?? this.optionalAsset(BACKGROUND);
     }
 
     picture(name: keyof typeof ART): string | null {
@@ -69,9 +66,5 @@ export class CurlingFactory extends GameFactory<CurlingConfig, CurlingComponents
             body: [field, tools],
             all: [backdrop, title, menu, you, bot, field, status, tools, banner],
         };
-    }
-
-    dialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.kit.dialog(settings);
     }
 }

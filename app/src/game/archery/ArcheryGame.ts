@@ -1,8 +1,7 @@
-import { readLevels, writeLevel } from '../base/GameStorage';
-import type { Modal, Settings } from '../../components';
+import { keepBest } from '../base/GameStorage';
+import type { Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { ArcheryFactory, type ArcheryComponents } from './ArcheryFactory';
 import type { ArcheryLogic } from './ArcheryLogic';
 import { DEFAULT_ARCHERY_CONFIG, type ArcheryConfig } from './config';
@@ -24,29 +23,12 @@ type Emitted<T extends ArcheryEmitted['type']> = Extract<ArcheryEmitted, { type:
 const BEST_KEY = 'archery.best';
 
 /** „Стрелба с лък“: the finger draws, aims and shoots on the range (`ArcheryRange`); the logic lands and scores. */
-export class ArcheryGame extends PuzzleGame<ArcheryConfig, ArcheryCommands, ArcheryOutput> {
-    private readonly factory: ArcheryFactory;
-    private logic!: ArcheryLogic;
+export class ArcheryGame extends PuzzleGame<ArcheryConfig, ArcheryCommands, ArcheryOutput, ArcheryComponents, ArcheryLogic> {
+    protected readonly factory: ArcheryFactory;
 
     constructor(settings: Settings<ArcheryConfig> | undefined, host: GameHost) {
         super('Archery', DEFAULT_ARCHERY_CONFIG, settings, host);
         this.factory = new ArcheryFactory(host, this.config);
-    }
-
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): ArcheryComponents {
-        return this.parts as ArcheryComponents;
-    }
-
-    protected screen(): ArcheryComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
     }
 
     protected startLogic(level: string): void {
@@ -57,14 +39,9 @@ export class ArcheryGame extends PuzzleGame<ArcheryConfig, ArcheryCommands, Arch
         this.logic.send({ type: 'NEW_GAME', level });
     }
 
-    protected stopLogic(): void {
-        this.logic?.destroy();
-    }
-
     protected wire(): void {
         const p = this.p;
         const t = this.config.texts;
-        this.logic = this.factory.createLogic();
         this.listen(p.range.output.on('shoot'), ({ x, y, draw }) => this.logic.send({ type: 'SHOOT', x, y, draw }));
         this.listen(p.tools.output.on('action'), (id) => {
             if (id === 'NEXT') this.logic.send({ type: 'NEXT' });
@@ -79,9 +56,7 @@ export class ArcheryGame extends PuzzleGame<ArcheryConfig, ArcheryCommands, Arch
         });
         on('hit', (e) => this.notify('hit', e.hit.score));
         on('over', (e) => {
-            const best = readLevels(this.host.storage, BEST_KEY)[this.level] ?? 0;
-            const record = e.total > best;
-            if (record) writeLevel(this.host.storage, BEST_KEY, this.level, e.total);
+            const record = keepBest(this.host.storage, BEST_KEY, this.level, e.total);
             this.showBanner({ title: t.over, subtitle: t.overDetails.replace('{score}', String(e.total)).replace('{tens}', String(e.tens)).replace('{xs}', String(e.xs)) + (record ? t.record : ''), tone: record ? 'success' : 'info' });
             this.notify('over');
         });

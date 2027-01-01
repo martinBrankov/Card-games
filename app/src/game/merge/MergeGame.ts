@@ -1,9 +1,8 @@
 import { readNumber } from '../base/GameStorage';
-import type { FieldBody, Modal, PhysicsField, Settings } from '../../components';
+import type { FieldBody, PhysicsField, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { World, type Body } from '../physics';
 import { PhysicsGame } from '../physics/PhysicsGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { JAR, addTreasure, buildJar, dropX, findMerges, levelOf, merge } from './jar';
 import { MergeFactory, type MergeComponents } from './MergeFactory';
 import type { MergeLogic } from './MergeLogic';
@@ -47,9 +46,8 @@ type Grip = { x: number; y: number; claw: number; dragging: boolean } | null;
  * falling, rolling and stacking is physics (`jar.ts` in a `World`); `MergeLogic` deals the treasures, counts
  * the points and ends the game when the chest overflows (a treasure resting above the red line for 2 s).
  */
-export class MergeGame extends PhysicsGame<MergeConfig, MergeCommands, MergeOutput> {
-    private readonly factory: MergeFactory;
-    private logic!: MergeLogic;
+export class MergeGame extends PhysicsGame<MergeConfig, MergeCommands, MergeOutput, MergeComponents, MergeLogic> {
+    protected readonly factory: MergeFactory;
     private aimX: number = JAR.width / 2;
     /** Seconds since each treasure was dropped (for the grace time). */
     private readonly age = new Map<Body, number>();
@@ -62,24 +60,8 @@ export class MergeGame extends PhysicsGame<MergeConfig, MergeCommands, MergeOutp
         this.factory = new MergeFactory(host, this.config);
     }
 
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): MergeComponents {
-        return this.parts as MergeComponents;
-    }
-
     protected get field(): PhysicsField {
         return this.p.field;
-    }
-
-    protected screen(): MergeComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
     }
 
     protected startLogic(): void {
@@ -89,10 +71,6 @@ export class MergeGame extends PhysicsGame<MergeConfig, MergeCommands, MergeOutp
 
     protected newGame(): void {
         this.logic.send({ type: 'NEW_GAME' });
-    }
-
-    protected stopLogic(): void {
-        this.logic?.destroy();
     }
 
     private get playing(): boolean {
@@ -106,7 +84,6 @@ export class MergeGame extends PhysicsGame<MergeConfig, MergeCommands, MergeOutp
 
     protected wire(): void {
         const p = this.p;
-        this.logic = this.factory.createLogic();
         this.world = new World({ hz: 120, iterations: 10 });
         buildJar(this.world);
         // the walls reach far above the field in the world; on the field only their visible part

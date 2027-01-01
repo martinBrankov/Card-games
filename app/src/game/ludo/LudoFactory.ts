@@ -1,6 +1,6 @@
 import { ActionBar, Backdrop, Banner, Dice, Modal, Picture, PathBoard, Portrait, TextPlate } from '../../components';
 import { GameFactory } from '../base/GameFactory';
-import { GoldSkin } from '../skins/GoldSkin';
+import { GoldSkin, type GoldDialog } from '../skins/GoldSkin';
 import { LudoLogic } from './LudoLogic';
 import type { LudoConfig } from './config';
 import { fieldPoints } from './geometry';
@@ -79,17 +79,7 @@ export class LudoFactory extends GameFactory<LudoConfig, LudoComponents, LudoLog
     }
 
     /** A dialog in the gold look (the menu). */
-    dialog(settings: { title: string; message?: string; buttons: { label: string; value: string; gold?: boolean }[] }): Modal {
-        const look = this.gold.dialog();
-        return this.create(Modal, {
-            texts: { title: settings.title, message: settings.message ?? '' },
-            buttons: settings.buttons.map((b) => ({ label: b.label, value: b.value, assets: b.gold ? look.gold : look.dark })),
-            buttonLayout: 'column',
-            font: 'serif',
-            textColor: look.text,
-            dismissValue: 'back',
-            width: 320,
-            assets: { dialog: look.dialog, dim: 0.6 },
-        });
+    dialog(settings: GoldDialog): Modal {
+        return this.create(Modal, this.gold.modal(settings));
     }
 }

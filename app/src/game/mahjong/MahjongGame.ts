@@ -1,6 +1,6 @@
 import { interval, type Subscription } from 'rxjs';
-import type { BoardTile, Modal, Settings } from '../../components';
-import { Game } from '../base/Game';
+import type { BoardTile, Settings } from '../../components';
+import { ScreenGame } from '../base/ScreenGame';
 import type { GameHost, SceneSize } from '../base/GameHost';
 import { fitFrame, isWide, placeInTopRow } from '../base/FrameLayout';
 import { MahjongFactory, type MahjongComponents } from './MahjongFactory';
@@ -45,14 +45,8 @@ const boardTile = (t: Tile): BoardTile => ({ id: t.id, x: t.x, y: t.y, z: t.z, f
  * - logic announcements (started, matched, restored, shuffled, hint, stuck, won) → board, banner
  * - the logic's state → tiles / pairs left, the clock, dimmed blocked tiles, the buttons
  */
-export class MahjongGame extends Game<MahjongConfig, MahjongCommands, MahjongOutput> {
-    private readonly factory: MahjongFactory;
-    private parts!: MahjongComponents;
-    private logic!: MahjongLogic;
-    private size: SceneSize = { width: FRAME.width, height: FRAME.height };
-    private dialog: Modal | null = null;
-    /** „Правила“ was chosen: show the rules when the menu is gone. */
-    private rulesNext = false;
+export class MahjongGame extends ScreenGame<MahjongConfig, MahjongCommands, MahjongOutput, MahjongComponents, MahjongLogic> {
+    protected readonly factory: MahjongFactory;
     private clock: Subscription | null = null;
     private selected: string | null = null;
 
@@ -60,10 +54,6 @@ export class MahjongGame extends Game<MahjongConfig, MahjongCommands, MahjongOut
         super('Mahjong', DEFAULT_MAHJONG_CONFIG, settings, host);
         this.factory = new MahjongFactory(host, this.config);
         this.onCommand('restart', () => this.restart());
-    }
-
-    protected get assetPack() {
-        return this.factory.assetPack;
     }
 
     // ---------------------------------------------------------------- lifecycle
@@ -82,14 +72,9 @@ export class MahjongGame extends Game<MahjongConfig, MahjongCommands, MahjongOut
         this.logic.start({ rules: this.config.rules });
     }
 
-    protected teardown(): void {
+    protected override teardown(): void {
         this.clock?.unsubscribe();
-        this.closeDialog();
-        this.logic?.destroy();
-        if (!this.parts) return;
-        const parts = this.sceneOrder();
-        this.host.scene.remove(...parts);
-        for (const part of parts) part.destroy({ children: true });
+        super.teardown();
     }
 
     private restart(): void {
@@ -97,7 +82,7 @@ export class MahjongGame extends Game<MahjongConfig, MahjongCommands, MahjongOut
         this.run();
     }
 
-    private sceneOrder() {
+    protected sceneOrder() {
         const p = this.parts;
         return [p.backdrop, p.title, p.menu, p.tilesLeft, p.pairs, p.time, p.board, p.buttons, p.banner];
     }
@@ -221,54 +206,17 @@ export class MahjongGame extends Game<MahjongConfig, MahjongCommands, MahjongOut
         this.parts.banner.commands.emit('hide');
     }
 
-    private openMenu(message = ''): void {
-        const m = this.config.texts.menu;
-        this.openDialog(
-            this.factory.dialog({ title: m.title, message, buttons: [{ label: m.newGame, value: 'new', gold: true }, { label: m.rules, value: 'rules' }, { label: m.back, value: 'back' }] }),
-            (value) => {
-                if (value === 'new') this.logic.send({ type: 'NEW_GAME' });
-                if (value === 'rules') this.rulesNext = true;
-            },
-        );
-    }
-
-    private openDialog(dialog: Modal, onChoice: (value: string) => void): void {
-        if (this.dialog) {
-            dialog.destroy({ children: true }); // one dialog at a time: the new one is not shown, so free it
-            return;
-        }
-        this.dialog = dialog;
-        this.host.scene.add(dialog);
-        dialog.commands.emit('setScreen', this.size);
-        dialog.output.on('close').subscribe(onChoice);
-        dialog.output.on('closed').subscribe(() => {
-            this.closeDialog(dialog);
-            this.openRulesIfAsked();
-        });
-    }
-
-    /** „Правила“ in the menu: the rules open once the menu has faded out (its `closed`), not after a guessed delay. */
-    private openRulesIfAsked(): void {
-        if (!this.rulesNext) return;
-        this.rulesNext = false;
-        this.openMenu(this.config.texts.rules);
-    }
-
-    private closeDialog(dialog: Modal | null = this.dialog): void {
-        if (!dialog) return;
-        if (this.dialog === dialog) this.dialog = null;
-        this.host.scene.remove(dialog);
-        dialog.destroy({ children: true });
+    private openMenu(): void {
+        this.showMenu(this.config.texts, (dialog) => this.factory.dialog(dialog), () => this.logic.send({ type: 'NEW_GAME' }));
     }
 
     // ---------------------------------------------------------------- layout
 
     protected layout(size: SceneSize): void {
-        this.size = size;
+        this.setScreen(size);
         const { width, height } = size;
         const p = this.parts;
         p.backdrop.commands.emit('setSize', { width, height });
-        this.dialog?.commands.emit('setScreen', size);
         if (isWide(size)) return this.layoutWide(size);
 
         const scale = Math.min(width / FRAME.width, height / FRAME.height);

@@ -1,6 +1,7 @@
 import { type Subscription } from 'rxjs';
 import type { FieldBody, PhysicsField, SignalMap } from '../../components';
-import { PuzzleGame, type PuzzleConfig } from '../puzzle-kit/PuzzleGame';
+import type { AnyGameLogic } from '../base/ScreenGame';
+import { PuzzleGame, type PuzzleConfig, type PuzzleScreen } from '../puzzle-kit/PuzzleGame';
 import type { Body, StepEvents, World } from './World';
 
 /** How a body looks on the field (everything but where it is and its shape, which come from the body). */
@@ -19,7 +20,7 @@ const MAX_LATE = 0.25;
  * takes it out of both. A game builds its world, reacts to each step (`afterStep`: contacts, sensors,
  * bodies at rest) and starts / stops the loop. The rules stay in the game's XState logic.
  */
-export abstract class PhysicsGame<C extends PuzzleConfig, Cmd extends SignalMap & { restart: void }, Out extends SignalMap> extends PuzzleGame<C, Cmd, Out> {
+export abstract class PhysicsGame<C extends PuzzleConfig, Cmd extends SignalMap & { restart: void }, Out extends SignalMap, Parts extends PuzzleScreen = PuzzleScreen, Logic extends AnyGameLogic = AnyGameLogic> extends PuzzleGame<C, Cmd, Out, Parts, Logic> {
     protected world!: World;
     private readonly shown = new Set<Body>();
     private loop: Subscription | null = null;

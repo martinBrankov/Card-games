@@ -1,6 +1,6 @@
 import { distinctUntilChanged, interval, map, timer, type Subscription } from 'rxjs';
-import type { BoardMove, Modal, Settings } from '../../components';
-import { Game } from '../base/Game';
+import type { BoardMove, Settings } from '../../components';
+import { ScreenGame } from '../base/ScreenGame';
 import type { GameHost, SceneSize } from '../base/GameHost';
 import { fitBoardColumn, fitFrame, isWide, placeInTopRow, type Placeable } from '../base/FrameLayout';
 import { DamaFactory, type DamaComponents } from './DamaFactory';
@@ -25,8 +25,6 @@ type Snapshot = NonNullable<DamaLogic['snapshot']>;
 type Emitted<T extends DamaEmitted['type']> = Extract<DamaEmitted, { type: T }>;
 
 const PHASES: DamaPhase[] = ['playerTurn', 'botTurn', 'over'];
-/** The screen is laid out on this frame (the chess design's), scaled to fit. */
-const FRAME = { width: 400, height: 808 };
 const CLOCK_TICK_MS = 250;
 const FLASH_MS = 1500;
 
@@ -39,25 +37,15 @@ const FLASH_MS = 1500;
  * - logic announcements (started, moved, game over) → board, banner
  * - the logic's state → the clock on the portrait of whoever plays, the buttons
  */
-export class DamaGame extends Game<DamaConfig, DamaCommands, DamaOutput> {
-    private readonly factory: DamaFactory;
-    private parts!: DamaComponents;
-    private logic!: DamaLogic;
+export class DamaGame extends ScreenGame<DamaConfig, DamaCommands, DamaOutput, DamaComponents, DamaLogic> {
+    protected readonly factory: DamaFactory;
     private selected: number | null = null;
     private bannerTimer: Subscription | null = null;
-    private size: SceneSize = { width: FRAME.width, height: FRAME.height };
-    private dialog: Modal | null = null;
-    /** „Правила“ was chosen: show the rules when the menu is gone. */
-    private rulesNext = false;
 
     constructor(settings: Settings<DamaConfig> | undefined, host: GameHost) {
         super('Dama', DEFAULT_DAMA_CONFIG, settings, host);
         this.factory = new DamaFactory(host, this.config);
         this.onCommand('restart', () => this.restart());
-    }
-
-    protected get assetPack() {
-        return this.factory.assetPack;
     }
 
     // ---------------------------------------------------------------- lifecycle
@@ -76,14 +64,9 @@ export class DamaGame extends Game<DamaConfig, DamaCommands, DamaOutput> {
         this.logic.start({ rules: this.config.rules });
     }
 
-    protected teardown(): void {
+    protected override teardown(): void {
         this.bannerTimer?.unsubscribe();
-        this.closeDialog();
-        this.logic?.destroy();
-        if (!this.parts) return;
-        const parts = this.sceneOrder();
-        this.host.scene.remove(...parts);
-        for (const part of parts) part.destroy({ children: true });
+        super.teardown();
     }
 
     private restart(): void {
@@ -91,7 +74,7 @@ export class DamaGame extends Game<DamaConfig, DamaCommands, DamaOutput> {
         this.run();
     }
 
-    private sceneOrder() {
+    protected sceneOrder() {
         const p = this.parts;
         return [p.backdrop, p.title, p.menu, p.botName, p.botPortrait, p.board, p.playerName, p.playerPortrait, p.buttons, p.banner];
     }
@@ -255,54 +238,17 @@ export class DamaGame extends Game<DamaConfig, DamaCommands, DamaOutput> {
         });
     }
 
-    private openMenu(message = ''): void {
-        const m = this.config.texts.menu;
-        this.openDialog(
-            this.factory.dialog({ title: m.title, message, buttons: [{ label: m.newGame, value: 'new', gold: true }, { label: m.rules, value: 'rules' }, { label: m.back, value: 'back' }] }),
-            (value) => {
-                if (value === 'new') this.restart();
-                if (value === 'rules') this.rulesNext = true;
-            },
-        );
-    }
-
-    private openDialog(dialog: Modal, onChoice: (value: string) => void): void {
-        if (this.dialog) {
-            dialog.destroy({ children: true }); // one dialog at a time: the new one is not shown, so free it
-            return;
-        }
-        this.dialog = dialog;
-        this.host.scene.add(dialog);
-        dialog.commands.emit('setScreen', this.size);
-        dialog.output.on('close').subscribe(onChoice);
-        dialog.output.on('closed').subscribe(() => {
-            this.closeDialog(dialog);
-            this.openRulesIfAsked();
-        });
-    }
-
-    /** „Правила“ in the menu: the rules open once the menu has faded out (its `closed`), not after a guessed delay. */
-    private openRulesIfAsked(): void {
-        if (!this.rulesNext) return;
-        this.rulesNext = false;
-        this.openMenu(this.config.texts.rules);
-    }
-
-    private closeDialog(dialog: Modal | null = this.dialog): void {
-        if (!dialog) return;
-        if (this.dialog === dialog) this.dialog = null;
-        this.host.scene.remove(dialog);
-        dialog.destroy({ children: true });
+    private openMenu(): void {
+        this.showMenu(this.config.texts, (dialog) => this.factory.dialog(dialog), () => this.restart());
     }
 
     // ---------------------------------------------------------------- layout
 
     protected layout(size: SceneSize): void {
-        this.size = size;
+        this.setScreen(size);
         const { width, height } = size;
         const p = this.parts;
         p.backdrop.commands.emit('setSize', { width, height });
-        this.dialog?.commands.emit('setScreen', size);
         if (isWide(size)) return this.layoutWide(size);
 
         const { place, center, inset, bottom, middle } = fitBoardColumn(size, p.board, 70, 128);

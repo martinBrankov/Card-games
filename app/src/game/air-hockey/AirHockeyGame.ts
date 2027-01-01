@@ -1,9 +1,8 @@
-import type { Modal, PhysicsField, Settings } from '../../components';
+import type { PhysicsField, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { fromSide } from '../base/sides';
 import { World, type StepEvents } from '../physics';
 import { PhysicsGame } from '../physics/PhysicsGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { AirHockeyFactory, type AirHockeyComponents } from './AirHockeyFactory';
 import type { AirHockeyLogic } from './AirHockeyLogic';
 import { DEFAULT_AIR_HOCKEY_CONFIG, type AirHockeyConfig } from './config';
@@ -39,9 +38,8 @@ const OWN_MS = 160;
  * where the puck will cross and attacks it in his half (`rink.ts`). Mallets are kinematic bodies driven
  * every physics step, so their speed goes into the puck. `AirHockeyLogic` keeps the score (7 wins).
  */
-export class AirHockeyGame extends PhysicsGame<AirHockeyConfig, AirHockeyCommands, AirHockeyOutput> {
-    private readonly factory: AirHockeyFactory;
-    private logic!: AirHockeyLogic;
+export class AirHockeyGame extends PhysicsGame<AirHockeyConfig, AirHockeyCommands, AirHockeyOutput, AirHockeyComponents, AirHockeyLogic> {
+    protected readonly factory: AirHockeyFactory;
     private rink!: RinkBodies;
     private target = HOME.player;
     /** Seconds left of the pause after a goal (the puck waits). */
@@ -58,24 +56,8 @@ export class AirHockeyGame extends PhysicsGame<AirHockeyConfig, AirHockeyCommand
         this.factory = new AirHockeyFactory(host, this.config);
     }
 
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): AirHockeyComponents {
-        return this.parts as AirHockeyComponents;
-    }
-
     protected get field(): PhysicsField {
         return this.p.field;
-    }
-
-    protected screen(): AirHockeyComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
     }
 
     protected startLogic(level: string): void {
@@ -85,10 +67,6 @@ export class AirHockeyGame extends PhysicsGame<AirHockeyConfig, AirHockeyCommand
 
     protected newGame(level: string): void {
         this.logic.send({ type: 'NEW_GAME', level });
-    }
-
-    protected stopLogic(): void {
-        this.logic?.destroy();
     }
 
     private get playing(): boolean {
@@ -105,7 +83,6 @@ export class AirHockeyGame extends PhysicsGame<AirHockeyConfig, AirHockeyCommand
 
     protected wire(): void {
         const p = this.p;
-        this.logic = this.factory.createLogic();
         this.world = new World({ hz: RINK.hz, iterations: 8 });
         this.rink = buildRink(this.world);
         const art = (key: Parameters<AirHockeyFactory['art']>[0]) => this.factory.art(key);

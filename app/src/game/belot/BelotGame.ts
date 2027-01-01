@@ -516,18 +516,8 @@ export class BelotGame extends Game<BelotConfig, BelotCommands, BelotOutput> {
     }
 
     /** A dialog in the design's look; it is gone when it has faded out. */
-    private openDialog({ title, message, buttons }: BelotQuestion, onChoice: (value: string) => void): Modal {
-        const look = this.factory.menuLook;
-        const dialog = this.host.create(Modal, {
-            texts: { title, message },
-            buttons: buttons.map((b) => ({ label: b.label, value: b.value, assets: b.gold ? look.gold : look.dark })),
-            buttonLayout: 'column',
-            font: 'serif',
-            textColor: look.text,
-            dismissValue: 'back',
-            width: 320,
-            assets: { dialog: look.dialog, dim: 0.6 },
-        });
+    private openDialog(question: BelotQuestion, onChoice: (value: string) => void): Modal {
+        const dialog = this.factory.dialog(question);
         this.host.scene.add(dialog);
         dialog.commands.emit('setScreen', this.size);
         dialog.output.on('close').subscribe(onChoice);

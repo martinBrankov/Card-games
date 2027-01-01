@@ -1,17 +1,8 @@
 import { enqueueActions, setup } from 'xstate';
 import { GameLogic } from '../base/GameLogic';
-import { betStep, broke, clear, createContext, refill, roll, toggle, type SicBoInput, type Step } from './moves';
+import { commit } from '../base/step';
+import { betStep, broke, clear, createContext, refill, roll, toggle, type SicBoInput } from './moves';
 import type { SicBoContext, SicBoEmitted, SicBoEvent, SicBoPhase } from './types';
-
-interface Enqueue {
-    assign(assigner: () => SicBoContext): void;
-    emit(event: SicBoEmitted): void;
-}
-
-function commit(enqueue: Enqueue, step: Step): void {
-    enqueue.assign(() => step.context);
-    for (const event of step.events) enqueue.emit(event);
-}
 
 const machine = setup({
     types: {

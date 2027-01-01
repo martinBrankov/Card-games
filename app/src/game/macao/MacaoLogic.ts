@@ -1,21 +1,10 @@
 import { enqueueActions, setup } from 'xstate';
 import { GameLogic } from '../base/GameLogic';
-import { botStep, createContext, drawCards, passTurn, playCard, startRound, type MacaoInput, type Step } from './moves';
+import { commit } from '../base/step';
+import { botStep, createContext, drawCards, passTurn, playCard, startRound, type MacaoInput } from './moves';
 import type { MacaoContext, MacaoEmitted, MacaoEvent, MacaoPhase } from './types';
 
 export type { MacaoInput };
-
-interface Enqueue {
-    assign(assigner: () => MacaoContext): void;
-    emit(event: MacaoEmitted): void;
-}
-
-/** Apply a pure Step: new context + its announcements (through a function: the context holds `shuffle`). */
-function commit(enqueue: Enqueue, step: Step | null): void {
-    if (!step) return;
-    enqueue.assign(() => step.context);
-    for (const event of step.events) enqueue.emit(event);
-}
 
 const machine = setup({
     types: {

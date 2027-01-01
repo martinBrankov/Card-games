@@ -1,8 +1,8 @@
-import { ActionBar, Modal, PhysicsField, TextPlate } from '../../components';
+import { ActionBar, PhysicsField, TextPlate } from '../../components';
+import { PuzzleFactory } from '../puzzle-kit/PuzzleFactory';
 import { GameFactory } from '../base/GameFactory';
 import type { AssetPackRequest } from '../base/GameHost';
-import { GOLD, GoldSkin } from '../skins/GoldSkin';
-import { PUZZLE_ROLES, PUZZLE_WIDE_ROLES, PuzzleKit, type PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
+import { PUZZLE_WIDE_ROLES } from '../puzzle-kit/PuzzleKit';
 import type { PuzzleConfig, PuzzleScreen, PuzzleTexts } from '../puzzle-kit/PuzzleGame';
 import { BuildLogic } from './BuildLogic';
 import { BUILD_BLEED, BUILD_FIELD, BUILD_ZOOM } from './dressing';
@@ -81,15 +81,13 @@ export { BUILD_FIELD };
  * landscape: the level's rock, water and the design), level and budget plates, the materials (the chosen one gold), a hint line and the tools
  * (undo, clear, test / stop, edit, next). A game's factory names its own pictures (`gameArt`).
  */
-export abstract class BuildFactory<C extends BuildConfig> extends GameFactory<C, BuildComponents, BuildLogic> {
-    protected readonly assetRoles = PUZZLE_ROLES;
+export abstract class BuildFactory<C extends BuildConfig> extends PuzzleFactory<C, BuildComponents, BuildLogic> {
     /** The game's own pictures (key → role). */
     protected abstract readonly gameArt: Record<string, string>;
     /** The game's id (its background role, title role). */
     protected abstract readonly id: string;
     /** Materials of this game, in button order. */
     abstract readonly materialIds: MaterialId[];
-    private kitCache: PuzzleKit | null = null;
 
     /** The pack with the shared pictures and the game's own as optional roles (known only once the subclass is built). */
     override get assetPack(): AssetPackRequest {
@@ -101,9 +99,8 @@ export abstract class BuildFactory<C extends BuildConfig> extends GameFactory<C,
         return GameFactory.backgroundRole(this.id).replace(/^background(.)/, (_, c: string) => c.toLowerCase()) + 'Title';
     }
 
-    private get kit(): PuzzleKit {
-        this.kitCache ??= new PuzzleKit((type, settings) => this.create(type as never, settings as never) as never, (role) => this.asset(role), this.hasSkin(GOLD, GoldSkin.wideRoles), this.optionalAsset(GameFactory.backgroundRole(this.id)));
-        return this.kitCache;
+    protected override get backgroundPicture(): string | null {
+        return this.optionalAsset(GameFactory.backgroundRole(this.id));
     }
 
     /** A shared picture (asset alias) or null. */
@@ -164,9 +161,5 @@ export abstract class BuildFactory<C extends BuildConfig> extends GameFactory<C,
             body: [field, materials, tools],
             all: [backdrop, title, menu, level, budget, field, hint, materials, tools, banner],
         };
-    }
-
-    dialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.kit.dialog(settings);
     }
 }

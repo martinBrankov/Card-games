@@ -1,8 +1,7 @@
-import type { Modal, Settings } from '../../components';
+import type { Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { fromSide } from '../base/sides';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { LaddersFactory, type LaddersComponents } from './LaddersFactory';
 import type { LaddersLogic } from './LaddersLogic';
 import { DEFAULT_LADDERS_CONFIG, type LaddersConfig } from './config';
@@ -31,9 +30,8 @@ const PAWNS = ['you', 'bot'] as const;
  * square by square (`LadderBoard.move`) and rides a ladder up or a snake down; when the board says
  * `moved` the logic hears DONE and the next turn (Георги's after a moment) begins.
  */
-export class LaddersGame extends PuzzleGame<LaddersConfig, LaddersCommands, LaddersOutput> {
-    private readonly factory: LaddersFactory;
-    private logic!: LaddersLogic;
+export class LaddersGame extends PuzzleGame<LaddersConfig, LaddersCommands, LaddersOutput, LaddersComponents, LaddersLogic> {
+    protected readonly factory: LaddersFactory;
     private rolling = false;
     private pending: Emitted<'moved'> | null = null;
 
@@ -42,32 +40,12 @@ export class LaddersGame extends PuzzleGame<LaddersConfig, LaddersCommands, Ladd
         this.factory = new LaddersFactory(host, this.config);
     }
 
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): LaddersComponents {
-        return this.parts as LaddersComponents;
-    }
-
-    protected screen(): LaddersComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
-    }
-
     protected startLogic(): void {
         this.logic.start({ botDelay: this.config.botDelay });
     }
 
     protected newGame(): void {
         this.logic.send({ type: 'NEW_GAME' });
-    }
-
-    protected stopLogic(): void {
-        this.logic?.destroy();
     }
 
     private phase(): LaddersPhase | null {
@@ -86,7 +64,6 @@ export class LaddersGame extends PuzzleGame<LaddersConfig, LaddersCommands, Ladd
 
     protected wire(): void {
         const p = this.p;
-        this.logic = this.factory.createLogic();
         p.board.commands.emit('setLinks', [...LINKS]);
         this.listen(p.tools.output.on('action'), (id) => {
             if (id === 'ROLL') this.logic.send({ type: 'ROLL' });

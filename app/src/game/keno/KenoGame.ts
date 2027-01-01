@@ -1,7 +1,6 @@
-import type { Modal, NumberState, Settings } from '../../components';
+import type { NumberState, Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { chips, loadBank, loadPicks, saveBank, savePicks, times } from '../casino-kit/bank';
 import { KenoFactory, type KenoComponents } from './KenoFactory';
 import type { KenoLogic } from './KenoLogic';
@@ -32,29 +31,12 @@ const PICKS_KEY = 'keno.picks';
  * table of the ticket's size (92–95 % return). The logic takes the bet and pays; the game draws the balls
  * and shows them. The ticket and the bank are kept on the device.
  */
-export class KenoGame extends PuzzleGame<KenoConfig, KenoCommands, KenoOutput> {
-    private readonly factory: KenoFactory;
-    private logic!: KenoLogic;
+export class KenoGame extends PuzzleGame<KenoConfig, KenoCommands, KenoOutput, KenoComponents, KenoLogic> {
+    protected readonly factory: KenoFactory;
 
     constructor(settings: Settings<KenoConfig> | undefined, host: GameHost) {
         super('Keno', DEFAULT_KENO_CONFIG, settings, host);
         this.factory = new KenoFactory(host, this.config);
-    }
-
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): KenoComponents {
-        return this.parts as KenoComponents;
-    }
-
-    protected screen(): KenoComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
     }
 
     protected startLogic(): void {
@@ -76,7 +58,6 @@ export class KenoGame extends PuzzleGame<KenoConfig, KenoCommands, KenoOutput> {
     protected wire(): void {
         const p = this.p;
         const t = this.config.texts;
-        this.logic = this.factory.createLogic();
         this.listen(p.board.output.on('tap'), (cell) => this.logic.send({ type: 'TOGGLE', number: cell + 1 }));
         this.listen(p.bets.output.on('action'), (id) => {
             if (id === 'BET_DOWN' || id === 'BET_UP') this.logic.send({ type: 'BET_STEP', step: id === 'BET_UP' ? 1 : -1 });
@@ -192,5 +173,4 @@ export class KenoGame extends PuzzleGame<KenoConfig, KenoCommands, KenoOutput> {
         this.p.actions.commands.emit('setEnabled', { id: 'PLAY', enabled: phase === 'picking' && ctx.picks.length > 0 && ctx.balance >= ctx.bet });
         for (const id of ['QUICK', 'CLEAR']) this.p.actions.commands.emit('setEnabled', { id, enabled: phase !== 'drawing' });
     }
-
 }

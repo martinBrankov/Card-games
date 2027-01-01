@@ -1,8 +1,7 @@
-import type { Modal, Settings } from '../../components';
+import type { Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { NEXT_ROUND_MS, starLine } from '../kids-kit/KidsKit';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { PairsFactory, type PairsComponents } from './PairsFactory';
 import type { PairsLogic } from './PairsLogic';
 import { DEFAULT_PAIRS_CONFIG, type PairsConfig } from './config';
@@ -30,31 +29,14 @@ const SHOW_MS = 1100;
  * the cards (`PairGrid`) to `PairsLogic`: taps → FLIP, two different cards → CLOSE after a moment,
  * a finished table → „Браво!“ with stars, then a new deal by itself.
  */
-export class PairsGame extends PuzzleGame<PairsConfig, PairsCommands, PairsOutput> {
-    private readonly factory: PairsFactory;
-    private logic!: PairsLogic;
+export class PairsGame extends PuzzleGame<PairsConfig, PairsCommands, PairsOutput, PairsComponents, PairsLogic> {
+    protected readonly factory: PairsFactory;
     private closeTimer: ReturnType<typeof setTimeout> | null = null;
     private nextTimer: ReturnType<typeof setTimeout> | null = null;
 
     constructor(settings: Settings<PairsConfig> | undefined, host: GameHost) {
         super('Pairs', DEFAULT_PAIRS_CONFIG, settings, host);
         this.factory = new PairsFactory(host, this.config);
-    }
-
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): PairsComponents {
-        return this.parts as PairsComponents;
-    }
-
-    protected screen(): PairsComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
     }
 
     protected startLogic(level: string): void {
@@ -79,7 +61,6 @@ export class PairsGame extends PuzzleGame<PairsConfig, PairsCommands, PairsOutpu
 
     protected wire(): void {
         const p = this.p;
-        this.logic = this.factory.createLogic();
         this.listen(p.grid.output.on('tap'), (index) => this.logic.send({ type: 'FLIP', index }));
         this.listen(p.tools.output.on('action'), () => this.newGame(this.level));
         const on = <T extends PairsEmitted['type']>(type: T, handler: (event: Emitted<T>) => void) => this.listen(this.logic.on$(type), handler);

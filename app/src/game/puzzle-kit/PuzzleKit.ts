@@ -1,5 +1,5 @@
 import { ActionBar, Backdrop, Banner, Modal, Picture, PowerMeter, PlayerScore, TextPlate, type ActionBarItem } from '../../components';
-import { GoldSkin } from '../skins/GoldSkin';
+import { GoldSkin, type GoldDialog } from '../skins/GoldSkin';
 
 /** Roles every puzzle takes from the `gold` pack (the skin + the menu button). */
 export const PUZZLE_ROLES: readonly string[] = [...GoldSkin.roles, 'menuButton'];
@@ -119,17 +119,7 @@ export class PuzzleKit {
     }
 
     /** A dialog in the gold look (menu, levels, rules). */
-    dialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[]; grid?: boolean }): Modal {
-        const look = this.gold.dialog();
-        return this.create(Modal, {
-            texts: { title: settings.title, message: settings.message ?? '' },
-            buttons: settings.buttons.map((b) => ({ label: b.label, value: b.value, assets: b.gold ? look.gold : look.dark })),
-            buttonLayout: settings.grid ? 'grid' : 'column',
-            font: 'serif',
-            textColor: look.text,
-            dismissValue: 'back',
-            width: 320,
-            assets: { dialog: look.dialog, dim: 0.6 },
-        });
+    dialog(settings: GoldDialog): Modal {
+        return this.create(Modal, this.gold.modal(settings));
     }
 }

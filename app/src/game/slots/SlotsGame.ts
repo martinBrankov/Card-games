@@ -1,7 +1,6 @@
-import type { Modal, Settings } from '../../components';
+import type { Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { chips, loadBank, saveBank } from '../casino-kit/bank';
 import { SlotsFactory, type SlotsComponents } from './SlotsFactory';
 import type { SlotsLogic } from './SlotsLogic';
@@ -34,31 +33,14 @@ const BIG = 20;
  * window and pays the lines (≈ 96 % return); the reels only show it. „Авто“ spins ten times; „Стоп“ lands
  * the reels at once. The bank is kept on the device.
  */
-export class SlotsGame extends PuzzleGame<SlotsConfig, SlotsCommands, SlotsOutput> {
-    private readonly factory: SlotsFactory;
-    private logic!: SlotsLogic;
+export class SlotsGame extends PuzzleGame<SlotsConfig, SlotsCommands, SlotsOutput, SlotsComponents, SlotsLogic> {
+    protected readonly factory: SlotsFactory;
     private autoLeft = 0;
     private autoTimer: ReturnType<typeof setTimeout> | null = null;
 
     constructor(settings: Settings<SlotsConfig> | undefined, host: GameHost) {
         super('Slots', DEFAULT_SLOTS_CONFIG, settings, host);
         this.factory = new SlotsFactory(host, this.config);
-    }
-
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): SlotsComponents {
-        return this.parts as SlotsComponents;
-    }
-
-    protected screen(): SlotsComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
     }
 
     protected startLogic(level: string): void {
@@ -85,7 +67,6 @@ export class SlotsGame extends PuzzleGame<SlotsConfig, SlotsCommands, SlotsOutpu
     protected wire(): void {
         const p = this.p;
         const t = this.config.texts;
-        this.logic = this.factory.createLogic();
         this.listen(p.bets.output.on('action'), (id) => {
             if (id === 'BET_DOWN' || id === 'BET_UP') this.logic.send({ type: 'BET_STEP', step: id === 'BET_UP' ? 1 : -1 });
         });

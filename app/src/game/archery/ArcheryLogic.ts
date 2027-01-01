@@ -1,17 +1,8 @@
 import { enqueueActions, setup } from 'xstate';
 import { GameLogic } from '../base/GameLogic';
-import { createContext, newGame, next, shoot, type ArcheryInput, type Step } from './moves';
+import { commit } from '../base/step';
+import { createContext, newGame, next, shoot, type ArcheryInput } from './moves';
 import type { ArcheryContext, ArcheryEmitted, ArcheryEvent, ArcheryPhase } from './types';
-
-interface Enqueue {
-    assign(assigner: () => ArcheryContext): void;
-    emit(event: ArcheryEmitted): void;
-}
-
-function commit(enqueue: Enqueue, step: Step): void {
-    enqueue.assign(() => step.context);
-    for (const event of step.events) enqueue.emit(event);
-}
 
 const machine = setup({
     types: { input: {} as ArcheryInput, context: {} as ArcheryContext, events: {} as ArcheryEvent, emitted: {} as ArcheryEmitted, tags: {} as ArcheryPhase },

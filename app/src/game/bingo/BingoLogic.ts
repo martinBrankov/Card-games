@@ -1,17 +1,8 @@
 import { enqueueActions, setup } from 'xstate';
 import { GameLogic } from '../base/GameLogic';
-import { betStep, broke, createContext, deal, play, refill, settle, stake, type BingoInput, type Step } from './moves';
+import { commit } from '../base/step';
+import { betStep, broke, createContext, deal, play, refill, settle, stake, type BingoInput } from './moves';
 import type { BingoContext, BingoEmitted, BingoEvent, BingoPhase } from './types';
-
-interface Enqueue {
-    assign(assigner: () => BingoContext): void;
-    emit(event: BingoEmitted): void;
-}
-
-function commit(enqueue: Enqueue, step: Step): void {
-    enqueue.assign(() => step.context);
-    for (const event of step.events) enqueue.emit(event);
-}
 
 const machine = setup({
     types: {

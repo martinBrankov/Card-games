@@ -1,6 +1,6 @@
 import { distinctUntilChanged, map } from 'rxjs';
 import type { CardData, Settings } from '../../components';
-import { Game } from '../base/Game';
+import { ScreenGame } from '../base/ScreenGame';
 import type { GameHost, SceneSize } from '../base/GameHost';
 import { WIDE_FRAME, fitFrame, isWide, type FramePlacer } from '../base/FrameLayout';
 import { ACTION_IDS, WarFactory, type ActionId, type WarComponents } from './WarFactory';
@@ -40,19 +40,13 @@ const backs = (count: number): CardData[] => Array.from({ length: count }, () =>
  * - the main button → `FLIP` / `WAR` / `NEW_GAME`
  * - logic announcements (dealt, revealed, tie, collected, ended) → component commands
  */
-export class WarGame extends Game<WarConfig, WarCommands, WarOutput> {
-    private readonly factory: WarFactory;
-    private parts!: WarComponents;
-    private logic!: WarLogic;
+export class WarGame extends ScreenGame<WarConfig, WarCommands, WarOutput, WarComponents, WarLogic> {
+    protected readonly factory: WarFactory;
 
     constructor(settings: Settings<WarConfig> | undefined, host: GameHost) {
         super('War', DEFAULT_WAR_CONFIG, settings, host);
         this.factory = new WarFactory(host, this.config);
         this.onCommand('restart', () => this.restart());
-    }
-
-    protected get assetPack() {
-        return this.factory.assetPack;
     }
 
     // ---------------------------------------------------------------- lifecycle
@@ -74,13 +68,9 @@ export class WarGame extends Game<WarConfig, WarCommands, WarOutput> {
         this.logic.start({ rules: this.config.rules });
     }
 
-    protected teardown(): void {
+    protected override teardown(): void {
         this.cancelPending();
-        this.logic?.destroy();
-        if (!this.parts) return;
-        const parts = this.sceneOrder();
-        this.host.scene.remove(...parts);
-        for (const part of parts) part.destroy({ children: true });
+        super.teardown();
     }
 
     /** Removes the cards from the table (the logic's own timers stop with `logic.start` / `destroy`). */
@@ -95,7 +85,7 @@ export class WarGame extends Game<WarConfig, WarCommands, WarOutput> {
         this.run();
     }
 
-    private sceneOrder() {
+    protected sceneOrder() {
         const p = this.parts;
         return [p.backdrop, p.georgiPlate, p.georgiDeck, p.banner, p.youDeck, p.youPlate, p.table, p.message, p.actions];
     }

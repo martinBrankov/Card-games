@@ -1,4 +1,5 @@
 import { enqueueActions, setup } from 'xstate';
+import { commit } from '../base/step';
 import { GameLogic } from '../base/GameLogic';
 import { createContext, guess, lost, newWord, won, type HangmanInput, type Step } from './moves';
 import { isLetter } from './rules';
@@ -9,18 +10,10 @@ interface Ctx extends HangmanContext {
     words: Record<string, readonly string[]>;
 }
 
-interface Enqueue {
-    assign(assigner: () => Ctx): void;
-    emit(event: HangmanEmitted): void;
-}
-
 const strip = ({ words: _words, ...ctx }: Ctx): HangmanContext => ctx;
 
-/** Apply a pure Step (the word lists stay). */
-function commit(enqueue: Enqueue, context: Ctx, step: Step): void {
-    enqueue.assign(() => ({ ...step.context, words: context.words }));
-    for (const event of step.events) enqueue.emit(event);
-}
+/** The rules know nothing of the word lists: they stay as they were. */
+const keepWords = ({ words }: Ctx, { context, events }: Step) => ({ context: { ...context, words }, events });
 
 const machine = setup({
     types: {
@@ -36,8 +29,8 @@ const machine = setup({
     },
     actions: {
         started: enqueueActions(({ context, enqueue }) => enqueue.emit({ type: 'started', category: context.category, length: [...context.word].filter(isLetter).length })),
-        next: enqueueActions(({ context, enqueue }) => commit(enqueue, context, newWord(strip(context), context.words))),
-        guess: enqueueActions(({ context, enqueue }, p: { letter: string }) => commit(enqueue, context, guess(strip(context), p.letter))),
+        next: enqueueActions(({ context, enqueue }) => commit(enqueue, keepWords(context, newWord(strip(context), context.words)))),
+        guess: enqueueActions(({ context, enqueue }, p: { letter: string }) => commit(enqueue, keepWords(context, guess(strip(context), p.letter)))),
     },
 }).createMachine({
     id: 'hangman',

@@ -1,8 +1,7 @@
 import { addToLevel } from '../base/GameStorage';
-import type { Modal, Settings } from '../../components';
+import type { Settings } from '../../components';
 import type { GameHost } from '../base/GameHost';
 import { PuzzleGame } from '../puzzle-kit/PuzzleGame';
-import type { PuzzleDialogButton } from '../puzzle-kit/PuzzleKit';
 import { PenaltiesFactory, type PenaltiesComponents } from './PenaltiesFactory';
 import type { PenaltiesLogic } from './PenaltiesLogic';
 import { DEFAULT_PENALTIES_CONFIG, type PenaltiesConfig } from './config';
@@ -34,9 +33,8 @@ const RESULT_MS = 1400;
  * really goes and where the bot keeper gets), his tap is his dive when the bot kicks after its run-up. The field
  * shows the flight and the dive; then the result, then the other turn.
  */
-export class PenaltiesGame extends PuzzleGame<PenaltiesConfig, PenaltiesCommands, PenaltiesOutput> {
-    private readonly factory: PenaltiesFactory;
-    private logic!: PenaltiesLogic;
+export class PenaltiesGame extends PuzzleGame<PenaltiesConfig, PenaltiesCommands, PenaltiesOutput, PenaltiesComponents, PenaltiesLogic> {
+    protected readonly factory: PenaltiesFactory;
     /** When the bot kicked (ms) and the player's dive (m, ms). */
     private kickedAt = 0;
     private tapped: { x: number; y: number; at: number } | null = null;
@@ -46,22 +44,6 @@ export class PenaltiesGame extends PuzzleGame<PenaltiesConfig, PenaltiesCommands
     constructor(settings: Settings<PenaltiesConfig> | undefined, host: GameHost) {
         super('Penalties', DEFAULT_PENALTIES_CONFIG, settings, host);
         this.factory = new PenaltiesFactory(host, this.config);
-    }
-
-    protected get assetPack() {
-        return this.factory.assetPack;
-    }
-
-    private get p(): PenaltiesComponents {
-        return this.parts as PenaltiesComponents;
-    }
-
-    protected screen(): PenaltiesComponents {
-        return this.factory.createComponents();
-    }
-
-    protected makeDialog(settings: { title: string; message?: string; buttons: PuzzleDialogButton[] }): Modal {
-        return this.factory.dialog(settings);
     }
 
     protected startLogic(level: string): void {
@@ -115,7 +97,6 @@ export class PenaltiesGame extends PuzzleGame<PenaltiesConfig, PenaltiesCommands
     protected wire(): void {
         const p = this.p;
         const t = this.config.texts;
-        this.logic = this.factory.createLogic();
         this.listen(p.pitch.output.on('shoot'), ({ x, y, power }) => {
             p.pitch.commands.emit('setInteractive', false);
             this.logic.send({ type: 'SHOOT', x, y, power });
