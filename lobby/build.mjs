@@ -91,7 +91,7 @@ function adsenseTag() {
 
 /**
  * Builds the lobby and its backoffice into `out`; `copyBanners: false` leaves the pictures in lobby/banners/.
- * `app: true` = the lobby inside the mobile app (mobile/app.mjs): no backoffice, ads or texts for search engines.
+ * `app: true` = the lobby inside the mobile app (mobile/app.mjs): no backoffice or texts for search engines.
  */
 export async function build(out = OUT, { copyBanners = true, app = false } = {}) {
     const auth = process.env.LOBBY_AUTH || defaultAuth();
@@ -123,7 +123,7 @@ export async function build(out = OUT, { copyBanners = true, app = false } = {})
     writeFileSync(join(out, 'lobby.css'), ['styles.css', 'sponsor.css', 'profile.css'].map(file => readFileSync(join(LOBBY, 'src', file), 'utf8')).join('\n'));
     // the fonts of the games' interface, beside lobby.css
     cpSync(join(APP, 'public/asset-packs/emerald/fonts'), join(out, 'fonts'), { recursive: true });
-    const adsense = app ? '' : adsenseTag();
+    const adsense = adsenseTag();
     const page = (name) => readFileSync(join(LOBBY, name), 'utf8').replaceAll('__VERSION__', version).replace('__AUTH__', auth).replace('<!--ADSENSE-->', adsense);
     // title, description and the text of the first page for search engines (site/data/site.json)
     writeFileSync(join(out, 'index.html'), page('index.html')

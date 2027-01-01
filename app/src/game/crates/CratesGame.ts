@@ -102,7 +102,7 @@ export class CratesGame extends PuzzleGame<CratesConfig, CratesCommands, CratesO
         });
         on('hinted', (e) => {
             this.message = t.hinted;
-            p.pad.commands.emit('setLabel', { id: e.dir, label: `✓${{ left: '◀', up: '▲', down: '▼', right: '▶' }[e.dir]}` });
+            p.pad.commands.emit('setLabel', { id: e.dir, label: `✓${{ left: '◀︎', up: '▲', down: '▼', right: '▶︎' }[e.dir]}` });
         });
         on('stuck', () => (this.message = t.stuck));
         on('won', (e) => {
@@ -142,7 +142,7 @@ export class CratesGame extends PuzzleGame<CratesConfig, CratesCommands, CratesO
         p.moves.commands.emit('setText', `${t.moves} ${ctx.moves}`);
         const left = ctx.crates.filter((c) => !ctx.room.goals.includes(c)).length;
         p.status.commands.emit('setText', phase === 'won' ? '' : this.message || (ctx.moves ? left === 1 ? t.oneLeft : t.left.replace('{n}', String(left)) : t.start));
-        if (!this.message.length) for (const [id, label] of Object.entries({ left: '◀', up: '▲', down: '▼', right: '▶' })) p.pad.commands.emit('setLabel', { id, label });
+        if (!this.message.length) for (const [id, label] of Object.entries({ left: '◀︎', up: '▲', down: '▼', right: '▶︎' })) p.pad.commands.emit('setLabel', { id, label });
         p.pad.commands.emit('showOnly', phase === 'playing' ? ['left', 'up', 'down', 'right'] : []);
         p.tools.commands.emit('showOnly', phase === 'playing' ? ['UNDO', 'RESET', 'HINT'] : ['NEXT']);
         p.tools.commands.emit('setEnabled', { id: 'UNDO', enabled: ctx.history.length > 0 });

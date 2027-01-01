@@ -191,7 +191,7 @@ export class Spotlight {
                 h('span', { class: 'spot-kicker' }, kicker),
                 h('span', { class: 'spot-name' }, ...nameParts(game.name)),
                 h('span', { class: 'spot-tagline' }, game.tagline),
-                h('span', { class: 'spot-play' }, h('span', { class: 'spot-play-icon', 'aria-hidden': 'true' }, '▶'), this.play),
+                h('span', { class: 'spot-play' }, h('span', { class: 'spot-play-icon', 'aria-hidden': 'true' }, '▶︎'), this.play),
             ),
         );
         slide.style.setProperty('--tile-color', game.color);

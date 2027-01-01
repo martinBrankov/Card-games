@@ -149,7 +149,7 @@ export class VideoPokerGame extends PuzzleGame<VideoPokerConfig, VideoPokerComma
         p.bank.commands.emit('setBank', ctx.balance);
         p.bank.commands.emit('setText', `${t.bank} ${chips(ctx.balance)}`);
         p.win.commands.emit('setText', `${t.win} ${chips(ctx.lastWin ?? 0)}`);
-        const rows = PAYS.map((row) => `${row.kind === this.marked ? '▶ ' : ''}${t.kinds[row.kind]} – ${chips(row.pay * ctx.bet)}`);
+        const rows = PAYS.map((row) => `${row.kind === this.marked ? '▶︎ ' : ''}${t.kinds[row.kind]} – ${chips(row.pay * ctx.bet)}`);
         p.paytable.commands.emit('setText', rows.join('\n'));
         p.bets.commands.emit('setLabel', { id: 'BET', label: `${t.bet} ${chips(ctx.bet)}` });
         for (const id of ['BET_DOWN', 'BET_UP']) p.bets.commands.emit('setEnabled', { id, enabled: phase !== 'holding' });

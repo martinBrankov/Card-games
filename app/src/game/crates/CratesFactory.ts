@@ -50,10 +50,10 @@ export class CratesFactory extends GameFactory<CratesConfig, CratesComponents, C
         const status = kit.line(t.start, 370, 26).asHint(t.start);
         const pad = kit.bar(
             [
-                { id: 'left', label: '◀' },
+                { id: 'left', label: '◀︎' },
                 { id: 'up', label: '▲' },
                 { id: 'down', label: '▼' },
-                { id: 'right', label: '▶' },
+                { id: 'right', label: '▶︎' },
             ],
             { maxWidth: 330, height: 52, fontSize: 22 },
         );

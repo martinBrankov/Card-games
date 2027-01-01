@@ -1,10 +1,15 @@
 import units from './admob.json';
 
 /**
- * AdMob in the mobile app (Android, iOS): the plugin `@capacitor-community/admob` of the native shell, asked through
- * Capacitor's bridge, so the pages need no package. AdSense is only for websites. Ids: `admob.json` (now Google's test
- * units; `test` false = real ones). On the site there is no bridge and every call here does nothing.
+ * The mobile app (Android, iOS) shows the site's own ads: its screen is registered with Google's SDK, which is how Google
+ * allows AdSense in an app. Only the full-screen ads of the games are AdMob's: the plugin `@capacitor-community/admob`
+ * of the native shell, asked through Capacitor's bridge, so the pages need no package. Ids: `admob.json` (now Google's
+ * test units; `test` false = real ones). On the site there is no bridge and every call here does nothing.
  */
+
+/** An emulator (our checks): the real places with Google's test ads, so nobody's views are counted. */
+export const TEST_ADS = typeof navigator !== 'undefined' && / GamukoTest\b/.test(navigator.userAgent ?? '');
+
 type Consent = { status: string; isConsentFormAvailable?: boolean; canRequestAds: boolean; privacyOptionsRequirementStatus?: string };
 
 export interface AdMob {
@@ -17,9 +22,7 @@ export interface AdMob {
     setApplicationMuted(options: { muted: boolean }): Promise<void>;
     prepareInterstitial(options: object): Promise<unknown>;
     showInterstitial(): Promise<unknown>;
-    showBanner(options: object): Promise<void>;
-    removeBanner(): Promise<void>;
-    addListener(event: string, work: (data: { height: number }) => void): unknown;
+    addListener(event: string, work: () => void): unknown;
 }
 
 interface Bridge { getPlatform(): string; Plugins?: { AdMob?: AdMob } }
@@ -27,7 +30,7 @@ const bridge = () => (globalThis as { Capacitor?: Bridge }).Capacitor;
 const plugin = () => bridge()?.Plugins?.AdMob ?? null;
 
 /** What a request for an ad needs: the unit of this platform. */
-export function adUnit(kind: 'interstitial' | 'banner'): { adId: string; isTesting: boolean } {
+export function adUnit(kind: 'interstitial'): { adId: string; isTesting: boolean } {
     return { adId: units[bridge()?.getPlatform() === 'ios' ? 'ios' : 'android'][kind], isTesting: units.test };
 }
 
@@ -41,7 +44,7 @@ async function start(): Promise<AdMob | null> {
         consent = await ads.requestConsentInfo();
         if (consent.isConsentFormAvailable && consent.status === 'REQUIRED') consent = await ads.showConsentForm();
         if (!consent.canRequestAds) return null;
-        if (bridge()!.getPlatform() === 'ios' && (await ads.trackingAuthorizationStatus()).status === 'notDetermined') await ads.requestTrackingAuthorization();
+        if (bridge()!.getPlatform() === 'ios' && !TEST_ADS && (await ads.trackingAuthorizationStatus()).status === 'notDetermined') await ads.requestTrackingAuthorization();
         await ads.initialize();
         return ads;
     } catch (error) {
@@ -53,18 +56,35 @@ async function start(): Promise<AdMob | null> {
 /** AdMob, once Google's question about consent (Europe) is answered; null: no ads on this page. */
 export const startAds = (): Promise<AdMob | null> => (starting ??= start());
 
-/** The banner at the bottom of the lobby; the page keeps its room. It goes away with the page. */
-export async function lobbyBanner(page: HTMLElement): Promise<void> {
-    const ads = await startAds();
-    if (!ads) return;
-    ads.addListener('bannerAdSizeChanged', ({ height }) => (page.style.paddingBottom = height > 0 ? height + 'px' : ''));
-    addEventListener('pagehide', () => void noBanner());
-    await ads.showBanner({ ...adUnit('banner'), adSize: 'ADAPTIVE_BANNER', position: 'BOTTOM_CENTER', margin: 0 }).catch((error) => console.info('AdMob banner', error));
+/** The prepared ad stays in the native part while the pages change; Google keeps one good for an hour. */
+const PREPARED = 'gamuko.adPrepared';
+const GOOD_MS = 55 * 60_000;
+
+/** Whether a full-screen ad waits on the phone; with `now` it is noted. */
+export function adPrepared(now?: boolean): boolean {
+    try {
+        if (now !== undefined) sessionStorage.setItem(PREPARED, String(now ? Date.now() : 0));
+        return Date.now() - Number(sessionStorage.getItem(PREPARED)) < GOOD_MS;
+    } catch {
+        return false;
+    }
 }
 
-/** None over a game: a finger there would hit it by mistake. */
-export async function noBanner(): Promise<void> {
-    await plugin()?.removeBanner().catch(() => undefined);
+let preparing: Promise<boolean> | null = null;
+
+/** Gets a full-screen ad ready for the next break, if none is: the lobby does it for the game about to be opened. */
+export function prepareBreak(): Promise<boolean> {
+    return (preparing ??= (async () => {
+        if (adPrepared()) return true;
+        try {
+            const ads = await startAds();
+            if (!ads) return false;
+            await ads.prepareInterstitial({ ...adUnit('interstitial'), immersiveMode: true });
+            return adPrepared(true);
+        } catch {
+            return false; // none now; the next break asks again
+        }
+    })().finally(() => (preparing = null)));
 }
 
 /** „Настройки за реклами“ (`a[data-ad-settings]` in `root`) opens the choice about consent again, where the law asks for it. */

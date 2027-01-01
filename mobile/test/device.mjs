@@ -124,7 +124,9 @@ const inLobby = () => ask("location.pathname === '/lobby/' && document.documentE
 
 /** The button of the window over the game whose text begins so. */
 const button = (text) => `[...document.querySelectorAll('dialog button')].find(b => b.textContent.startsWith('${text}'))`;
-async function open(game) {
+/** `ad`: a full-screen ad may come before it; else the last one was just now. */
+async function open(game, ad = false) {
+    await ask(`sessionStorage.setItem('gamuko.adAt', String(${ad ? 0 : 'Date.now()'}))`);
     if (!(await ask(`!!document.querySelector('.tile[data-game="${game}"]')`))) throw new Error(`${game} is not in the lobby (hidden in the backoffice?)`);
     await ask(`document.querySelector('.tile[data-game="${game}"]').click()`);
 }
@@ -205,36 +207,46 @@ async function downloads() {
     }
 }
 
-/** AdMob's test ads: a banner in the lobby that a game does not have, and a full-screen one that its × closes. */
+/** The site's ads in the app, as Google's test ads: the places of the lobby, and the full-screen one before a game. */
 async function ads() {
-    const admob = (call) => send('Runtime.evaluate', { expression: `Capacitor.Plugins.AdMob.${call}.then(v => JSON.stringify(v ?? null), e => 'error: ' + (e?.message ?? e))`, awaitPromise: true, returnByValue: true }).then(({ result }) => result.value);
-    const banner = async () => JSON.parse(await admob('getBannerSize()')).height;
     internet(true);
     await until('internet', () => ask('navigator.onLine'));
-    await ask('location.reload()');
+    await ask("sessionStorage.removeItem('gamuko.adPrepared'); location.reload()");
     await until('the lobby', inLobby);
-    await until('the banner in the lobby', async () => (await banner()) > 0);
-    await until('its room in the page', () => ask('parseFloat(document.body.style.paddingBottom) > 0'));
+    if (!(await ask("/ GamukoTest/.test(navigator.userAgent)"))) throw new Error('not an emulator: these would be real ads');
+    if (!(await ask("typeof window.gmaSdk === 'object'"))) problems.push("Google's SDK does not know the WebView (registerWebView)");
+    await until('places for ads', () => ask("document.querySelectorAll('.ad').length > 1"));
+    await ask("document.querySelector('.ad').scrollIntoView({ block: 'center' })");
+    await until('an ad in the first place', () => ask("!!document.querySelector('.ad')?.childElementCount"));
+    await sleep(10000);
+    console.log('the units of AdSense: ' + await ask("JSON.stringify([...document.querySelectorAll('ins.adsbygoogle')].map(e => [e.dataset.adSlot, e.dataset.adtest, e.dataset.adStatus, e.dataset.anchorStatus]))"));
+    console.log('Google answered: ' + await ask("JSON.stringify(performance.getEntriesByType('resource').filter(e => /googleads|pagead/.test(e.name)).map(e => [e.name.split('?')[0], e.responseStatus]))"));
+    await shot('ads-lobby');
+    await until('a full-screen ad ready for the game', () => ask("Number(sessionStorage.getItem('gamuko.adPrepared')) > 0"));
+    const onScreen = () => /(topResumedActivity|mResumedActivity).*AdActivity/.test(shell('dumpsys', 'activity', 'activities'));
+    // now and then the place is a sponsor's (`googlePercent`)
+    for (let left = 6; ; left--) {
+        if (!left) throw new Error('only sponsors before the game');
+        await open('sudoku', true);
+        const google = await until('the ad before the game', async () => (onScreen() ? 'yes' : (await ask("!!document.querySelector('.house-break[open]')")) && 'no'));
+        if (google === 'yes') break;
+        await shot('ads-sponsor');
+        await ask("document.querySelector('.house-break-close').click()");
+        await started('sudoku');
+        await back('sudoku');
+    }
     await sleep(3000);
-    await shot('ads-banner');
-    await open('sudoku');
-    await started('sudoku');
-    if (await banner()) problems.push('the banner stays over a game');
-    await sleep(17000); // NativeAds has asked for one by itself
-    console.log(`full-screen ad: ${await admob('showInterstitial()')}`);
-    await sleep(6000);
     writeFileSync(join(SHOTS, 'device-ads-full.png'), adb('exec-out', 'screencap', '-p'));
-    if (!/AdActivity/.test(shell('dumpsys', 'activity', 'activities'))) problems.push('no full-screen ad on the screen');
-    // Google's test ad does not listen to „Back“: its × is in the top right corner (16 CSS pixels in, 24 down).
+    // Google's test ad does not listen to „Back“: its × is in the top right corner (22 CSS pixels in, 24 down).
     await until('the × of the ad', async () => {
         const [width] = shell('wm', 'size').match(/\d+(?=x\d+\s*$)/) ?? [];
         shell('input', 'tap', String(Number(width) - 44), '48');
         await sleep(2000);
-        return !/topResumedActivity.*AdActivity|mResumedActivity.*AdActivity/.test(shell('dumpsys', 'activity', 'activities'));
+        return !onScreen();
     });
-    await until('the game after the ad', () => ask("location.search.includes('game=sudoku')"));
+    await started('sudoku');
     await back('sudoku');
-    console.log('ads: the banner and the full-screen ad');
+    console.log('ads: the places of the lobby and the full-screen one before a game');
 }
 
 async function main() {

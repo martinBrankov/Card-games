@@ -288,7 +288,7 @@ export class OmahaGame extends Game<OmahaConfig, OmahaCommands, OmahaOutput> {
         const { kind, amount, extra } = this.notes[seat];
         const parts: string[] = [];
         if (seat === this.dealer) parts.push(texts.dealer);
-        if (seat === this.turn) parts.push(seat === 0 ? texts.yourTurn : '▶');
+        if (seat === this.turn) parts.push(seat === 0 ? texts.yourTurn : '▶︎');
         if (extra) parts.push(extra);
         else if (kind) parts.push(kind === 'call' || kind === 'raise' ? `${texts.status[kind]} ${amount}` : texts.status[kind]);
         this.parts.seats[seat].commands.emit('setStatus', parts.join(' · '));

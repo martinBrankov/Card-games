@@ -1,86 +1,76 @@
-import { BehaviorSubject, distinctUntilChanged, type Observable } from 'rxjs';
-import { adUnit, startAds, type AdMob } from '../../../../shared/nativeAds';
-import { FREQUENCY_MS } from './GoogleAds';
-import { lastAd, markAd } from './HouseBreak';
+import { adPrepared, prepareBreak, startAds, type AdMob } from '../../../../shared/nativeAds';
+import { FREQUENCY_MS, GoogleAds } from './GoogleAds';
+import { lastAd } from './HouseBreak';
 
-/** What core asks of the ads of a page (`App.wireAds`), whoever shows them. */
-export interface GameAds {
-    readonly enabled: boolean;
-    /** An ad covers the game now. */
-    readonly covering: boolean;
-    readonly paused$: Observable<boolean>;
-    sound(on: boolean): void;
-    /** Before the game; resolves when it may start. */
-    preroll(): Promise<void>;
-    /** The player begins the next round; `sideOnly`: other people wait, no full-screen ad. */
-    next(name: string, sideOnly?: boolean): void;
-}
-
-/** An ad is asked for only once somebody really plays. */
-const LOAD_AFTER_MS = 15_000;
+/** A game does not wait longer than this for an ad that is not on the phone yet. */
+const PREPARE_MS = 5000;
 /** Nothing heard of an ad for this long: the game goes on. */
 const LONGEST_MS = 90_000;
 
 /**
- * Full-screen ads of AdMob in the mobile app, at the breaks where the site has Google's (`GoogleAds`): only when one is
- * ready, never more often than there, never before a game (AdMob does not want one where the player has just arrived).
+ * The ads of the site in the mobile app: the same places, rules, time between two ads, sponsors and side slot
+ * (`GoogleAds`). Only Google's full-screen ads come from AdMob instead of AdSense: in an app Google allows no others.
  */
-export class NativeAds implements GameAds {
-    readonly enabled = true;
-    private readonly paused = new BehaviorSubject(false);
-    readonly paused$: Observable<boolean> = this.paused.pipe(distinctUntilChanged());
-    private ads: AdMob | null = null;
-    private ready = false;
+export class NativeAds extends GoogleAds {
+    private ads: Promise<AdMob | null> | null = null;
     private muted = false;
-    private end?: ReturnType<typeof setTimeout>;
+    private over?: (shown: boolean) => void;
+    /** Time between two of Google's; `GoogleAds` leaves that to AdSense. */
+    frequencyMs = FREQUENCY_MS;
+    prepareMs = PREPARE_MS;
 
-    constructor(private readonly loadAfter = LOAD_AFTER_MS, private readonly frequency = FREQUENCY_MS) {}
-
-    get covering(): boolean {
-        return this.paused.value;
-    }
-
-    sound(on: boolean): void {
+    override sound(on: boolean): void {
         this.muted = !on;
-        void this.ads?.setApplicationMuted({ muted: this.muted }).catch(() => undefined);
+        void this.ads?.then((ads) => ads?.setApplicationMuted({ muted: this.muted })).catch(() => undefined);
     }
 
-    async preroll(): Promise<void> {
-        setTimeout(() => void this.start(), this.loadAfter);
+    protected override async googlePreroll(): Promise<boolean> {
+        if (this.tooSoon()) return true;
+        const ready = await Promise.race([this.prepare(), new Promise<boolean>((done) => setTimeout(done, this.prepareMs, false))]);
+        return ready && this.cover();
     }
 
-    next(_name: string, sideOnly = false): void {
-        if (sideOnly || !this.ready || this.covering || Date.now() - lastAd() < this.frequency) return;
-        this.ready = false;
-        markAd();
-        this.paused.next(true);
-        this.end = setTimeout(() => this.over(), LONGEST_MS);
-        this.ads!.showInterstitial().catch(() => this.over());
-    }
-
-    private async start(): Promise<void> {
-        this.ads = await startAds();
-        if (!this.ads) return;
-        this.ads.addListener('interstitialAdDismissed', () => this.over());
-        this.ads.addListener('interstitialAdFailedToShow', () => this.over());
-        this.sound(!this.muted);
-        await this.load();
-    }
-
-    private async load(): Promise<void> {
-        try {
-            await this.ads!.prepareInterstitial({ ...adUnit('interstitial'), immersiveMode: true });
-            this.ready = true;
-        } catch {
-            this.ready = false; // none now; the next game asks again
+    protected override googleNext(_name: string, instead: () => void): void {
+        if (this.tooSoon()) return;
+        if (!adPrepared()) {
+            void this.prepare();
+            return instead();
         }
+        void this.cover().then((shown) => !shown && instead());
     }
 
-    private over(): void {
-        if (!this.covering) return;
-        clearTimeout(this.end);
-        markAd();
+    private tooSoon(): boolean {
+        return Date.now() - lastAd() < this.frequencyMs;
+    }
+
+    private start(): Promise<AdMob | null> {
+        return (this.ads ??= startAds().then((ads) => {
+            ads?.addListener('interstitialAdDismissed', () => this.over?.(true));
+            ads?.addListener('interstitialAdFailedToShow', () => this.over?.(false));
+            void ads?.setApplicationMuted({ muted: this.muted }).catch(() => undefined);
+            return ads;
+        }));
+    }
+
+    private async prepare(): Promise<boolean> {
+        return !!(await this.start()) && prepareBreak();
+    }
+
+    /** Shows the prepared ad; resolves when the game goes on, false = none was shown. */
+    private async cover(): Promise<boolean> {
+        this.paused.next(true);
+        const ads = await this.start();
+        const shown = await new Promise<boolean>((done) => {
+            const timer = setTimeout(done, LONGEST_MS, true);
+            this.over = (value) => (clearTimeout(timer), done(value));
+            if (ads) ads.showInterstitial().catch(() => this.over?.(false));
+            else this.over(false);
+        });
+        this.over = undefined;
+        adPrepared(false);
+        if (shown) this.house?.googleShown();
         this.paused.next(false);
-        void this.load();
+        void this.prepare();
+        return shown;
     }
 }
