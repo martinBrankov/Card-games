@@ -11,12 +11,14 @@ const TIMEOUT = 8000;
 export interface AdsOptions {
     client: string;
     test: boolean;
+    /** Google's test ads in the real places (an emulator of the app). */
+    testAds?: boolean;
     config: LobbyAdsConfig;
     house: HouseAds;
     allowed: (kind: string) => boolean;
 }
 
-export function mountAds(page: LobbyPage, { client, test, config, house, allowed }: AdsOptions): void {
+export function mountAds(page: LobbyPage, { client, test, testAds, config, house, allowed }: AdsOptions): void {
     const sites = house.sites.filter(site => site.enabled);
     const google = !!client && house.googlePercent > 0;
     let loading: Promise<boolean> | undefined;
@@ -25,6 +27,7 @@ export function mountAds(page: LobbyPage, { client, test, config, house, allowed
             const script = h('script', {
                 async: true, crossorigin: 'anonymous', src: SCRIPT_URL + '?client=' + encodeURIComponent(client),
                 'data-overlays': config.anchor ? 'bottom' : null,
+                'data-adtest': testAds ? 'on' : null, 'data-adbreak-test': testAds ? 'on' : null,
             });
             const timer = setTimeout(() => resolve(false), TIMEOUT);
             script.onload = () => { clearTimeout(timer); resolve(true); };
@@ -49,7 +52,7 @@ export function mountAds(page: LobbyPage, { client, test, config, house, allowed
     async function fill(box: HTMLElement) {
         const slot = config.slots[box.dataset.ad as AdPlace];
         if (!google || !slot || !chooseGoogle(house.googlePercent, sites.length > 0) || !await load()) return local(box);
-        const unit = h('ins', { class: 'adsbygoogle', 'data-ad-client': client, 'data-ad-slot': slot });
+        const unit = h('ins', { class: 'adsbygoogle', 'data-ad-client': client, 'data-ad-slot': slot, 'data-adtest': testAds ? 'on' : null });
         box.append(unit);
         const observer = new MutationObserver(() => finish(false));
         const timer = setTimeout(() => finish(true), TIMEOUT);

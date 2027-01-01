@@ -83,6 +83,8 @@ export async function emailFor(name: string): Promise<string> {
 // ---- storage ---------------------------------------------------------------------------------------------------
 
 function sharedDomain(): string | null {
+    // the iPhone app's pages (capacitor://gamuko.com) have no cookies
+    if (globalThis.location?.protocol === 'capacitor:') return null;
     const host = globalThis.location?.hostname ?? '';
     return host === SHARED_DOMAIN || host.endsWith('.' + SHARED_DOMAIN) ? SHARED_DOMAIN : null;
 }

@@ -1,7 +1,19 @@
 import { BehaviorSubject, distinctUntilChanged, type Observable } from 'rxjs';
 import settings from './ads.json';
 import type { HousePlace } from './HouseBreak';
-import type { GameAds } from './NativeAds';
+
+/** What core asks of the ads of a page (`App.wireAds`). */
+export interface GameAds {
+    readonly enabled: boolean;
+    /** An ad covers the game now. */
+    readonly covering: boolean;
+    readonly paused$: Observable<boolean>;
+    sound(on: boolean): void;
+    /** Before the game; resolves when it may start. */
+    preroll(): Promise<void>;
+    /** The player begins the next round; `sideOnly`: other people wait, no full-screen ad. */
+    next(name: string, sideOnly?: boolean): void;
+}
 
 /** Where Google may show a full-screen ad. */
 export interface AdPlacements {
@@ -45,6 +57,8 @@ export interface ForPageOptions {
     automated?: boolean;
     /** Our own ads, for the places Google leaves empty. */
     house?: HousePlace;
+    /** An emulator of the app: real places, Google's test ads in them. */
+    testAds?: boolean;
 }
 
 /** Google's tag for ads in HTML5 games (AdSense H5 Games Ads, the Ad Placement API). */
@@ -101,19 +115,20 @@ type AdQueue = Array<AdBreak | AdConfig | Record<string, never>>;
  * When Google has no ad (or its script is blocked) our own takes the place (`HouseBreak`).
  * Without a publisher id nothing is loaded from Google.
  * While an ad covers the game `paused$` is true: core silences the sound and stops the stage.
+ * In the mobile app the full-screen ads are AdMob's (`NativeAds`); everything else is the same.
  * The consent message of the EEA (GDPR) is Google's own, set up in AdSense → Privacy & messaging.
  */
 export class GoogleAds implements GameAds {
-    private readonly paused = new BehaviorSubject(false);
+    protected readonly paused = new BehaviorSubject(false);
     /** True while an ad covers the game. */
     readonly paused$: Observable<boolean> = this.paused.pipe(distinctUntilChanged());
-    private readonly config: GoogleAdsConfig;
+    protected readonly config: GoogleAdsConfig;
     private loading: Promise<boolean> | null = null;
     private prerolled = false;
     private soundOn = true;
     onSideRound?: () => void;
 
-    constructor(config: Partial<GoogleAdsConfig> = {}, private readonly house: HousePlace | null = null) {
+    constructor(config: Partial<GoogleAdsConfig> = {}, protected readonly house: HousePlace | null = null) {
         this.config = { ...DEFAULTS, ...config, placements: { ...DEFAULTS.placements, ...config.placements } };
     }
 
@@ -125,13 +140,13 @@ export class GoogleAds implements GameAds {
      * unless it asks for `?ads=test`: Google counts such views as invalid traffic, and the checks fail on its console errors.
      * `allowed: false` (the feature flag `ads` is off for this player) means none at all, test ads included.
      */
-    static forPage({ allowed = true, search = location.search, automated = navigator.webdriver === true, house }: ForPageOptions = {}): GoogleAds {
+    static forPage({ allowed = true, search = location.search, automated = navigator.webdriver === true, house, testAds = false }: ForPageOptions = {}): GoogleAds {
         const mode = new URLSearchParams(search).get('ads');
-        if (!allowed) return new GoogleAds({ ...settings, client: '' });
-        if (mode === 'house') return new GoogleAds({ ...settings, client: '' }, house);
-        if (mode === 'test') return new GoogleAds({ ...settings, client: settings.client || TEST_CLIENT, test: true, frequency: TEST_FREQUENCY });
-        if (mode === 'off' || automated) return new GoogleAds({ ...settings, client: '' });
-        return new GoogleAds(settings, house);
+        if (!allowed) return new this({ ...settings, client: '' });
+        if (mode === 'house') return new this({ ...settings, client: '' }, house);
+        if (mode === 'test') return new this({ ...settings, client: settings.client || TEST_CLIENT, test: true, frequency: TEST_FREQUENCY });
+        if (mode === 'off' || automated) return new this({ ...settings, client: '' });
+        return new this({ ...settings, test: settings.test || testAds }, house);
     }
 
     /** False without a publisher id and ads of our own: every call is then a no-op. */
@@ -171,6 +186,11 @@ export class GoogleAds implements GameAds {
         const instead = () => {
             if (Date.now() - pressed < HOUSE_LATEST_MS) void this.showHouse();
         };
+        this.googleNext(name, instead);
+    }
+
+    /** Google's ad between two rounds; `instead` = it had none. */
+    protected googleNext(name: string, instead: () => void): void {
         void this.load().then((loaded) => !loaded && instead());
         let shown = false;
         this.push({
@@ -190,12 +210,12 @@ export class GoogleAds implements GameAds {
 
     /** A display unit of `size` in `box`, beside the game. False = Google has none (nothing is left in `box`). */
     async display(box: HTMLElement, [width, height]: readonly [number, number]): Promise<boolean> {
-        const { client, side } = this.config;
+        const { client, side, test } = this.config;
         if (!client || !side || !(this.house?.asksGoogle(false) ?? true) || !(await this.load())) return false;
         const unit = document.createElement('ins');
         unit.className = 'adsbygoogle';
         unit.style.cssText = `display:inline-block;width:${width}px;height:${height}px`;
-        Object.assign(unit.dataset, { adClient: client, adSlot: side });
+        Object.assign(unit.dataset, { adClient: client, adSlot: side }, test && { adtest: 'on' });
         box.append(unit);
         const filled = await new Promise<boolean>((done) => {
             const timer = setTimeout(done, DISPLAY_TIMEOUT_MS, false);
@@ -216,7 +236,7 @@ export class GoogleAds implements GameAds {
     }
 
     /** False = Google had no ad and ours may come. */
-    private async googlePreroll(): Promise<boolean> {
+    protected async googlePreroll(): Promise<boolean> {
         if (!(await this.load())) return false;
         this.paused.next(true);
         const status = await new Promise<string>((done) => {

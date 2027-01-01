@@ -2,6 +2,7 @@ package __PACKAGE__;
 
 import android.content.Intent;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.WindowManager;
 import android.webkit.CookieManager;
@@ -17,6 +18,8 @@ import com.getcapacitor.Bridge;
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.BridgeWebViewClient;
 import com.getcapacitor.Logger;
+import com.google.android.libraries.ads.mobile.sdk.MobileAds;
+import com.google.android.libraries.ads.mobile.sdk.initialization.InitializationConfig;
 import java.io.IOException;
 import org.json.JSONException;
 
@@ -36,12 +39,30 @@ public class MainActivity extends BridgeActivity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         hideBars();
         getBridge().setWebViewClient(new Pages(getBridge()));
+        webAds();
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
                 back();
             }
         });
+    }
+
+    /** The site's own ads (AdSense) in the pages: Google allows them in an app whose WebView its SDK knows. */
+    private void webAds() {
+        WebView web = getBridge().getWebView();
+        CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
+        web.getSettings().setMediaPlaybackRequiresUserGesture(false);
+        // An emulator gets Google's test ads (shared/nativeAds.ts).
+        if (Build.HARDWARE.equals("ranchu")) web.getSettings().setUserAgentString(web.getSettings().getUserAgentString() + " GamukoTest");
+        new Thread(() -> {
+            try {
+                MobileAds.initialize(this, new InitializationConfig.Builder("__ADMOB__").build());
+                runOnUiThread(() -> MobileAds.registerWebView(web));
+            } catch (RuntimeException error) {
+                Logger.error("Ads", error);
+            }
+        }).start();
     }
 
     /** The sign-in is a cookie: written down before the system may stop the app. */
@@ -138,6 +159,8 @@ public class MainActivity extends BridgeActivity {
         @Override
         public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
             Uri url = request.getUrl();
+            // An ad changes its own frame; only the whole page is ours to keep.
+            if (!request.isForMainFrame()) return false;
             if ("https".equals(url.getScheme()) && SERVER.equals(url.getHost())) return false;
             if (!ours(url) || packed(url)) return super.shouldOverrideUrlLoading(view, request);
             try {

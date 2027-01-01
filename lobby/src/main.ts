@@ -27,7 +27,7 @@ import { mountAccount } from './view/Account';
 import { mountAds } from './view/Ads';
 import { mountAdSettings } from './view/adSettings';
 import { mountDownloads } from './view/Downloads';
-import { lobbyBanner, nativeAdSettings } from '../../shared/nativeAds';
+import { nativeAdSettings, prepareBreak, TEST_ADS } from '../../shared/nativeAds';
 import { LobbyPage } from './view/LobbyPage';
 import { mountOpenTables } from './view/OpenTables';
 
@@ -72,17 +72,20 @@ if (!draft) {
 }
 const flags = parseFlags(liveFlags ?? bundledFlags);
 const client = document.querySelector<HTMLMetaElement>('meta[name="google-adsense-account"]')?.content ?? '';
-const ads = NATIVE_APP ? 'off' : draft ? 'house' : adsMode(location.search, { allowed: isOn(flags, 'ads', player?.name), client, automated: navigator.webdriver });
+// Without internet the app has none: nothing would come and a tap would lead nowhere.
+const ads = NATIVE_APP && !navigator.onLine ? 'off' : draft ? 'house' : adsMode(location.search, { allowed: isOn(flags, 'ads', player?.name), client, automated: navigator.webdriver });
 if (NATIVE_APP) {
     mountDownloads(root);
     nativeAdSettings(root);
-    if (isOn(flags, 'ads', player?.name)) void lobbyBanner(document.body);
+    // the full-screen ad of the game about to be opened
+    if (ads === 'live') void prepareBreak();
 }
-else mountAdSettings(root);
+mountAdSettings(root);
 if (ads !== 'off') mountAds(page, {
     client: ads === 'house' ? '' : client,
     house: houseAds(config.houseAds),
     test: ads === 'test',
+    testAds: TEST_ADS,
     config: adsJson,
     // the flag's value for a kind of games, as its games have it (`kids`: none)
     allowed: (kind) => isOn({ ...flags, categoryOf: { probe: kind } }, 'ads', player?.name, 'probe'),

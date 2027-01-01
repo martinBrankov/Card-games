@@ -17,7 +17,7 @@ import type { SignalBus } from '../components';
 import { launchGame, type AnyGame } from './game/launch';
 import type { PictureQueue } from './game/PictureQueue';
 import { SceneGate } from './game/SceneGate';
-import type { GameAds } from './ads/NativeAds';
+import type { GameAds } from './ads/GoogleAds';
 import { actionBreak, atServer, dialogBreak } from './ads/roundBreaks';
 
 export interface AppOptions {
@@ -44,7 +44,7 @@ export interface PlayOptions {
     pack: string | null;
     /** Only watch the table with this code. */
     watch?: string | null;
-    /** Full-screen ads between rounds (play.html: Google's or ours, in the mobile app AdMob's); left out = none. */
+    /** Full-screen ads between rounds (play.html: Google's or ours); left out = none. */
     ads?: GameAds;
     /** The page's UI material (`pageLook`): every part gets it through the theme. Left out = classic. */
     look?: UiLook;

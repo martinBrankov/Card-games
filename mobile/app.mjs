@@ -7,6 +7,7 @@
  *   node lobby/build.mjs && python3 mobile/banners.py      first: which pictures of the lobby a phone shows
  *   node mobile/app.mjs web       → mobile/.build/app/www      the pages of the app (needs `npm ci` in app/)
  *   node mobile/app.mjs android   → the same + mobile/.build/app/android, the Android project (needs `npm ci` in mobile/)
+ *   node mobile/app.mjs ios       → the same + mobile/.build/app/ios, the Xcode project (.github/workflows/ios.yml builds it)
  *
  * The files inside are served at the site's own address (https://gamuko.com), so with internet the app is the published
  * site for our server: sign-in, tables against people, the live lobby and flags. Without it the built ones are used.
@@ -77,7 +78,9 @@ const sourceOf = (path) => (path.startsWith('asset-packs/') ? join(APP, 'public'
 function placeFiles() {
     const list = join(MOBILE, '.build/banners.json');
     if (!existsSync(list)) fail('Run first: node lobby/build.mjs && python3 mobile/banners.py');
-    const inside = new Set([...builtIn.flatMap(filesOf), ...JSON.parse(readFileSync(list, 'utf8')).map((name) => 'lobby/banners/' + name)]);
+    const inside = new Set([...builtIn.flatMap(filesOf), ...JSON.parse(readFileSync(list, 'utf8')).map((name) => 'lobby/banners/' + name),
+        // our sponsor's pictures (shared/houseAds.ts)
+        ...readdirSync(BANNERS).filter((name) => /^brami-.*\.jpg$/.test(name)).map((name) => 'lobby/banners/' + name)]);
     for (const path of inside) {
         mkdirSync(dirname(join(WWW, path)), { recursive: true });
         copyFileSync(sourceOf(path), join(WWW, path));
@@ -127,16 +130,31 @@ async function buildWeb() {
     writeFileSync(join(WWW, 'index.html'), '<!doctype html><meta charset="utf-8"><style>html{background:#070709}</style><script>location.replace("lobby/")</script>\n');
 }
 
+/** Capacitor's template of a platform, with our pages and plugins. `errorPath`: shown when a page cannot be loaded. */
+function addPlatform(name, errorPath) {
+    writeFileSync(join(OUT, 'capacitor.config.json'), JSON.stringify({
+        appId: settings.id, appName: settings.name, webDir: 'www', backgroundColor: '#070709',
+        android: { minWebViewVersion: WEBVIEW }, server: { errorPath, hostname: 'gamuko.com' },
+    }, null, 4));
+    copyFileSync(join(MOBILE, 'package.json'), join(OUT, 'package.json'));
+    execFileSync(process.execPath, [join(MOBILE, 'node_modules/@capacitor/cli/bin/capacitor'), 'add', name], { cwd: OUT, stdio: 'inherit' });
+}
+
+/** Changes a file of the template; one that has another shape now stops the build. */
+function patch(file, changes) {
+    let text = readFileSync(file, 'utf8');
+    for (const [from, to] of changes) {
+        if (!text.includes(from)) fail(`${file} of Capacitor has no „${from}“ any more`);
+        text = text.replaceAll(from, to);
+    }
+    writeFileSync(file, text);
+}
+
 /** The Android project: Capacitor's template (made anew every time) with our files of mobile/android over it. */
 function prepareAndroid() {
     const android = join(OUT, 'android');
     rmSync(android, { recursive: true, force: true });
-    writeFileSync(join(OUT, 'capacitor.config.json'), JSON.stringify({
-        appId: settings.id, appName: settings.name, webDir: 'www', backgroundColor: '#070709',
-        android: { minWebViewVersion: WEBVIEW }, server: { errorPath: 'old.html', hostname: 'gamuko.com' },
-    }, null, 4));
-    copyFileSync(join(MOBILE, 'package.json'), join(OUT, 'package.json'));
-    execFileSync(process.execPath, [join(MOBILE, 'node_modules/@capacitor/cli/bin/capacitor'), 'add', 'android'], { cwd: OUT, stdio: 'inherit' });
+    addPlatform('android', 'old.html');
     const main = join(android, 'app/src/main');
     // Capacitor's own splash pictures; ours is the icon on a dark screen (res/values/styles.xml).
     for (const folder of readdirSync(join(main, 'res'))) rmSync(join(main, 'res', folder, 'splash.png'), { force: true });
@@ -152,7 +170,7 @@ function prepareAndroid() {
     // For `navigator.onLine`: without it the WebView always says that there is internet.
     writeFileSync(manifest, permissions.replace(internet, internet + '\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />').replace('    </application>', admob + '    </application>'));
     for (const name of ['MainActivity.java', 'AppFiles.java']) {
-        const code = readFileSync(join(MOBILE, 'android', name), 'utf8').replace('__PACKAGE__', settings.id);
+        const code = readFileSync(join(MOBILE, 'android', name), 'utf8').replace('__PACKAGE__', settings.id).replace('__ADMOB__', ADMOB.android.app);
         writeFileSync(join(main, 'java', ...settings.id.split('.'), name), code);
     }
     const gradle = join(android, 'app/build.gradle');
@@ -160,11 +178,73 @@ function prepareAndroid() {
     const text = readFileSync(gradle, 'utf8');
     const numbered = text.replace('versionCode 1', `versionCode ${Number(build)}`).replace('versionName "1.0"', `versionName "0.1.${Number(build)}-${version}"`);
     if (numbered === text) fail('app/build.gradle of Capacitor has no versionCode 1 any more');
-    writeFileSync(gradle, numbered);
+    // Google's SDK, the same version as the plugin's: MainActivity.java registers the WebView with it.
+    const plugin = readFileSync(join(MOBILE, 'node_modules/@capacitor-community/admob/android/build.gradle'), 'utf8');
+    const sdk = plugin.match(/mobileAdsNextGenVersion : '([\d.]+)'/)?.[1] ?? fail('The AdMob plugin has no mobileAdsNextGenVersion any more');
+    writeFileSync(gradle, `${numbered}\ndependencies {\n    implementation "com.google.android.libraries.ads.mobile.sdk:ads-mobile-sdk:${sdk}"\n}\n`);
+}
+
+/** The Xcode project: Capacitor's template (made anew every time) with our files of mobile/ios in it. */
+function prepareIos() {
+    const ios = join(OUT, 'ios');
+    rmSync(ios, { recursive: true, force: true });
+    addPlatform('ios');
+    const app = join(ios, 'App/App');
+    const own = (name, to) => copyFileSync(join(MOBILE, 'ios', name), to);
+    own('CapacitorView.swift', join(app, 'CapacitorView.swift'));
+    own('icon.png', join(app, 'Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png'));
+    for (const name of ['splash-2732x2732.png', 'splash-2732x2732-1.png', 'splash-2732x2732-2.png']) own('splash.png', join(app, 'Assets.xcassets/Splash.imageset', name));
+    // Two more files for the project's list, beside the one that is there.
+    const project = join(ios, 'App/App.xcodeproj/project.pbxproj');
+    const lines = readFileSync(project, 'utf8').split('\n');
+    const added = ['AppFiles', 'TestDriver'].map((name, i) => {
+        own(name + '.swift', join(app, name + '.swift'));
+        return (line) => line.replaceAll('CapacitorView', name).replaceAll('9575E846', `9575E8A${i}`).replaceAll('9575E847', `9575E8B${i}`);
+    });
+    if (lines.filter((line) => line.includes('CapacitorView.swift')).length !== 4) fail('project.pbxproj of Capacitor has another shape');
+    const build = Number(process.env.GITHUB_RUN_NUMBER ?? '1');
+    writeFileSync(project, lines.flatMap((line) => (line.includes('CapacitorView.swift') ? [line, ...added.map((as) => as(line))] : [line])).join('\n')
+        .replaceAll('CURRENT_PROJECT_VERSION = 1;', `CURRENT_PROJECT_VERSION = ${build};`).replaceAll('MARKETING_VERSION = 1.0;', `MARKETING_VERSION = 0.1.${build};`));
+    patch(join(app, 'App.swift'), [['.ignoresSafeArea()', '.ignoresSafeArea()\n                .statusBarHidden()\n                .persistentSystemOverlays(.hidden)']]);
+    patch(join(app, 'Base.lproj/LaunchScreen.storyboard'), [
+        ['<color key="backgroundColor" systemColor="systemBackgroundColor"/>', '<color key="backgroundColor" red="0.027" green="0.027" blue="0.035" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>'],
+    ]);
+    patch(join(app, 'Info.plist'), [
+        ['<string>armv7</string>', '<string>arm64</string>'],
+        ['<string>en</string>', '<string>bg</string>'],
+        ['\t<key>UIViewControllerBasedStatusBarAppearance</key>', `\t<key>GADApplicationIdentifier</key>
+\t<string>${ADMOB.ios.app}</string>
+\t<key>SKAdNetworkItems</key>
+\t<array>
+\t\t<dict>
+\t\t\t<key>SKAdNetworkIdentifier</key>
+\t\t\t<string>cstr6suwn9.skadnetwork</string>
+\t\t</dict>
+\t</array>
+\t<key>NSUserTrackingUsageDescription</key>
+\t<string>За да виждаш по-подходящи реклами. Игрите са безплатни благодарение на тях.</string>
+\t<key>ITSAppUsesNonExemptEncryption</key>
+\t<false/>
+\t<key>UIStatusBarHidden</key>
+\t<true/>
+\t<key>UIRequiresFullScreen</key>
+\t<true/>
+\t<key>UIViewControllerBasedStatusBarAppearance</key>`],
+    ]);
+    // Google's SDK beside the plugins, the same version as the AdMob plugin's: Ads.swift registers the web view with it.
+    const plugin = readFileSync(join(MOBILE, 'node_modules/@capacitor-community/admob/Package.swift'), 'utf8');
+    const sdk = plugin.match(/\.package\(url: "[^"]*swift-package-manager-google-mobile-ads\.git", exact: "[\d.]+"\)/)?.[0] ?? fail('The AdMob plugin has another Package.swift');
+    const plugins = join(ios, 'App/CapApp-SPM');
+    patch(join(plugins, 'Package.swift'), [
+        ['    dependencies: [\n        .package(', `    dependencies: [\n        ${sdk},\n        .package(`],
+        ['            dependencies: [\n', '            dependencies: [\n                .product(name: "GoogleMobileAds", package: "swift-package-manager-google-mobile-ads"),\n'],
+    ]);
+    own('Ads.swift', join(plugins, 'Sources/CapApp-SPM/Ads.swift'));
 }
 
 const target = process.argv[2];
-if (!['web', 'android'].includes(target)) fail('node mobile/app.mjs web|android');
+if (!['web', 'android', 'ios'].includes(target)) fail('node mobile/app.mjs web|android|ios');
 await buildWeb();
 if (target === 'android') prepareAndroid();
-console.log(`✓ app → ${target === 'web' ? WWW : join(OUT, 'android')}`);
+if (target === 'ios') prepareIos();
+console.log(`✓ app → ${target === 'web' ? WWW : join(OUT, target)}`);

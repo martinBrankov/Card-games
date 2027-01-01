@@ -4,7 +4,7 @@ with every request outside the app cut off and with the answers of the native pa
 
 - the lobby shows the games, marks the ones that are not on the phone, and downloads them all with one button;
 - every game starts without internet with exactly its own files on the phone; a file that is missing from its list in
-  app/files.json is an error. The choices against people are switched off and say why, and there are no ads;
+  app/files.json is an error. The choices against people are switched off and say why, and there are no ads without internet;
 - a game that is not on the phone asks for internet, downloads itself with it, and then starts without it.
 
     python3 mobile/test/web.py              the lobby, the games inside the app and the download
@@ -191,9 +191,11 @@ async def check(playwright, name: str, slots) -> list[str]:
             else:
                 await play(page, phone, name)
             ads = await page.evaluate("document.querySelectorAll('.ad, .house-anchor, .house-break, .side-ad, ins.adsbygoogle').length")
-            if ads:
-                phone.bad.append(f'{ads} ads')
-            phone.bad += [url for url in phone.outside if 'google' in url]
+            # the site's ads, but only with internet (nothing of them leaves this computer)
+            if not await page.evaluate('!!sessionStorage.internet'):
+                if ads:
+                    phone.bad.append(f'{ads} ads')
+                phone.bad += [url for url in phone.outside if 'google' in url]
             phone.bad += [e for e in errors if not re.search('ERR_FAILED|CORS|audio device', e)]
         except Exception as error:  # noqa: BLE001 – the other pages are still checked
             phone.bad.append(f'{type(error).__name__}: {error}')

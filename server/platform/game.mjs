@@ -46,6 +46,8 @@ const port = Number(process.env.GAME_PORT);
 const service = secret('SERVICE_KEY');
 const auth = (action, token, game) => post(address(process.env.AUTH_PORT) + '/' + action, service, { game, token });
 const client = new URL('play.html', process.env.CLIENT_URL);
+/** The site's pages, and the same pages on an iPhone: there the app has them at capacitor://<site>. */
+const ORIGINS = [client.origin, client.origin.replace(/^https:/, 'capacitor:')];
 /** Behind https (the real server) the session's cookie never travels without it; the local demo has only http. */
 const secure = process.env.PUBLIC_URL?.startsWith('https:') ? '; Secure' : '';
 /** Per game: its pools, its ratings, the page that plays it. */
@@ -97,7 +99,8 @@ const server = listen(port, async (route, authorization, body, res, req) => {
     // The lobby asks whether the player of this session still has an unfinished game here.
     const asked = /^GET \/games\/([\w-]+)$/.exec(route)?.[1];
     if (asked) {
-        res.setHeader('Access-Control-Allow-Origin', client.origin);
+        res.setHeader('Vary', 'Origin');
+        res.setHeader('Access-Control-Allow-Origin', ORIGINS.includes(req.headers.origin) ? req.headers.origin : client.origin);
         res.setHeader('Access-Control-Allow-Credentials', 'true');
         requireThat(played.has(asked), 404);
         const token = sessionOf(req);
@@ -301,7 +304,7 @@ server.on('upgrade', async (req, socket, head) => {
         const [, game, viewer] = /^\/games\/([\w-]+)(\?watch)?$/.exec(req.url) ?? [];
         const place = played.get(game);
         requireThat(req.headers.host === '127.0.0.1:' + port && place && !head.length);
-        requireThat(!req.headers.origin || req.headers.origin === client.origin);
+        requireThat(!req.headers.origin || ORIGINS.includes(req.headers.origin));
         if (viewer) return watch(req, socket, place);
         const token = sessionOf(req);
         requireThat(token);

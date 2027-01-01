@@ -1,0 +1,125 @@
+name: iPhone app
+
+# The Gamuko app for iPhone (mobile/app.mjs ios): built, tried in the simulator, then published without a signature:
+#   https://github.com/martinBrankov/Card-games/releases/download/ios-pilot/gamuko.ipa
+# An iPhone installs only signed apps, so this file still has to be signed with an Apple account (mobile/README.md).
+
+on:
+  push:
+    branches: [main, ios-app]
+    paths: ['mobile/**', '.github/workflows/ios.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install
+        run: |
+          npm ci --no-audit --no-fund --prefix app &
+          npm ci --no-audit --no-fund --prefix mobile &
+          pip install -q playwright &
+          wait
+
+      - name: Build the pages and the Xcode project
+        env:
+          CHROME: /usr/bin/google-chrome
+        run: |
+          node lobby/build.mjs && python3 mobile/banners.py && node mobile/app.mjs ios
+          # the plugins' packages by the path the project has for them
+          tar czf ios.tgz mobile/.build/app/ios mobile/.build/app/node_modules mobile/node_modules/@capacitor mobile/node_modules/@capacitor-community 2>/dev/null || \
+          tar czf ios.tgz mobile/.build/app/ios mobile/node_modules/@capacitor mobile/node_modules/@capacitor-community
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-project
+          path: ios.tgz
+
+  app:
+    needs: pages
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: ios-project
+
+      - name: Build for the simulator and for iPhone
+        run: |
+          set -o pipefail
+          tar xzf ios.tgz
+          mkdir -p mobile/.build/shots
+          xcodebuild -version
+          cd mobile/.build/app/ios/App
+          build() { xcodebuild -project App.xcodeproj -scheme App -derivedDataPath build -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO "$@" 2>&1 | tee -a ../../../shots/xcode.log | grep -E 'error:|warning: .*App/App|BUILD|Resolved' ; }
+          build -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' ARCHS=arm64 build
+          build -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' build
+          mkdir -p Payload && cp -R build/Build/Products/Release-iphoneos/App.app Payload/
+          zip -qry ../../../gamuko.ipa Payload
+          ls -la ../../../gamuko.ipa
+
+      - name: The app in the simulator
+        run: |
+          set -o pipefail
+          device=$(xcrun simctl list devices available -j | node -e 'const d = JSON.parse(require("fs").readFileSync(0)).devices; console.log(Object.entries(d).filter(([k]) => k.includes("iOS")).flatMap(([, v]) => v).filter(x => /^iPhone/.test(x.name)).at(-1).udid)')
+          xcrun simctl boot "$device"
+          xcrun simctl bootstatus "$device" -b
+          node mobile/test/ios.mjs mobile/.build/app/ios/App/build/Build/Products/Debug-iphonesimulator/App.app 2>&1 | tee mobile/.build/shots/ios.log
+
+      # The job log needs a GitHub login; annotations are public, so every agent can read what failed.
+      - name: What failed, as annotations
+        if: failure()
+        run: |
+          cat mobile/.build/shots/*.log | grep -E '✗|error:|FAILED' | sort -u | tail -10 | cut -c1-600 | while IFS= read -r line; do
+            echo "::error title=ios::${line//%/%25}"
+          done
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots-ios
+          path: mobile/.build/shots
+          if-no-files-found: ignore
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ipa
+          path: mobile/.build/gamuko.ipa
+
+  publish:
+    needs: app
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: '{ipa,shots-ios}'
+      - run: |
+          gh release view ios-pilot >/dev/null 2>&1 || gh release create ios-pilot --prerelease --target "$GITHUB_SHA" \
+            --title 'Gamuko за iPhone – пробна версия' --notes 'Пробно приложение без подпис: за инсталиране на iPhone трябва да се подпише с Apple профил (mobile/README.md).'
+          gh release upload ios-pilot ipa/gamuko.ipa shots-ios/*.png shots-ios/ios.log --clobber

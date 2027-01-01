@@ -24,7 +24,9 @@ const supabaseAccount = process.env.SUPABASE_ADMINS === '1' ? supabaseAccounts()
 /** The operator whose lobby and flags the site serves at /site/lobby.json and /site/flags.json (gamuko.com). */
 const SITE_OPERATOR = process.env.SITE_OPERATOR || 'gamuko';
 /** The site's pages that may ask for a game ticket for their signed-in player (POST /v1/play). */
-const PLAY_ORIGINS = (process.env.PLAY_ORIGINS || 'https://gamuko.com,https://www.gamuko.com').split(',');
+const PLAY_ORIGINS = (process.env.PLAY_ORIGINS || 'https://gamuko.com,https://www.gamuko.com').split(',')
+    // the iPhone app shows the site's pages from the phone
+    .flatMap((origin) => [origin, origin.replace(/^https:/, 'capacitor:')]);
 
 /** CORS for the site's pages (POST /v1/play with the player's token). */
 function allowSite(req, res) {
