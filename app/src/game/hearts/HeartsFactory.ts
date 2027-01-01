@@ -13,8 +13,6 @@ const TRICK_CARD = 84;
 export interface HeartsComponents {
     backdrop: Backdrop;
     menu: ActionBar;
-    /** „Ръка 3 · подаваш отсреща“ */
-    header: TextPlate;
     portraits: Record<Seat, Portrait>;
     trick: TrickArea;
     hint: TextPlate;
@@ -48,7 +46,6 @@ export class HeartsFactory extends GameFactory<HeartsConfig, HeartsComponents, H
         return {
             backdrop: this.create(Backdrop, gold.cardBackdrop(this.optionalAsset(BACKGROUND), this.hasSkin(GOLD, GoldSkin.wideRoles))),
             menu: this.create(ActionBar, { maxWidth: 44, buttonHeight: 44, actions: [{ id: 'MENU', label: '', assets: gold.pictureButton('menuButton') }] }),
-            header: plate(300, 24, 0.62, gold.cream),
             portraits: {
                 south: this.portrait('south'),
                 west: this.portrait('west'),

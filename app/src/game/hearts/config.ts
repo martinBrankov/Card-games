@@ -5,14 +5,16 @@ export interface HeartsConfig {
     rules: Partial<HeartsRules>;
     names: Record<Seat, string>;
     texts: {
-        /** {hand} {direction} */
-        header: string;
+        /** Where the three cards go. */
         directions: Record<PassDirection, string>;
         /** A seat's label: {name} {points}. */
         seatLabel: string;
         hints: {
+            /** {hand} {direction} */
             pass: string;
-            /** {n} – chosen so far. */
+            /** {hand} – a hand without passing. */
+            noPass: string;
+            /** {direction} {n} – chosen so far. */
             passCount: string;
             /** {cards} */
             received: string;
@@ -49,12 +51,12 @@ export const DEFAULT_HEARTS_CONFIG: HeartsConfig = {
     rules: {},
     names: { south: 'Ти', west: 'Георги', north: 'Иван', east: 'Мария' },
     texts: {
-        header: 'Ръка {hand} · {direction}',
-        directions: { left: 'подаваш наляво', right: 'подаваш надясно', across: 'подаваш отсреща', none: 'без подаване' },
+        directions: { left: 'наляво', right: 'надясно', across: 'отсреща', none: '' },
         seatLabel: '{name} · {points}',
         hints: {
-            pass: 'Избери 3 карти за подаване',
-            passCount: 'Избрани {n} от 3',
+            pass: 'Ръка {hand} · избери 3 карти за подаване {direction}',
+            noPass: 'Ръка {hand} · без подаване',
+            passCount: 'Подаваш {direction} · избрани {n} от 3',
             received: 'Получи: {cards}',
             lead: 'Твой ход – водиш',
             leadTwo: 'Твой ход – започни с 2♣',

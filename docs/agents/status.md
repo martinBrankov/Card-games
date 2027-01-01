@@ -99,6 +99,7 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- 2027-01-01 · **Hearts: one line of explanations** (Martin): the plate on top is gone, the hand and the direction are in the line above your portrait.
 - 2027-01-01 · **Svara: „Залагане“ and „Твой ход“ removed** (Martin), the pot is in the middle of the freed room; the glowing portrait and the buttons show whose turn it is. He also reported that no bot-players sit at svara: that is the rule for games with stakes (`STAKES` in `server/platform/games.mjs`), he was asked.
 - 2027-01-01 · **War: four plates removed** (Martin): the names over the cards, the score line and „На масата“. The two cards are bigger in the freed room.
 - 2027-01-01 · **Bridge bidding: the choice is green** (Martin). `setSelected` on `Button` / `ActionBar`; level 1 (or the lowest allowed) is chosen from the start, and a suit too low for the level lifts it instead of being disabled. The seats' full names stand vertically in the history columns (`TextPlate.sideHeading`), which now fit between the side portraits.

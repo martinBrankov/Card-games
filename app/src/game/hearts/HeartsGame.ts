@@ -43,8 +43,7 @@ interface Spot {
 const TALL = {
     frame: { width: 400, height: 760 },
     menu: { x: 10, y: 8 },
-    header: 22,
-    portraits: { north: { x: 200, y: 92 }, west: { x: 51, y: 296 }, east: { x: 349, y: 296 }, south: { x: 200, y: 470 } } as Record<Seat, Spot>,
+    portraits: { north: { x: 200, y: 78 }, west: { x: 51, y: 296 }, east: { x: 349, y: 296 }, south: { x: 200, y: 470 } } as Record<Seat, Spot>,
     trick: { x: 200, y: 290 },
     hint: 412,
     hand: 532,
@@ -54,8 +53,7 @@ const TALL = {
 const WIDE = {
     frame: WIDE_FRAME,
     menu: { x: 18, y: 14 },
-    header: 24,
-    portraits: { north: { x: 600, y: 96 }, west: { x: 380, y: 300 }, east: { x: 820, y: 300 }, south: { x: 326, y: 520 } } as Record<Seat, Spot>,
+    portraits: { north: { x: 600, y: 82 }, west: { x: 380, y: 300 }, east: { x: 820, y: 300 }, south: { x: 326, y: 520 } } as Record<Seat, Spot>,
     trick: { x: 600, y: 300 },
     hint: 432,
     hand: 454,
@@ -130,7 +128,7 @@ export class HeartsGame extends Game<HeartsConfig, HeartsCommands, HeartsOutput>
 
     private sceneOrder() {
         const p = this.parts;
-        return [p.backdrop, p.menu, p.header, p.portraits.north, p.portraits.west, p.portraits.east, p.trick, p.hint, p.hand, p.portraits.south, p.actions, p.banner];
+        return [p.backdrop, p.menu, p.portraits.north, p.portraits.west, p.portraits.east, p.trick, p.hint, p.hand, p.portraits.south, p.actions, p.banner];
     }
 
     // ---------------------------------------------------------------- player → logic
@@ -200,6 +198,7 @@ export class HeartsGame extends Game<HeartsConfig, HeartsCommands, HeartsOutput>
 
     private onDealt({ hands, direction }: Emitted<'dealt'>): void {
         this.clearTable();
+        if (direction === 'none') this.setNote(this.config.texts.hints.noPass.replace('{hand}', String(this.logic.snapshot?.context.handNumber ?? 1)));
         const hand = this.parts.hand.commands;
         hand.emit('setSelectMode', direction === 'none' ? 'single' : 'multi');
         const { trick, portraits } = this.parts;
@@ -303,7 +302,6 @@ export class HeartsGame extends Game<HeartsConfig, HeartsCommands, HeartsOutput>
         const myTurn = snapshot.matches({ playing: 'playerTurn' });
         const turn = phase === 'playing' && ctx.trick.length < 4 ? ctx.turn : null;
 
-        this.once('header', `${ctx.handNumber}:${ctx.direction}`, () => p.header.commands.emit('setText', t.header.replace('{hand}', String(ctx.handNumber)).replace('{direction}', t.directions[ctx.direction])));
         for (const seat of SEATS) {
             const label = t.seatLabel.replace('{name}', this.config.names[seat]).replace('{points}', String(ctx.totals[seat] + ctx.taken[seat]));
             if (this.spectating) p.portraits[seat].commands.emit('setBacks', ctx.hands[seat].length);
@@ -322,7 +320,10 @@ export class HeartsGame extends Game<HeartsConfig, HeartsCommands, HeartsOutput>
         if (!myTurn) this.armed = null;
 
         let hint = '';
-        if (phase === 'passing') hint = this.chosen.length ? t.hints.passCount.replace('{n}', String(this.chosen.length)) : t.hints.pass;
+        if (phase === 'passing') {
+            hint = (this.chosen.length ? t.hints.passCount.replace('{n}', String(this.chosen.length)) : t.hints.pass.replace('{hand}', String(ctx.handNumber)))
+                .replace('{direction}', t.directions[ctx.direction]);
+        }
         else if (myTurn) hint = !ctx.trick.length ? (ctx.tricksPlayed === 0 && ctx.hands.south.some((c) => same(c, TWO_OF_CLUBS)) ? t.hints.leadTwo : t.hints.lead) : t.hints.follow;
         else if (turn) hint = t.hints.botTurn.replace('{name}', this.config.names[turn]);
         else if (phase === 'handOver') hint = t.hints.handOver;
@@ -382,7 +383,6 @@ export class HeartsGame extends Game<HeartsConfig, HeartsCommands, HeartsOutput>
         const { place, center, scale } = fitFrame(size, L.frame);
         const cx = L.frame.width / 2;
         place(p.menu, L.menu.x, L.menu.y);
-        center(p.header, cx, L.header);
         for (const seat of SEATS) {
             const { x, y } = L.portraits[seat];
             const offset = this.spectating && L === TALL ? (seat === 'south' ? 100 : seat === 'north' ? 18 : 0) : 0;
