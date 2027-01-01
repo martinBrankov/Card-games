@@ -99,6 +99,7 @@ Keep this file current: at the end of every session add a line to the **Log**, a
 
 ## Log
 
+- 2027-01-01 · **War: four plates removed** (Martin): the names over the cards, the score line and „На масата“. The two cards are bigger in the freed room.
 - 2027-01-01 · **Bridge bidding: the choice is green** (Martin). `setSelected` on `Button` / `ActionBar`; level 1 (or the lowest allowed) is chosen from the start, and a suit too low for the level lifts it instead of being disabled. The seats' full names stand vertically in the history columns (`TextPlate.sideHeading`), which now fit between the side portraits.
 - 2026-12-31 · **Змии и стълби: portraits in place of the name plates** (Martin), the name and the square beside them. New component `PlayerScore`, `PuzzleScreen.players`. The time for a move online is on the portrait, so the discs beside the title are gone in this game. Then, on Martin's „да“, the same in the other 13 board games for two on `puzzle-kit`, and on his next message in Кърлинг, Билярд, Снукър, Аерохокей, Тенис на маса, Дузпи, Канонада and Война (there beside the decks). The two rows are equally long and fill the width of the screen (`stretchPlayers`; a game that places `you` / `bot` itself calls it too). Every online game now has portraits, so no discs beside the title.
 - 2026-12-31 · **Curling**. Online aiming uses the same dotted curl as local easy, independent of server bot strength. Ice markings draw below stones. Compared six aim previews and ran curling and online simulations.

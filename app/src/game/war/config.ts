@@ -10,9 +10,6 @@ export interface WarConfig {
         subtitle: string;
         /** „25 карти“. */
         deckCount: (count: number) => string;
-        /** „Резултат 3 : 5 · сравнения 12“. */
-        score: (you: number, georgi: number, comparisons: number) => string;
-        stake: (cards: number) => string;
         hints: { turn: string; war: (step: number, total: number) => string; reveal: string; busy: string };
         actions: { flip: string; war: string; newGame: string };
         war: { title: string; same: (rankName: string) => string };
@@ -32,8 +29,6 @@ export const DEFAULT_WAR_CONFIG: WarConfig = {
         title: 'ВОЙНА',
         subtitle: 'По-старшата карта взима всичко',
         deckCount: (n) => `${n} ${n === 1 ? 'карта' : 'карти'}`,
-        score: (a, b, n) => `Резултат ${a} : ${b} · сравнения ${n}`,
-        stake: (n) => `На масата: ${n} ${n === 1 ? 'карта' : 'карти'}`,
         hints: {
             turn: 'Твой ход · Докосни тестето или бутона',
             war: (step, total) => `Война · Закрита карта ${step} от ${total}`,

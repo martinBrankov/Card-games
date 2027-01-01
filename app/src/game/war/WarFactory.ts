@@ -19,11 +19,7 @@ export interface WarComponents {
     youDeck: CardPile;
     /** The two open cards, side by side: Георги left, the player right. */
     table: TrickArea;
-    georgiName: TextPlate;
-    youName: TextPlate;
     banner: Banner;
-    score: TextPlate;
-    stake: TextPlate;
     hint: TextPlate;
     actions: ActionBar;
 }
@@ -31,7 +27,7 @@ export interface WarComponents {
 export const ACTION_IDS = ['FLIP', 'WAR', 'NEW_GAME'] as const;
 export type ActionId = (typeof ACTION_IDS)[number];
 
-export const TABLE_SLOTS = { georgi: { x: -58, y: 0, rotation: -0.03 }, you: { x: 58, y: 0, rotation: 0.03 } };
+export const TABLE_SLOTS = { georgi: { x: -62, y: 0, rotation: -0.03 }, you: { x: 62, y: 0, rotation: 0.03 } };
 
 /** Shared full-screen scene, with the original table as a fallback. */
 const BACKGROUND = GameFactory.backgroundRole('war');
@@ -61,12 +57,8 @@ export class WarFactory extends GameFactory<WarConfig, WarComponents, WarLogic> 
             youPlate: this.createPlayer(names.you, gold?.avatar('player')),
             georgiDeck: this.createDeck(),
             youDeck: this.createDeck(),
-            table: this.create(TrickArea, { cardWidth: 72, slots: TABLE_SLOTS, assets: { back: this.asset('cardBack'), faces: this.cardFaces(DECK) } }),
-            georgiName: this.createPlate(120, 24, 0.62, names.georgi),
-            youName: this.createPlate(120, 24, 0.62, names.you),
+            table: this.create(TrickArea, { cardWidth: 84, slots: TABLE_SLOTS, assets: { back: this.asset('cardBack'), faces: this.cardFaces(DECK) } }),
             banner: this.create(Banner, { width: 300, height: 76, ...gold?.banner() }),
-            score: this.createPlate(300, 26, 0.55),
-            stake: this.createPlate(300, 26, 0.55),
             hint: this.createPlate(320, 20, 0.7).asHint(),
             actions: this.createActionBar(gold),
         };

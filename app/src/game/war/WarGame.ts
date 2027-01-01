@@ -96,7 +96,7 @@ export class WarGame extends Game<WarConfig, WarCommands, WarOutput> {
 
     private sceneOrder() {
         const p = this.parts;
-        return [p.backdrop, p.georgiPlate, p.georgiDeck, p.georgiName, p.youName, p.banner, p.score, p.stake, p.youDeck, p.youPlate, p.table, p.hint, p.actions];
+        return [p.backdrop, p.georgiPlate, p.georgiDeck, p.banner, p.youDeck, p.youPlate, p.table, p.hint, p.actions];
     }
 
     // ---------------------------------------------------------------- player → logic
@@ -120,7 +120,7 @@ export class WarGame extends Game<WarConfig, WarCommands, WarOutput> {
     }
 
     /** The page opened in the middle of a game: the table as it is. */
-    private onResumed({ decks, table, stake, score, comparisons }: Snapshot['context']): void {
+    private onResumed({ decks, table }: Snapshot['context']): void {
         const p = this.parts;
         p.table.commands.emit('clear');
         for (const side of ['you', 'georgi'] as const) {
@@ -128,8 +128,6 @@ export class WarGame extends Game<WarConfig, WarCommands, WarOutput> {
             if (card) p.table.commands.emit('place', { slot: side, card, stack: true });
         }
         this.showCounts({ you: decks.you.length, georgi: decks.georgi.length });
-        this.showScore(score, comparisons);
-        p.stake.commands.emit('setText', this.config.texts.stake(stake.length));
     }
 
     private showCounts(counts: Counts): void {
@@ -141,44 +139,34 @@ export class WarGame extends Game<WarConfig, WarCommands, WarOutput> {
         p.georgiDeck.commands.emit('setCards', backs(counts.georgi));
     }
 
-    private showScore(score: Counts, comparisons: number): void {
-        this.parts.score.commands.emit('setText', this.config.texts.score(score.you, score.georgi, comparisons));
-    }
-
     private onDealt({ counts }: Extract<WarEmitted, { type: 'dealt' }>): void {
         const p = this.parts;
         p.table.commands.emit('clear');
         p.banner.commands.emit('hide');
         this.showCounts(counts);
-        this.showScore({ you: 0, georgi: 0 }, 0);
-        p.stake.commands.emit('setText', this.config.texts.stake(0));
         this.notify('dealt');
     }
 
-    private onPlaced({ side, card, faceDown, stake, counts }: Extract<WarEmitted, { type: 'placed' }>): void {
+    private onPlaced({ side, card, faceDown, counts }: Extract<WarEmitted, { type: 'placed' }>): void {
         const p = this.parts;
         p.banner.commands.emit('hide');
         const deck = side === 'you' ? p.youDeck : p.georgiDeck;
         p.table.commands.emit('highlight', null);
         p.table.commands.emit('place', { slot: side, card, from: deck.getGlobalPosition(), stack: true, faceDown, flip: !faceDown });
         this.showCounts(counts);
-        p.stake.commands.emit('setText', this.config.texts.stake(stake));
     }
 
-    private onRevealed({ kind, comparisons }: Extract<WarEmitted, { type: 'revealed' }>): void {
-        const score = this.logic.snapshot?.context.score ?? { you: 0, georgi: 0 };
-        this.showScore(score, comparisons);
+    private onRevealed({ kind }: Extract<WarEmitted, { type: 'revealed' }>): void {
         this.notify('revealed', { kind });
     }
 
     private onTie({ stake, rank }: Extract<WarEmitted, { type: 'tie' }>): void {
         const { texts } = this.config;
         this.parts.banner.commands.emit('show', { result: false, title: texts.war.title, subtitle: texts.war.same(texts.ranks[rank] ?? rank), tone: 'warning' });
-        this.parts.stake.commands.emit('setText', texts.stake(stake));
         this.notify('tie', { stake });
     }
 
-    private onCollected({ winner, won, counts, score, comparisons }: Extract<WarEmitted, { type: 'collected' }>): void {
+    private onCollected({ winner, won, counts }: Extract<WarEmitted, { type: 'collected' }>): void {
         const { texts } = this.config;
         const p = this.parts;
         const mine = winner === 'you';
@@ -187,17 +175,14 @@ export class WarGame extends Game<WarConfig, WarCommands, WarOutput> {
         p.table.commands.emit('highlight', winner);
         p.table.commands.emit('collect', { to: (mine ? p.youDeck : p.georgiDeck).getGlobalPosition(), pause: 180 });
         p.banner.commands.emit('show', { title: message, tone: mine ? 'success' : 'danger' });
-        p.stake.commands.emit('setText', this.config.texts.stake(0));
         this.showCounts(counts);
-        this.showScore(score, comparisons);
         this.notify('collected', { winner, cards: won });
     }
 
-    private onEnded({ result, counts, stake }: Extract<WarEmitted, { type: 'ended' }>): void {
+    private onEnded({ result, counts }: Extract<WarEmitted, { type: 'ended' }>): void {
         const { texts } = this.config;
         const w = result.winner;
         this.showCounts(counts);
-        this.parts.stake.commands.emit('setText', texts.stake(stake));
         this.parts.banner.commands.emit('show', {
             title: w === null ? texts.end.draw : w === 'you' ? texts.end.win : texts.end.lose,
             subtitle: texts.end.reasons[result.reason](w),
@@ -255,12 +240,8 @@ export class WarGame extends Game<WarConfig, WarCommands, WarOutput> {
         place(p.georgiDeck, at.georgiX, at.georgiDeckY);
         place(p.youDeck, at.youX, at.youDeckY);
         center(p.youPlate, at.youX + at.plateX, at.youPlateY);
-        center(p.georgiName, at.centerX - 62, at.namesY);
-        center(p.youName, at.centerX + 62, at.namesY);
         place(p.table, at.centerX, at.tableY);
         place(p.banner, at.centerX, at.bannerY);
-        center(p.score, at.centerX, at.scoreY);
-        center(p.stake, at.centerX, at.stakeY);
         center(p.hint, at.centerX, at.hintY);
         center(p.actions, at.centerX, at.actionsY);
     }
@@ -276,17 +257,14 @@ interface Spots {
     georgiDeckY: number;
     youDeckY: number;
     youPlateY: number;
-    namesY: number;
     tableY: number;
     bannerY: number;
-    scoreY: number;
-    stakeY: number;
     hintY: number;
     actionsY: number;
 }
 
 /** Phone: Георги and his deck on top, the two cards in the middle, you and your deck below, the button at the bottom. */
-const TALL: Spots = { centerX: 200, georgiX: 200, youX: 200, plateX: -118, georgiPlateY: 73, georgiDeckY: 106, youDeckY: 517, youPlateY: 484, namesY: 152, tableY: 253, bannerY: 367, scoreY: 409, stakeY: 439, hintY: 656, actionsY: 606 };
+const TALL: Spots = { centerX: 200, georgiX: 200, youX: 200, plateX: -118, georgiPlateY: 73, georgiDeckY: 106, youDeckY: 517, youPlateY: 484, tableY: 270, bannerY: 406, hintY: 656, actionsY: 606 };
 
-/** Desktop: the decks at the two sides, the cards, the result and the button in the centre. */
-const WIDE: Spots = { centerX: 600, georgiX: 260, youX: 940, plateX: 0, georgiPlateY: 212, georgiDeckY: 340, youDeckY: 340, youPlateY: 212, namesY: 166, tableY: 270, bannerY: 390, scoreY: 450, stakeY: 480, hintY: 590, actionsY: 520 };
+/** Desktop: the decks at the two sides, the cards and the button in the centre. */
+const WIDE: Spots = { centerX: 600, georgiX: 260, youX: 940, plateX: 0, georgiPlateY: 212, georgiDeckY: 340, youDeckY: 340, youPlateY: 212, tableY: 270, bannerY: 390, hintY: 590, actionsY: 520 };
