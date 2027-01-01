@@ -151,7 +151,7 @@ async function ads() {
         await shot(kind === 'sponsor' ? 'ads-sponsor' : 'ads-full');
         if (kind !== 'sponsor') {
             console.log(`full-screen ad: ${kind}`);
-            await cover(true);
+            await until('the × of the ad', async () => (await cover(true)) === null || (await sleep(1500), (await cover()) === null));
             await started('sudoku');
             break;
         }

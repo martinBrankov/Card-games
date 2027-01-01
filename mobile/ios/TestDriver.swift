@@ -35,11 +35,21 @@ enum TestDriver {
                 forIdentifier: "offline", encodedContentRuleList: #"[{"trigger":{"url-filter":"^http"},"action":{"type":"block"}},{"trigger":{"url-filter":"^ws"},"action":{"type":"block"}}]"#) { content.add(list) }
             return "true"
         }
-        // What covers the page: the class of Google's full-screen ad. `close` takes it away.
+        // What covers the page: the class of Google's full-screen ad. `close` presses its × (there after some seconds).
         let root = web.window?.rootViewController
         guard let shown = root?.presentedViewController else { return "null" }
-        if ask["close"] as? Bool == true { await shown.dismiss(animated: false) }
+        if ask["close"] as? Bool == true {
+            let buttons = controls(in: shown.view)
+            NSLog("TestDriver: %@", buttons.map { "\(type(of: $0)) \($0.convert($0.bounds, to: nil))" }.joined(separator: ", "))
+            buttons.forEach { $0.sendActions(for: .touchUpInside) }
+            if buttons.isEmpty { root?.dismiss(animated: false) }
+        }
         return "\"\(type(of: shown))\""
+    }
+
+    private static func controls(in view: UIView) -> [UIControl] {
+        guard !view.isHidden, view.alpha > 0.01 else { return [] }
+        return (view as? UIControl).map { [$0] } ?? view.subviews.flatMap(controls)
     }
 }
 #endif

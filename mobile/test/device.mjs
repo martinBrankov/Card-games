@@ -81,7 +81,7 @@ async function connect() {
     await until('the WebView', async () => {
         adb('forward', `tcp:${PORT}`, `localabstract:webview_devtools_remote_${pid}`);
         const pages = await (await fetch(`http://127.0.0.1:${PORT}/json/list`)).json();
-        const page = pages.find((p) => p.type === 'page');
+        const page = pages.find((p) => p.type === 'page' && p.url.startsWith('https://gamuko.com/')); // Google's SDK has hidden pages of its own
         if (!page) return false;
         socket = new WebSocket(page.webSocketDebuggerUrl);
         await new Promise((resolve, reject) => Object.assign(socket, { onopen: resolve, onerror: () => reject(new Error('DevTools refused')) }));
