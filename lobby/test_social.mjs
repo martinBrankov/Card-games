@@ -9,8 +9,9 @@ const stub = {
     setup(build) {
         build.onResolve({ filter: /\/supabaseAuth$/ }, () => ({ path: 'auth', namespace: 'stub' }));
         build.onResolve({ filter: /\/elements$/ }, () => ({ path: 'elements', namespace: 'stub' })); // no Pixi here
+        build.onResolve({ filter: /\/components$/ }, () => ({ path: 'components', namespace: 'stub' }));
         build.onLoad({ filter: /.*/, namespace: 'stub' }, ({ path }) => ({
-            contents: path === 'auth' ? 'export const supabaseAccessToken = async () => "token"; export const supabaseSession = async () => null;' : 'export class Avatar {}; export const turnColour = () => "red";',
+            contents: path === 'components' ? 'export class TextPlate {};' : path === 'auth' ? 'export const supabaseAccessToken = async () => "token"; export const supabaseSession = async () => null;' : 'export class Avatar {}; export const turnColour = () => "red";',
         }));
     },
 };
