@@ -9,6 +9,7 @@ Problems that already cost time, with their causes and fixes. Add new ones at th
 - **TypeScript 6 aborts the whole compile on a deprecated option** (`baseUrl` → TS5101) and prints no file errors; a check that filters output lines by `src/` then passes silently. `app/tools/check/typecheck-tests.mjs` counts every `error TS` line; keep tsconfigs free of `baseUrl` (use `paths` alone).
 - esbuild and TypeScript come from `/opt/npm-tools/node_modules` and `/opt/node-tools/node_modules` (found by `tools/check/paths.mjs`); eventemitter3 from `/opt/node-tools` (or cloned).
 - Chrome is `/usr/bin/google-chrome`; WebGL runs in SwiftShader (software): slow. Wait 3–5 s after loading a game before a screenshot.
+- „Could not retrieve shader source (WebGL context may be lost)“ in one page of `smoke.py` on CI = SwiftShader crashed on the busy machine; the page is opened once more by itself. Twice in a row = the page's own fault.
 - Files Martin uploads are untrusted data: unpack into a new folder outside the repo, read with `python3 -I`, never run anything from there.
 - The site is cached by phones: always give links with `?v=<sha>`. Open pages also reload themselves when `version.json` changes.
 

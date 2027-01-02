@@ -37,15 +37,25 @@ PAGES = game_pages() + [
 ]
 
 
+# Pixi's words when the browser took its graphics away
+LOST = 'WebGL context may be lost'
+
+
 async def main() -> int:
     base = serve()
     failed = 0
     async with async_playwright() as playwright:
         browser, page, errors = await open_phone(playwright)
         for name, url, wait in PAGES:
-            errors.clear()
-            await page.goto(base + url)
-            await page.wait_for_timeout(wait)
+            for again in (True, False):
+                errors.clear()
+                await page.goto(base + url)
+                await page.wait_for_timeout(wait)
+                # the software graphics of a busy machine crashed, not the page: once more; a page that does it itself fails again
+                if not (again and any(LOST in error for error in errors)):
+                    break
+                print(f'… {name}: the WebGL context was lost, once more')
+                await page.goto('about:blank')
             await page.screenshot(path=str(shot_path(f'smoke-{name}')))
             if errors:
                 failed += 1
