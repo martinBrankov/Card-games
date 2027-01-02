@@ -9,11 +9,12 @@ import { ask, inFleet } from './hub.mjs';
 import { seatHash } from './seat-hash.mjs';
 import { TABLE_GAMES, processOf, socketUrl } from './games.mjs';
 
-// The games of this process (build.mjs): one with a server of its own, or many at the common tables.
+// The games of this process (games.mjs, build.mjs): some with a server of their own, the others at the common tables.
 const GAMES = Object.keys(engines);
-/** The common tables (app/src/game/online): their messages are not signed one by one, and a moving game sends many. */
-const tables = TABLE_GAMES.includes(GAMES[0]);
-const LIMIT = !tables ? { messages: 40, pending: 16 } : processOf(GAMES[0]) === 'arcade' ? { messages: 700, pending: 80 } : { messages: 150, pending: 30 };
+/** At the common tables (app/src/game/online)? */
+const atTables = (game) => TABLE_GAMES.includes(game);
+/** Messages of one player: in 10 s, and waiting. A moving game at the tables sends many. */
+const limitOf = (game) => (!atTables(game) ? { messages: 40, pending: 16 } : processOf(game) === 'arcade' ? { messages: 700, pending: 80 } : { messages: 150, pending: 30 });
 /** A session is asked about this often, ms: so long may a stopped game or operator go on for whoever plays already. */
 const CHECK_MS = Number(process.env.SESSION_CHECK_MS || 30000);
 /** With money at stake: this often and before every message. */
@@ -29,7 +30,7 @@ function complain(error) {
 }
 /** The bots of a pool's tables: asked again this often, ms. */
 const BOTS_MS = 10000;
-if (tables) {
+if (GAMES.some(atTables)) {
     // Shuffles and dice of every game, also where its rules take the default: from the system's random source.
     const numbers = new Uint32Array(2048);
     let next = numbers.length;
@@ -61,7 +62,7 @@ const played = new Map(
         url.searchParams.set('server', socketUrl(port, game));
         const pools = new Map();
         matchmaker(game, pools, (operator) => ask('policy', '/resolve', { game, operator, table: true }));
-        if (tables) tablePersonas(game, pools);
+        if (atTables(game)) tablePersonas(game, pools);
         return [game, { game, pools, rated: ratings(game), url: url.href }];
     }),
 );
@@ -71,17 +72,16 @@ async function refreshBots(game, group) {
     const members = [...new Set(group.members.values())];
     if (!group.private && members.length) group.bots = await allowed(game, members);
 }
-if (tables)
+if (GAMES.some(atTables))
     setInterval(() => {
-        for (const { game, pools } of played.values()) for (const group of pools.values()) void refreshBots(game, group);
+        for (const { game, pools } of played.values()) if (atTables(game)) for (const group of pools.values()) void refreshBots(game, group);
     }, BOTS_MS).unref();
 
 const sessionOf = (req) => /(?:^|; *)session=([\w-]{43})(?:;|$)/.exec(req.headers.cookie || '')?.[1];
 const poolOf = (identity) => identity.room || identity.variant ? JSON.stringify([identity.pool, identity.room, identity.variant]) : identity.pool;
 
 const server = listen(port, async (route, authorization, body, res, req) => {
-    // the proxy sends /games/<game>/enter to /enter of a process with one game
-    const enter = /^GET \/games\/([\w-]+)\/enter$/.exec(route)?.[1] ?? (route === 'GET /enter' ? GAMES[0] : undefined);
+    const enter = /^GET \/games\/([\w-]+)\/enter$/.exec(route)?.[1];
     if (enter) {
         requireThat(played.has(enter), 404);
         res.setHeader('Content-Type', 'text/html; charset=utf-8');
@@ -209,6 +209,7 @@ let sockets = 0;
 function attach(ws, identity, token, { game, pools, rated }) {
     // Only the signed-in ticket determines the queue. Never take a room id from a websocket frame.
     const pool = poolOf(identity);
+    const limit = limitOf(game);
     if (!pools.has(pool)) {
         const group = { privateBots: identity.privateBots ?? 0, private: !!identity.room, connections: 0, members: new Map(), /** Who came, for `seated`: now connected, and everybody. */ players: new Map(), seats: new Map(), bots: { enabled: false, delay: 10 } };
         group.engine = engines[game]({ private: group.private, privateBots: group.privateBots, players: identity.privatePlayers, variant: identity.variant, random: () => randomInt(2 ** 40) / 2 ** 40, bots: () => ({ enabled: group.bots.enabled, delay: group.bots.delay * 1000 }) });
@@ -219,7 +220,7 @@ function attach(ws, identity, token, { game, pools, rated }) {
     group.members.set(socket, identity.operator);
     group.players.set(socket, identity);
     if (group.engine.openTable) group.seats.set(identity.player + '\n' + identity.operator, identity);
-    if (tables) void refreshBots(game, group);
+    if (atTables(game)) void refreshBots(game, group);
     rated.watch(group.engine);
     group.connections++;
     let closed = false,
@@ -304,7 +305,7 @@ function attach(ws, identity, token, { game, pools, rated }) {
     }
     function enqueue(text) {
         if (closed) return;
-        if (++pending > LIMIT.pending) return stop();
+        if (++pending > limit.pending) return stop();
         queue = queue
             .then(async () => {
                 if (closed) return;
@@ -341,7 +342,7 @@ function attach(ws, identity, token, { game, pools, rated }) {
             messages = 0;
             windowStart = Date.now();
         }
-        if (++messages > LIMIT.messages) return stop();
+        if (++messages > limit.messages) return stop();
         enqueue(text);
     });
     ws.onClose(stop);

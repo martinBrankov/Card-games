@@ -1,4 +1,4 @@
-# The slots of the instances on this machine (server/platform/instance.mjs): /s92/games/chess → port 9209 and so on, the
+# The slots of the instances on this machine (server/platform/instance.mjs): /s92/games/chess → port 9213 and so on, the
 # offsets of server/platform/games.mjs. An instance that runs keeps its slot; a new version starts in a free one.
 # Used by Caddyfile (the hub) and Caddyfile.instance (another machine). stream_close_delay: who plays keeps the
 # connection when these files change.
@@ -11,11 +11,26 @@
 		}
 	}
 }
+# A game that went to another service: an instance from before still has it on the old port, and whoever plays there stays
+# there. (`slot-game` is enough once no such instance runs.)
+(slot-moved) {
+	handle /s{args[0]}/games/{args[1]}* {
+		uri strip_prefix /s{args[0]}
+		reverse_proxy 127.0.0.1:{args[0]}{args[2]} 127.0.0.1:{args[0]}{args[3]} {
+			header_up Host {upstream_hostport}
+			lb_policy first
+			lb_try_duration 5s
+			lb_try_interval 100ms
+			fail_duration 30s
+			stream_close_delay 1h
+		}
+	}
+}
 (slot) {
-	import slot-game {args[0]} associations 02
-	import slot-game {args[0]} flight 03
-	import slot-game {args[0]} chess 09
-	import slot-game {args[0]} belot 10
+	import slot-moved {args[0]} associations 02 13
+	import slot-moved {args[0]} flight 03 14
+	import slot-moved {args[0]} chess 09 13
+	import slot-moved {args[0]} belot 10 13
 	import slot-game {args[0]} billiards 14
 	import slot-game {args[0]} snooker 14
 	import slot-game {args[0]} cannons 14

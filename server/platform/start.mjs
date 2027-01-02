@@ -1,4 +1,4 @@
-import { engineRegistry, processes, withBots } from './games.mjs';
+import { engineRegistry, processOf, processes, withBots } from './games.mjs';
 import { casinoStack } from './stack.mjs';
 import { spawn, execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
@@ -114,9 +114,9 @@ run('policy.mjs', {
 run('auth.mjs', { ...common, ...sandbox, GAMES: enabled.join(','), OPERATOR_KEYS: JSON.stringify(operators) });
 for (const { name, port } of processes(games))
     run('.build/' + name + '.mjs', {
-        ...(name === 'flight' ? {} : bots),
+        ...bots,
         ...common,
-        ...(name === 'flight' ? stack?.game : {}),
+        ...(name === processOf('flight') ? stack?.game : {}),
         GAME_PORT: base + port,
         CLIENT_URL: demo || practice ? 'http://127.0.0.1:' + (base + 11) + '/' : process.env.CLIENT_URL || 'http://127.0.0.1:5173/',
     });

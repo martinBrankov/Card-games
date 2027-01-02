@@ -47,7 +47,7 @@ let draining = false;
 let ending = false;
 function run({ name, port }) {
     const child = spawn(process.execPath, [join(resolve(process.env.BUNDLES), name + '.mjs')],
-        { env: { ...env, GAME_PORT: String(base + port), ...(name === 'flight' ? { BOT_PORT: '' } : {}) }, stdio: ['ignore', 'inherit', 'inherit', 'ipc'] });
+        { env: { ...env, GAME_PORT: String(base + port) }, stdio: ['ignore', 'inherit', 'inherit', 'ipc'] });
     const state = { child, ready: false, last: null };
     children.set(name, state);
     child.on('message', (message) => {

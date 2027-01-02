@@ -29,7 +29,7 @@ new_version() {
 
 # What an instance runs from, and what the hub runs from: their bundles, their scripts (they run as they are) and the
 # files those read at the start. A part whose files did not change goes on.
-instance_files() { (cd "$DIR" && cat server/platform/.build/arcade.mjs server/platform/.build/associations.mjs server/platform/.build/belot.mjs server/platform/.build/chess.mjs server/platform/.build/flight.mjs server/platform/.build/tables.mjs server/platform/instance.mjs server/platform/games.mjs server/platform/http.mjs 2>/dev/null) | sha256sum | cut -d' ' -f1; }
+instance_files() { (cd "$DIR" && cat server/platform/.build/arcade.mjs server/platform/.build/tables.mjs server/platform/instance.mjs server/platform/games.mjs server/platform/http.mjs 2>/dev/null) | sha256sum | cut -d' ' -f1; }
 platform() { (cd "$DIR" && cat server/platform/.build/bots.mjs server/platform/*.mjs server/platform/bots/*.mjs server/platform/package-lock.json server/platform/supabase-ca.crt app/scripts/games.mjs app/scripts/picture-sizes.mjs app/src/game/*/game.json shared/supabase.json shared/flags.ts shared/siteRules.ts shared/houseAds.ts 2>/dev/null) | sha256sum | cut -d' ' -f1; }
 
 # Starts an instance of the code in $DIR, unless the newest one that runs is the same. Every slot still has players: the

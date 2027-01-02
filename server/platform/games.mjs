@@ -1,40 +1,46 @@
 /**
- * The games at the common tables (app/src/game/online, `<folder>/online.ts`): one process holds many of them, so that a
- * small server can hold them all. `tables`: games in turns. `arcade`: games with physics; their work may not hold up the
- * others, nor the others theirs. A name with another folder: `id:folder`.
+ * The services the games run in: one process each, with a port of its own. The games share two of them to save memory
+ * (Martin, 2.1.2027); two, because a game that computes all the time may not hold up the others, nor they it.
+ *   tables  games in turns: cards, boards, words
+ *   arcade  games that move by themselves: physics, the flight
+ *
+ * A game that needs a service of its own (many players, much work) gets a line here with a free port, and leaves the
+ * line it was in: `chess: { port: 9, games: 'chess' }`. Then also: its port in server/deploy/slots.caddy and its bundle
+ * in `instance_files` of server/deploy/update.sh (test/deploy.test.mjs says what is missing).
+ * A name with another folder: `id:folder`.
  */
-const TABLES = {
-    tables: `santase bridge 358:threefiveeight hearts spades rummy canasta macao black-peter war poker holdem omaha svara runes
-        dama morris battleship ludo tabla reversi tic-tac-toe connect-four dominoes gomoku halma xiangqi shogi estates
-        word-board go mancala ladders dots`,
-    arcade: 'billiards snooker cannons curling penalties air-hockey table-tennis',
+const SERVICES = {
+    tables: {
+        port: 13,
+        games: `chess belot associations santase bridge 358:threefiveeight hearts spades rummy canasta macao black-peter war
+            poker holdem omaha svara runes dama morris battleship ludo tabla reversi tic-tac-toe connect-four dominoes gomoku
+            halma xiangqi shogi estates word-board go mancala ladders dots`,
+    },
+    arcade: { port: 14, games: 'flight billiards snooker cannons curling penalties air-hockey table-tennis' },
 };
-/** Bets with chips: no bot-players there, only bots marked „Бот“ (Martin: never in games with stakes). */
-const STAKES = ['poker', 'holdem', 'omaha', 'svara'];
-const PORTS = { tables: 13, arcade: 14 };
-const shared = Object.entries(TABLES).flatMap(([process, list]) =>
-    list.split(/\s+/).map((entry) => {
-        const [id, folder = id] = entry.split(':');
-        return [id, { process, folder, port: PORTS[process], bots: true, personas: !STAKES.includes(id) }];
-    }),
-);
+/** Games with a server class of their own (`<game>/server`); all the others play at the common tables (app/src/game/online). */
+const ENGINES = { chess: 'ChessServer', belot: 'BelotServer', associations: 'AssociationsServer', flight: 'FlightServer' };
+/** No bots: everybody plays the same round. */
+const NO_BOTS = ['flight'];
+/** No bot-players, only bots marked „Бот“: bets with chips (Martin: never in games with stakes), rooms with a code. */
+const NO_PERSONAS = ['poker', 'holdem', 'omaha', 'svara', 'associations', 'flight'];
 
 /**
- * Stable public offsets for locally deployed game processes. Shared by launch and orchestration. `engine`: a server of
- * its own in the game's folder (`<game>/server`), else the common tables. `bots`: bots may take free seats; `personas`:
- * also bot-players, who pass for people (bots/roster.mjs).
+ * Every game with a server: `process` = its service, `port` = the service's offset from the base port, `engine` = its own
+ * server class. `bots`: bots may take free seats; `personas`: also bot-players, who pass for people.
  */
-export const engineRegistry = {
-    associations: { engine: 'AssociationsServer', port: 2, bots: true },
-    flight: { engine: 'FlightServer', port: 3 },
-    chess: { engine: 'ChessServer', port: 9, bots: true, personas: true },
-    belot: { engine: 'BelotServer', port: 10, bots: true, personas: true },
-    ...Object.fromEntries(shared),
-};
+export const engineRegistry = Object.fromEntries(
+    Object.entries(SERVICES).flatMap(([process, { port, games }]) =>
+        games.split(/\s+/).map((entry) => {
+            const [id, folder = id] = entry.split(':');
+            return [id, { process, port, folder, engine: ENGINES[id], bots: !NO_BOTS.includes(id), personas: !NO_PERSONAS.includes(id) }];
+        }),
+    ),
+);
 /** The games at the common tables. */
-export const TABLE_GAMES = shared.map(([id]) => id);
+export const TABLE_GAMES = Object.keys(engineRegistry).filter((id) => !ENGINES[id]);
 /** The bundle a game runs in (`.build/<name>.mjs`). */
-export const processOf = (game) => engineRegistry[game].process ?? game;
+export const processOf = (game) => engineRegistry[game].process;
 /** The processes for `games`: `{ name, games, port }`. */
 export function processes(games) {
     const out = new Map();
@@ -55,8 +61,7 @@ export const withBots = (games) => games.some((game) => engineRegistry[game]?.bo
 export function launchUrl(base, game, ticket, publicUrl = process.env.PUBLIC_URL) {
     if (!Object.hasOwn(engineRegistry, game)) throw Error('Unsupported game');
     if (publicUrl) return new URL('games/' + game + '/enter', publicUrl).href + '#' + ticket;
-    const path = engineRegistry[game].process ? '/games/' + game + '/enter' : '/enter';
-    return 'http://127.0.0.1:' + (base + engineRegistry[game].port) + path + '#' + ticket;
+    return 'http://127.0.0.1:' + (base + engineRegistry[game].port) + '/games/' + game + '/enter#' + ticket;
 }
 
 /** The WebSocket address of a game for the play page: public (wss://) behind PUBLIC_URL, else the local port. */

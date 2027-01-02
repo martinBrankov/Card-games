@@ -35,7 +35,8 @@ test('update.sh starts a new instance when something changed that one runs from,
 
 test('Caddy sends every game of every slot to its port', () => {
     const slots = readFileSync(resolve(REPO, 'server/deploy/slots.caddy'), 'utf8');
-    const ports = Object.fromEntries([...slots.matchAll(/import slot-game \{args\[0\]\} (\S+) (\d\d)/g)].map((m) => [m[1], Number(m[2])]));
+    // `slot-moved <game> <old port> <port>`: the last one counts
+    const ports = Object.fromEntries([...slots.matchAll(/import slot-(?:game|moved) \{args\[0\]\} (\S+)(?: \d\d)? (\d\d)$/gm)].map((m) => [m[1], Number(m[2])]));
     for (const [game, { port }] of Object.entries(engineRegistry)) {
         // the longest path that fits wins; "" takes the rest
         const fits = Object.keys(ports).filter((name) => name !== '""' && game.startsWith(name));
@@ -79,7 +80,7 @@ test('update.sh: the hub starts anew when one of its files changed; the games ge
         git(origin, 'commit', '-q', '-m', 'x');
         return git(origin, 'rev-parse', 'HEAD');
     };
-    write({ 'server/platform/policy.mjs': '1', 'server/platform/bots/main.mjs': '1', 'server/platform/package-lock.json': '1', 'app/src/game/chess/game.json': '1', 'app/src/game/chess/ChessGame.ts': '1', 'shared/siteRules.ts': '1', 'server/platform/instance.mjs': '1', 'server/platform/games.mjs': '1', 'server/platform/http.mjs': '1', 'server/platform/.build/chess.mjs': '1', '.gitignore': 'node_modules\n' });
+    write({ 'server/platform/policy.mjs': '1', 'server/platform/bots/main.mjs': '1', 'server/platform/package-lock.json': '1', 'app/src/game/chess/game.json': '1', 'app/src/game/chess/ChessGame.ts': '1', 'shared/siteRules.ts': '1', 'server/platform/instance.mjs': '1', 'server/platform/games.mjs': '1', 'server/platform/http.mjs': '1', 'server/platform/.build/tables.mjs': '1', '.gitignore': 'node_modules\n' });
     git(dir, 'clone', '-q', origin, server);
     git(server, 'config', 'core.autocrlf', 'false');
     mkdirSync(join(server, 'server/platform/node_modules/pg'), { recursive: true });
@@ -120,13 +121,13 @@ case "$1" in kill) echo "$@" >> '${path(log)}';; restart) : > "${path(active)}/$
     for (const file of ['server/platform/policy.mjs', 'server/platform/bots/main.mjs', 'shared/siteRules.ts', 'app/src/game/chess/game.json'])
         assert.equal(update({ [file]: '2' }), 'restart card-platform', file);
     assert.equal(update({ 'app/src/game/chess/ChessGame.ts': '3' }), '', 'a file nothing here runs from');
-    assert.equal(update({ 'server/platform/.build/chess.mjs': '2' }), instance(93), 'new rules of a game: beside the old one');
-    assert.equal(readFileSync(join(dir, 'instances/92/bundles/chess.mjs'), 'utf8'), '1', 'whose files stay');
-    assert.equal(readFileSync(join(dir, 'instances/93/bundles/chess.mjs'), 'utf8'), '2');
+    assert.equal(update({ 'server/platform/.build/tables.mjs': '2' }), instance(93), 'new rules of a game: beside the old one');
+    assert.equal(readFileSync(join(dir, 'instances/92/bundles/tables.mjs'), 'utf8'), '1', 'whose files stay');
+    assert.equal(readFileSync(join(dir, 'instances/93/bundles/tables.mjs'), 'utf8'), '2');
     assert.match(readFileSync(join(etc, 'slot-93.env'), 'utf8'), /^SLOT=93\nVERSION=[0-9a-f]{8}\nBUNDLES=bundles\nPUBLIC_URL=https:\/\/api\.gamuko\.com\/s93\/\n/);
-    for (const n of [3, 4]) assert.equal(update({ 'server/platform/.build/chess.mjs': String(n) }), instance(91 + n));
-    assert.equal(update({ 'server/platform/.build/chess.mjs': '5' }), '', 'every slot has players: it waits');
+    for (const n of [3, 4]) assert.equal(update({ 'server/platform/.build/tables.mjs': String(n) }), instance(91 + n));
+    assert.equal(update({ 'server/platform/.build/tables.mjs': '5' }), '', 'every slot has players: it waits');
     rmSync(join(active, 'card-instance@92')); // the oldest one is empty
     assert.equal(update({ 'README.md': '1' }), instance(92));
-    assert.equal(readFileSync(join(dir, 'instances/92/bundles/chess.mjs'), 'utf8'), '5');
+    assert.equal(readFileSync(join(dir, 'instances/92/bundles/tables.mjs'), 'utf8'), '5');
 });

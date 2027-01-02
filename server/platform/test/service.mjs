@@ -6,6 +6,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { engineRegistry } from '../games.mjs';
 
 export const PLATFORM = fileURLToPath(new URL('../', import.meta.url));
 export const key = (letter) => letter.repeat(40);
@@ -37,7 +38,7 @@ export function bundle(t, id, games = [id === 'bots' ? 'chess' : id]) {
     const out = '.build/test-' + process.pid; // the test files run side by side
     execFileSync(process.execPath, ['build.mjs', '--no-site', ...games], { cwd: PLATFORM, env: { ...process.env, BUILD_OUT: out } });
     t.after(() => remove(join(PLATFORM, out)));
-    return out + '/' + id + '.mjs';
+    return out + '/' + (engineRegistry[id]?.process ?? id) + '.mjs';
 }
 
 /** A free port of this computer. */

@@ -10,6 +10,7 @@ import threading
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import parse_qs
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError
 
@@ -57,12 +58,16 @@ def pick(ui, op):
     ui.locator('#operator').select_option(op)
 
 
+# The two services of the games (games.mjs).
+PORTS = {'flight': 14}
+
+
 def launch(op, game='associations', expected=200, player='same-id'):
     return call(auth + '/v1/launch', keys[op], {'game': game, 'player': player, 'operator': 'X', 'name': op + '_' + player}, expected)
 
 
 def connect(browser, op, game='associations', player='same-id'):
-    port = base + {'associations':2, 'flight':3, 'chess':9, 'belot':11}[game]
+    port = base + PORTS.get(game, 13)
     url = f'http://127.0.0.1:{port}/games/{game}'
     ticket = launch(op, game, player=player)['ticket']
     page = browser.new_page()
@@ -89,7 +94,7 @@ def send(page, command, **payload):
 
 
 def check_client(browser, game):
-    port = base + {'associations':2, 'flight':3, 'chess':9, 'belot':11}[game]
+    port = base + PORTS.get(game, 13)
     page = browser.new_page(viewport={'width': 390, 'height': 844})
     errors, replies = [], []
     page.on('pageerror', lambda e: errors.append(str(e)))
@@ -99,7 +104,7 @@ def check_client(browser, game):
     rivals = [connect(browser, 'Z', game, f'rival{i}') for i in range({'chess': 1, 'belot': 3}.get(game, 0))]
     for rival in rivals:
         assert 'error' not in send(rival, game+':join')
-    page.goto(f'http://127.0.0.1:{port}/enter#{ticket}')
+    page.goto(f'http://127.0.0.1:{port}/games/{game}/enter#{ticket}')
     page.wait_for_url('**/play.html?**')
     page.wait_for_selector('canvas', state='attached', timeout=10000)  # Belot's own table covers it
     for _ in range(60):
@@ -476,7 +481,7 @@ def check(browser):
     launch('Z')
     launch('X', 'flight', 403)
     ticket = launch('X')['ticket']
-    call(f'http://127.0.0.1:{base+3}/games/flight', ticket, {}, 403)
+    call(f'http://127.0.0.1:{base+14}/games/flight', ticket, {}, 403)
     print('OK admin, default deny, revision conflict, duplicate rows, altered game')
     x, z, n = [connect(browser, op) for op in 'XZN']
     created = send(x, 'room:create', name='Anna')['payload']
@@ -556,11 +561,23 @@ def check(browser):
             check_client(browser, game)
 
 
+class Clients(SimpleHTTPRequestHandler):
+    """The clients of single games, a folder each, as one site: /play.html?game=chess is /chess/play.html."""
+    def do_GET(self):
+        page, _, query = self.path.partition('?')
+        game = parse_qs(query).get('game', [''])[0]
+        if page != '/play.html' or not game:
+            return super().do_GET()
+        self.send_response(302)
+        self.send_header('Location', f'/{game}{self.path}')
+        self.end_headers()
+
+
 if __name__ == '__main__':
     subprocess.run(['node', 'build.mjs'], cwd=root, check=True)
     client = f'http://127.0.0.1:{base+4}'
     if '--web' in sys.argv:
-        handler = partial(SimpleHTTPRequestHandler, directory=root / '.build/web')
+        handler = partial(Clients, directory=root / '.build/web')
         httpd = ThreadingHTTPServer(('127.0.0.1', base+4), handler)
         threading.Thread(target=httpd.serve_forever, daemon=True).start()
     with tempfile.TemporaryDirectory() as temp:
@@ -596,10 +613,10 @@ if __name__ == '__main__':
                     PLAYERS_DB=str(Path(temp)/'players.db'),PERSONAS='200',PERSONA_FLOOR='40')
             service('policy.mjs', OPERATORS=json.dumps(list(keys)),**options)
             service('auth.mjs')
-            for i, game in [(2,'associations'),(3,'flight'),(9,'chess'),(11,'belot')]:
-                url = client + '/' + game + '/' if '--web' in sys.argv else host
-                service(f'.build/{game}.mjs', GAME_PORT=str(base+i), CLIENT_URL=url, GAME_KEY=casino,
-                        SETTLEMENT_DB=str(Path(temp)/'flight.sqlite') if game=='flight' and '--casino' in sys.argv else '')
+            url = client + '/' if '--web' in sys.argv else host
+            for i, name in [(13,'tables'),(14,'arcade')]:
+                service(f'.build/{name}.mjs', GAME_PORT=str(base+i), CLIENT_URL=url, GAME_KEY=casino,
+                        SETTLEMENT_DB=str(Path(temp)/'flight.sqlite') if name=='arcade' and '--casino' in sys.argv else '')
             with sync_playwright() as pw:
                 browser = pw.chromium.launch(executable_path=os.getenv('CHROME'))
                 check(browser)

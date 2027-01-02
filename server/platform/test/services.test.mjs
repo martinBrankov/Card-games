@@ -49,16 +49,16 @@ test('keys: compared whole, a short or missing one stops the service', () => {
 test('files and addresses of the games', () => {
     assert.ok(readFileSync(repoFile('shared/flags.json')));
     assert.throws(() => repoFile('shared/no-such-file.json'), /Missing/);
-    assert.equal(launchUrl(9120, 'chess', 't1', ''), 'http://127.0.0.1:9129/enter#t1');
+    assert.equal(launchUrl(9120, 'chess', 't1', ''), 'http://127.0.0.1:9133/games/chess/enter#t1');
     assert.equal(launchUrl(9120, 'chess', 't1', 'https://api.gamuko.com/'), 'https://api.gamuko.com/games/chess/enter#t1');
     assert.throws(() => launchUrl(9120, 'constructor', 't1'), /Unsupported/);
     assert.equal(socketUrl(9129, 'chess', ''), 'ws://127.0.0.1:9129/games/chess');
     assert.equal(socketUrl(9129, 'chess', 'https://api.gamuko.com/'), 'wss://api.gamuko.com/games/chess');
     assert.equal(launchUrl(9120, 'santase', 't1', ''), 'http://127.0.0.1:9133/games/santase/enter#t1');
-    // every process has a port of its own; the games of the common tables share theirs
+    // every process has a port of its own; the games share two of them
     const running = processes(Object.keys(engineRegistry));
     const ports = running.map((e) => e.port);
-    assert.deepEqual(running.map((e) => e.name).sort(), ['arcade', 'associations', 'belot', 'chess', 'flight', 'tables']);
+    assert.deepEqual(running.map((e) => e.name).sort(), ['arcade', 'tables']);
     assert.equal(new Set(ports).size, ports.length);
 });
 
