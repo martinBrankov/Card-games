@@ -92,6 +92,7 @@ delete services.dispatcher;
 delete services.gateway.DISPATCHER_PORT;
 // The settings (global and per operator) in a local file: the demo needs no Supabase database.
 services.settings.SITE_SQLITE = cwd + '.local/' + (practice ? 'practice-' : '') + 'site.sqlite';
+services.coins.COINS_DB = cwd + '.local/' + (practice ? 'practice-' : '') + 'coins.sqlite';
 Object.assign(services.gateway, stack?.report);
 if (!demo && !practice) for (const service of [services.gateway, services.auth]) delete service.PREVIEW_KEY;
 // Bot-players (personas) with local ids.

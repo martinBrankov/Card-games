@@ -252,7 +252,8 @@ with sync_playwright() as pw:
     assert writes[1][1] == {
         'flags': {'multiplayer': {'all': True, 'groups': {}, 'categories': {}, 'games': {'tabla': False}},
                   'ads': {'all': True, 'groups': {'bez-reklami': False}, 'categories': {'kids': False, 'casino': False},
-                          'games': {'chess': False, 'roulette': True}}},
+                          'games': {'chess': False, 'roulette': True}},
+                  'coins': {'all': False, 'groups': {}, 'categories': {}, 'games': {}}},
         'groups': {'bez-reklami': {'name': 'Без реклами', 'members': ['Martin', 'иван_2']}},
     }, writes[1]
     # Skins: for all games, a category and a game; the search shows only games; saved with the flags.

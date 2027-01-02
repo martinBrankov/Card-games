@@ -31,6 +31,9 @@ export type PayloadArgs<T> = [T] extends [void] ? [] : [payload: T];
 export class SignalBus<M extends SignalMap = Record<string, unknown>> {
     private readonly subject = new Subject<Signal>();
 
+    /** Asked before every signal; false = it is not sent (core asks the player first and sends it again). */
+    gate?: (signal: Signal) => boolean;
+
     /** Every signal, with its metadata. */
     readonly signals$: Observable<Signal> = this.subject.asObservable();
 
@@ -39,9 +42,9 @@ export class SignalBus<M extends SignalMap = Record<string, unknown>> {
         this.send({ type, payload: args[0] });
     }
 
-    /** Emit a raw signal (with source / target). Ignored after `close()`. */
+    /** Emit a raw signal (with source / target). Ignored after `close()`, held back by `gate`. */
     send(signal: Signal): void {
-        if (!this.subject.closed) this.subject.next(signal);
+        if (!this.subject.closed && (!this.gate || this.gate(signal))) this.subject.next(signal);
     }
 
     /** Payloads of one signal type. */

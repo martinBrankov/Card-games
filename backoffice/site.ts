@@ -176,7 +176,7 @@ function adopt(lobby: LobbyConfig, flagsValue: unknown, rulesValue: unknown) {
     flagsBase = JSON.stringify(storedFlags(flagsValue));
     rulesBase = JSON.stringify(parseRules(rulesValue));
     data = editable(lobby);
-    flags = withEveryFlag(parseFlags(flagsValue));
+    flags = withEveryFlag(parseFlags(flagsValue), scope === GLOBAL);
     rules = parseRules(rulesValue);
     clean = JSON.stringify(data);
     cleanFlags = JSON.stringify(flags);
@@ -187,7 +187,7 @@ function adopt(lobby: LobbyConfig, flagsValue: unknown, rulesValue: unknown) {
         const saved = JSON.parse(sessionStorage.getItem(storage()) || 'null');
         // Each part of the draft is kept only while it differs, and applies only to the version it was made from.
         if (saved?.data && saved.base === base) data = saved.data;
-        if (saved?.flags && saved.flagsBase === flagsBase) flags = withEveryFlag(parseFlags(saved.flags));
+        if (saved?.flags && saved.flagsBase === flagsBase) flags = withEveryFlag(parseFlags(saved.flags), scope === GLOBAL);
         if (saved?.rules && saved.rulesBase === rulesBase) rules = parseRules(saved.rules);
         if ((saved?.data && saved.base !== base) || (saved?.flags && saved.flagsBase !== flagsBase) || (saved?.rules && saved.rulesBase !== rulesBase)) {
             notice = 'Има нова версия. Старата чернова не е приложена.';

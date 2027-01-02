@@ -79,8 +79,8 @@ function placeFiles() {
     const list = join(MOBILE, '.build/banners.json');
     if (!existsSync(list)) fail('Run first: node lobby/build.mjs && python3 mobile/banners.py');
     const inside = new Set([...builtIn.flatMap(filesOf), ...JSON.parse(readFileSync(list, 'utf8')).map((name) => 'lobby/banners/' + name),
-        // our sponsor's pictures (shared/houseAds.ts)
-        ...readdirSync(BANNERS).filter((name) => /^brami-.*\.jpg$/.test(name)).map((name) => 'lobby/banners/' + name)]);
+        // our sponsor's pictures (shared/houseAds.ts) and the coin
+        ...readdirSync(BANNERS).filter((name) => /^(brami-.*\.jpg|lobby-coin\.webp)$/.test(name)).map((name) => 'lobby/banners/' + name)]);
     for (const path of inside) {
         mkdirSync(dirname(join(WWW, path)), { recursive: true });
         copyFileSync(sourceOf(path), join(WWW, path));

@@ -4,6 +4,7 @@ import { gameInfo } from '@app/core/game/catalog';
 import { watchInvites } from '../../../shared/social';
 import { playsOnline } from '../../../shared/siteApi';
 import { authMode, account, AccountError, ExistingProfile, localProfiles, passwordMinimum, savedNames } from '../model/auth';
+import { Coins } from '../../../shared/coins';
 import { h, initial } from './dom';
 
 type Mode = 'login' | 'register';
@@ -34,7 +35,7 @@ function resumeGame(): string | null {
 }
 
 /** The account buttons and their dialog. Nobody has to sign in: a guest opens every game. */
-export function mountAccount(header: HTMLElement): void {
+export function mountAccount(header: HTMLElement, coins: { on: (name: string) => boolean; icon: string | null }): void {
     const bar = h('div', { class: 'account-bar' });
     const dialog = h('dialog', { class: 'account-dialog', 'aria-labelledby': 'account-title' });
     const title = h('h2', { id: 'account-title' });
@@ -79,6 +80,7 @@ export function mountAccount(header: HTMLElement): void {
             const profile = h('a', { class: 'account-profile', href: 'profile.html' + (version ? '?v=' + encodeURIComponent(version) : '') },
                 initial(next.name), h('span', { class: 'account-label' }, h('small', {}, 'Профил'), ' ', name));
             bar.replaceChildren(profile);
+            if (social && coins.on(next.name)) void showCoins(next.name, profile.href);
             if (social) stop = watchInvites(false,id => gameInfo(id)?.name ?? id,n => {
                 name.textContent = next.name + (n ? ' · ' + n : '');
             });
@@ -86,6 +88,15 @@ export function mountAccount(header: HTMLElement): void {
             bar.replaceChildren(button('Вход', 'account-login', () => show('login')),
                 button('Регистрация', 'account-primary', () => show('register')));
         }
+    }
+
+    /** The balance beside the name leads to the shop; without an answer it is not there. */
+    async function showCoins(name: string, profile: string) {
+        const state = await new Coins(name).load().catch(() => null);
+        if (!state || session?.name !== name) return;
+        bar.querySelector('.account-coins')?.remove();
+        bar.prepend(h('a', { class: 'account-coins', href: profile.split('#')[0] + '#coins', 'aria-label': 'Gamuko Coins: ' + state.balance },
+            coins.icon ? h('img', { class: 'coin', src: coins.icon, alt: '', draggable: 'false' }) : null, String(state.balance)));
     }
 
     /** Re-check on return from a game or another tab, discarding stale responses. */

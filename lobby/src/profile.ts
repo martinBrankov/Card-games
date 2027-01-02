@@ -1,7 +1,9 @@
 /** The player's profile page (`lobby/profile.html`), opened by „Профил“ in the lobby. Its parts: `view/profile/sections.ts`. */
 import { gameInfo } from '@app/core/game/catalog';
 import { SESSION_CHANNEL } from '../../shared/playerSession';
-import { playsOnline } from '../../shared/siteApi';
+import { isOn, parseFlags } from '../../shared/flags';
+import bundledFlags from '../../shared/flags.json';
+import { liveSetting, playsOnline } from '../../shared/siteApi';
 import { watchInvites } from '../../shared/social';
 import { pictureUrl } from './model/banners';
 import { account, authMode } from './model/auth';
@@ -28,6 +30,8 @@ function signIn(): void {
     location.replace(target);
 }
 
+const liveFlags = liveSetting('flags');
+
 async function start(container: HTMLElement): Promise<void> {
     let session;
     try {
@@ -44,10 +48,15 @@ async function start(container: HTMLElement): Promise<void> {
     const name = session.name;
     const channel = 'BroadcastChannel' in window ? new BroadcastChannel(SESSION_CHANNEL) : null;
     const online = authMode === 'supabase' && playsOnline();
+    const flags = parseFlags((await liveFlags) ?? bundledFlags);
+    const adsMode = new URLSearchParams(location.search).get('ads');
     let leaving = false;
     const page = new ProfilePage(container, {
         session,
         online,
+        coins: isOn(flags, 'coins', name),
+        ads: adsMode === 'off' || !isOn(flags, 'ads', name) ? null : adsMode === 'house' || navigator.webdriver ? 'house' : 'google',
+        coin: pictureUrl(__BANNERS__.lobby, 'coin', 40, 40, devicePixelRatio),
         changed: () => channel?.postMessage('changed'),
         signedOut: () => {
             leaving = true;

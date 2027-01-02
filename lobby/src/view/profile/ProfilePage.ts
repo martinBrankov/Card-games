@@ -11,6 +11,12 @@ export interface ProfileContext {
     session: NonNullable<Session>;
     /** Friends and invitations work here (gamuko.com). */
     readonly online: boolean;
+    /** The flag „Gamuko Coins“ is on for this player. */
+    readonly coins: boolean;
+    /** Where an ad for coins comes from: Google first, only our sponsors, or null = no ads. */
+    readonly ads: 'google' | 'house' | null;
+    /** The picture of a coin. */
+    readonly coin: string | null;
     /** Tell the other tabs that the sign-in changed. */
     changed(): void;
     /** The player signed out: leave the page. */

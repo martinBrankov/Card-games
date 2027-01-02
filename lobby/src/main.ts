@@ -23,6 +23,7 @@ import { adsMode } from './model/ads';
 import { pictureUrl } from './model/banners';
 import { headerScenes } from './model/header';
 import { buildLobby, LOBBY_ART_ID, withNewGames, type LobbyConfig } from './model/lobby';
+import { perks } from '../../shared/coins';
 import { mountAccount } from './view/Account';
 import { mountAds } from './view/Ads';
 import { mountAdSettings } from './view/adSettings';
@@ -66,14 +67,14 @@ const page = new LobbyPage(root, categories, config, version, {
     look,
 });
 page.scenes.mount(document.body);
+const flags = parseFlags(liveFlags ?? bundledFlags);
 if (!draft) {
-    mountAccount(page.header.element);
+    mountAccount(page.header.element, { on: (name) => isOn(flags, 'coins', name), icon: pictureUrl(art, 'coin', 24, 24, window.devicePixelRatio) });
     mountOpenTables((id) => GAMES.find((game) => game.id === id)?.name ?? 'Игра');
 }
-const flags = parseFlags(liveFlags ?? bundledFlags);
 const client = document.querySelector<HTMLMetaElement>('meta[name="google-adsense-account"]')?.content ?? '';
 // Without internet the app has none: nothing would come and a tap would lead nowhere.
-const ads = NATIVE_APP && !navigator.onLine ? 'off' : draft ? 'house' : adsMode(location.search, { allowed: isOn(flags, 'ads', player?.name), client, automated: navigator.webdriver });
+const ads = NATIVE_APP && !navigator.onLine ? 'off' : draft ? 'house' : adsMode(location.search, { allowed: isOn(flags, 'ads', player?.name) && !(isOn(flags, 'coins', player?.name) && perks(player?.name).noAds), client, automated: navigator.webdriver });
 if (NATIVE_APP) {
     mountDownloads(root);
     nativeAdSettings(root);

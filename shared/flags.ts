@@ -34,6 +34,11 @@ export const FEATURES = {
         description: 'Реклама на цял екран преди игра и при „Нова игра“ (play.html) и рекламите в лобито. Спряна = нищо не се зарежда от Google.',
         default: true,
     },
+    coins: {
+        name: 'Gamuko Coins',
+        description: 'Монети за гледана реклама, с които се взимат визии, игра без реклами и подсказки. Докато е спрян, подсказките са безплатни.',
+        default: false,
+    },
 } satisfies Record<string, FeatureInfo>;
 
 export type FeatureId = keyof typeof FEATURES;
@@ -281,7 +286,8 @@ function decide(config: FlagsConfig, id: string, groups: string[], game?: string
  */
 export function isOn(config: FlagsConfig, id: FeatureId, user?: string | null, game?: string | null): boolean {
     // Each layer with its own groups; the extra layers (the global limits) with the categories of the config.
-    return decide(config, id, groupsOf(config, user), game) && (config.extra ?? []).every((layer) =>
+    // A limit that says nothing of a flag does not limit it (a flag off by default can be tried by one operator).
+    return decide(config, id, groupsOf(config, user), game) && (config.extra ?? []).every((layer) => !Object.hasOwn(layer.flags, id) ||
         decide({ ...layer, categoryOf: layer.categoryOf ?? config.categoryOf }, id, groupsOf(layer, user), game));
 }
 

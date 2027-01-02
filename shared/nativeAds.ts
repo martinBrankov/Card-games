@@ -30,7 +30,7 @@ const bridge = () => (globalThis as { Capacitor?: Bridge }).Capacitor;
 const plugin = () => bridge()?.Plugins?.AdMob ?? null;
 
 /** What a request for an ad needs: the unit of this platform. */
-export function adUnit(kind: 'interstitial'): { adId: string; isTesting: boolean } {
+export function adUnit(kind: 'interstitial' | 'rewarded'): { adId: string; isTesting: boolean } {
     return { adId: units[bridge()?.getPlatform() === 'ios' ? 'ios' : 'android'][kind], isTesting: units.test };
 }
 

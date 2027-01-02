@@ -16,7 +16,7 @@ export const BANNER_ASPECT: Record<BannerKind, number> = { wide: 3 / 2, tall: 2 
  * (the objects in front of a header scene, 2:1, transparent), `spark` (the header's glint) and `divider` (the
  * gold ornament under the header).
  */
-export type PictureKind = BannerKind | 'logo' | 'front' | 'spark' | 'divider';
+export type PictureKind = BannerKind | 'logo' | 'front' | 'spark' | 'divider' | 'coin';
 
 /**
  * The pictures a game has: kind → URL, its logo (`<id>-logo.webp`: the name in a crest, transparent)
@@ -34,6 +34,7 @@ export const FULL_SIZE: Record<PictureKind, [number, number]> = {
     logo: [960, 640],
     front: [2048, 1024],
     spark: [256, 256],
+    coin: [256, 256],
     divider: [2048, 256],
 };
 

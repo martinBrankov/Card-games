@@ -7,6 +7,8 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
 import { LOGIN, savedLogin } from '../platform-database.mjs';
+import { Coins } from '../../coins/coins.mjs';
+import { coinsStore } from '../../coins/store.mjs';
 import { playersStore } from '../../players/store.mjs';
 import { GLOBAL, siteStore } from '../../settings/site-store.mjs';
 import { bundle, folder, freePort, key, PLATFORM, service, until } from './service.mjs';
@@ -58,6 +60,27 @@ const quiet = (t) => t.mock.method(console, 'error', () => {});
 
 // The login is one per cluster, so the tests go one after another.
 test('the platform`s database', { skip, concurrency: false }, async (all) => {
+    await all.test('coins: two purchases at once never spend the same coins, every change is written down', async (t) => {
+        const db = await project(t);
+        const file = join(folder(t), 'database.json');
+        await db.store({ file }).connect(PASSWORD, ['gamuko']);
+        const store = await coinsStore({ file, connection: db.connection });
+        const coins = new Coins({ store, now: () => Date.now() });
+        try {
+            const player = uuid(7);
+            await store.update(player, 'start', () => ({ balance: 22, state: {}, move: { amount: 22, reason: 'test' } }));
+            const many = await Promise.allSettled(Array.from({ length: 12 }, (_, i) => coins.buy(player, 'hint', 'purchase-number-' + i)));
+            assert.equal(many.filter((r) => r.status === 'fulfilled').length, 4);
+            const same = await Promise.all([1, 2, 3].map(() => coins.buy(player, 'undo', 'the-same-purchase')));
+            assert.deepEqual(same.map((s) => s.balance), [1, 1, 1]);
+            const [{ sum, count }] = await db.sql('select sum(amount)::int as sum, count(*)::int as count from platform.coin_moves where player = $1', [player]);
+            assert.deepEqual([sum, count, (await coins.state(player)).balance], [1, 6, 1]);
+            assert.equal((await coins.wear(player, 'emerald')).skin, 'emerald');
+        } finally {
+            await store.close();
+        }
+    });
+
     await all.test('the project`s password makes a login that owns only the platform`s schema, and is not kept', async (t) => {
         const db = await project(t);
         const errors = quiet(t);

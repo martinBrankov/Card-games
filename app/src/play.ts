@@ -18,6 +18,8 @@ import { isGameServer } from '../../shared/gameServers';
 import { SITE_API } from '../../shared/siteApi';
 import { canBeWatched } from './core/spectate';
 import { gameFiles } from './gameFiles';
+import { perks } from '../../shared/coins';
+import { coinHelp } from './coinHelp';
 
 const params = new URLSearchParams(location.search);
 declare const __SINGLE_GAME__: string | undefined;
@@ -50,7 +52,9 @@ if (info) await gameFiles(info.id, info.name, lobbyUrl());
 
 playScenery((info ?? GAMES[0]).id);
 // The skin: the backoffice's choice for this game (Скинове), or the one asked for in the address.
-const skin = previewSkin(params) ?? (flags ? await loadSkin(flags, info?.id ?? null) : DEFAULT_SKIN);
+// Gamuko Coins: a player's own skin and the days without ads, as the browser heard them last.
+const mine = features?.coins ? perks(player?.name) : null;
+const skin = previewSkin(params) ?? mine?.skin ?? (flags ? await loadSkin(flags, info?.id ?? null) : DEFAULT_SKIN);
 // The loader's picture comes with the page, then the first screen's, then the rest behind the game.
 const pictures = new PictureQueue();
 const palette = groupFor(gameId ?? '');
@@ -100,9 +104,10 @@ if (info && !params.get('server') && (info.id === 'tabla' || online)) {
 // The flag „Google реклами“ (backoffice → Флагове) switches them off for everyone or for groups of players.
 // Where Google has no ad, our own of the lobby's settings takes the place.
 // The app for phones has the same ones (core/ads/NativeAds.ts).
-const panels = features && lobby ? webPanels(features.ads, lobby) : undefined;
+const panels = features && lobby ? webPanels(features.ads && !mine?.noAds, lobby) : undefined;
+const help = features && info && !params.has('server') ? coinHelp(info.id, (await flags)?.categoryOf, player, features, (on) => panels?.ads.asked(on)) : undefined;
 
-App.play({ stageHost: byId('stage'), controls: byId('play-controls'), game: gameId, pack, topInset, watch, linkMenu: watch === null ? linkMenu : undefined, ads: panels?.ads, look, pictures, onBusy: sceneLoader })
+App.play({ stageHost: byId('stage'), controls: byId('play-controls'), game: gameId, pack, topInset, watch, linkMenu: watch === null ? linkMenu : undefined, ads: panels?.ads, help, look, pictures, onBusy: sceneLoader })
     .then(async ({ app, game }) => {
         linkSound(app.injector.get(SOUND));
         if (player?.auth === 'supabase' && params.has('server') && !params.has('private') && watch === null) {

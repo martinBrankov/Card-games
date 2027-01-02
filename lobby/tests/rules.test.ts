@@ -67,7 +67,7 @@ export const TESTS: [string, () => void][] = [
         assert(!isOn(gamuko, 'ads', 'ivan', 'maze'), 'gamuko: global kids off');
         assert(!isOn(gamuko, 'ads', 'ivan', 'chess'), 'gamuko: its own chess off');
         assert(!isOn(gogamuko, 'ads', 'ivan', 'belot'), 'gogamuko: off globally, its own on cannot switch it on');
-        equal(featuresFor(gogamuko, null, null), { multiplayer: true, ads: false }, 'features');
+        equal(featuresFor(gogamuko, null, null), { multiplayer: true, ads: false, coins: false }, 'features');
         const served = parseFlags(JSON.parse(JSON.stringify(gamuko)));
         assert(served.extra?.length === 1 && !isOn(served, 'ads', null, 'maze'), 'the layers survive JSON (the server sends them)');
     }],

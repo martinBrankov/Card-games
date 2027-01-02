@@ -10,6 +10,7 @@ import { lobbyUrl, type Player } from './playerAccess';
 import { liveLobby, type SavedLobby } from './hiddenGames';
 import { loadFeatures } from './featureFlags';
 import { gameGuide } from './playScenery';
+import { perks } from '../../shared/coins';
 
 /** Both the main player and the software renderers use the same flags and lobby campaigns. */
 export function webPanels(flag: boolean, lobby: Promise<SavedLobby | null>) {
@@ -31,7 +32,7 @@ export function softwarePanels(game: GameInfo, player: Player | null) {
     let next = () => {};
     const lobby = liveLobby();
     void loadFeatures(player, undefined, game.id).then((features) => {
-        const panels = webPanels(features.ads, lobby);
+        const panels = webPanels(features.ads && !(features.coins && perks(player?.name).noAds), lobby);
         panels.mount(game);
         next = () => panels.ads.next(game.id + '-next', true);
     });

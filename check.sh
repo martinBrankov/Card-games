@@ -30,7 +30,7 @@ node lobby/check.mjs
 "$PY" lobby/test_social.py
 "$PY" backoffice/test.py
 node --test server/lobby-auth/test.mjs
-node --test --test-timeout=120000 bots/test/*.test.mjs server/{players,auth,settings,friends,dispatcher,gateway}/test/*.test.mjs
+node --test --test-timeout=120000 bots/test/*.test.mjs server/{players,auth,settings,friends,dispatcher,gateway,coins}/test/*.test.mjs
 # The platform's database and wallet need PostgreSQL's programs (PG_BIN, on Windows the usual folder) and the package pg
 # (`npm ci --prefix server/platform`): CI has both. Without them those tests are left out, and the last lines say so.
 if [ -z "${PG_BIN:-}" ] && [ -x "/c/Program Files/PostgreSQL/17/bin/initdb.exe" ]; then PG_BIN="C:/Program Files/PostgreSQL/17/bin"; fi

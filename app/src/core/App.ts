@@ -1,4 +1,4 @@
-import { Modal } from '../components';
+import { ActionBar, Modal } from '../components';
 import { Button, TextInput } from '../elements';
 import { CLASSIC_LOOK, type UiLook } from '../elements/base/look';
 import { Injector } from './di/Injector';
@@ -19,6 +19,12 @@ import type { PictureQueue } from './game/PictureQueue';
 import { SceneGate } from './game/SceneGate';
 import type { GameAds } from './ads/GoogleAds';
 import { actionBreak, atServer, dialogBreak } from './ads/roundBreaks';
+
+/** The buttons that may cost coins; the games know nothing of it. */
+export type Help = 'HINT' | 'UNDO';
+/** True = it goes on at once; false = the page asks the player and calls `go` when it may. */
+export type HelpGate = (help: Help, go: () => void) => boolean;
+const isHelp = (action: unknown): action is Help => action === 'HINT' || action === 'UNDO';
 
 export interface AppOptions {
     /** Element that receives the Pixi canvas. */
@@ -46,6 +52,8 @@ export interface PlayOptions {
     watch?: string | null;
     /** Full-screen ads between rounds (play.html: Google's or ours); left out = none. */
     ads?: GameAds;
+    /** Gamuko Coins (play.html): asked when „Подсказка“ or „Върни“ is pressed. Left out = they are free. */
+    help?: HelpGate;
     /** The page's UI material (`pageLook`): every part gets it through the theme. Left out = classic. */
     look?: UiLook;
     /** The page's pictures by priority: the first screen, then the rest behind the game. Left out = every pack is loaded whole. */
@@ -75,7 +83,7 @@ export class App {
         return { app, game };
     }
 
-    private async bootGame({ stageHost, game, pack, topInset, linkMenu, controls, ads, look = CLASSIC_LOOK, pictures, onBusy, watch }: PlayOptions): Promise<AnyGame> {
+    private async bootGame({ stageHost, game, pack, topInset, linkMenu, controls, ads, help, look = CLASSIC_LOOK, pictures, onBusy, watch }: PlayOptions): Promise<AnyGame> {
         // Google answers about the preroll while the stage and the game's code load.
         const preroll = ads?.preroll();
         this.stage = await Stage.create(stageHost, { backdrops: Boolean(look.glass || look.table) });
@@ -83,6 +91,7 @@ export class App {
         this.wireSounds();
         const info = gameInfo(game ?? '') ?? GAMES[0];
         if (ads?.enabled) this.wireAds(ads, info.id);
+        if (help) this.wireHelp(help);
         const gate = pictures ? new SceneGate(this.stage.app.stage, this.stage.ticker, onBusy ?? (() => undefined)) : null;
         if (gate) this.stage.drawWhen(gate.pass);
         const launched = await launchGame(info.id, this.injector.child(), { pack, watch, pageMenu: Boolean(linkMenu || watch), priority: pictures && gate ? { pictures, gate } : null });
@@ -166,6 +175,19 @@ export class App {
             if (part instanceof Modal) part.output.on('close').subscribe((value) => dialogBreak(value) && offer(value.split(':')[0]));
             const { output } = part as { output?: SignalBus<{ action: unknown }> };
             output?.on('action').subscribe((action) => actionBreak(gameId, action) && offer(typeof action === 'string' ? action.toLowerCase() : 'next'));
+        });
+    }
+
+    private wireHelp(help: HelpGate): void {
+        this.injector.onCreate((part) => {
+            if (!(part instanceof ActionBar)) return;
+            const bus = part.output;
+            let paid = false;
+            bus.gate = (signal) => paid || signal.type !== 'action' || !isHelp(signal.payload) || help(signal.payload, () => {
+                paid = true;
+                bus.send(signal);
+                paid = false;
+            });
         });
     }
 

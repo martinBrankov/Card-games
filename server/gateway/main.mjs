@@ -4,6 +4,7 @@
 //
 //   /v1/…                     the backoffice: settings' service, or the bots, the players, the tickets, the dispatcher
 //   /v1/play, /guest, /social the site's players: a ticket for a game, friends and private tables
+//   /v1/coins                 their Gamuko Coins
 //   /site/<lobby|flags>.json  the public settings; while the settings' service is away, the last ones
 //   /games/<game>/enter       the tickets of operators
 //   /fleet/…                  the instances of the game servers, for the dispatcher
@@ -93,16 +94,17 @@ async function siteFile(path, res) {
 
 /** The site's players; undefined: another route. */
 async function players(route, auth, body, res, req) {
-    if (!/^(OPTIONS|POST) \/v1\/(play|social|guest)$/.test(route)) return undefined;
+    if (!/^(OPTIONS|POST) \/v1\/(play|social|guest|coins)$/.test(route)) return undefined;
     allowSite(req, res);
     if (route.startsWith('OPTIONS')) {
         res.writeHead(204);
         return res.end();
     }
-    if (route === 'POST /v1/social') {
+    if (route === 'POST /v1/social' || route === 'POST /v1/coins') {
         const account = await supabaseAccount(auth);
         requireThat(account?.name && emailFor(account.name) === account.email, 401);
-        return inner('FRIENDS_PORT', '/social', { who: { id: account.id, name: account.name.trim().normalize('NFC') }, body }, 5000);
+        const [port, path] = route.endsWith('/coins') ? ['COINS_PORT', '/coins'] : ['FRIENDS_PORT', '/social'];
+        return inner(port, path, { who: { id: account.id, name: account.name.trim().normalize('NFC') }, body }, 5000);
     }
     // A visitor without an account: may a game be played online (`check`), and a ticket for a public table (`play`).
     // Guests may occupy a shared seat but cannot manage a table or use the social graph.

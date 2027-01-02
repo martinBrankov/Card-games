@@ -42,9 +42,12 @@ const LATIN: Record<string, string> = {
     п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'h', ц: 'ts', ч: 'ch', ш: 'sh', щ: 'sht', ъ: 'a', ь: 'y', ю: 'yu', я: 'ya',
 };
 
-/** Adds the flags of FEATURES that the file does not have yet, with their defaults, so each can be edited. */
-export function withEveryFlag(flags: FlagsConfig): FlagsConfig {
-    for (const id of FEATURE_IDS) if (!Object.hasOwn(flags.flags, id)) flags.flags[id] = { all: FEATURES[id].default, groups: {}, categories: {}, games: {} };
+/**
+ * Adds the flags of FEATURES that the file does not have yet, so each can be edited: with their defaults, and in the
+ * global settings on, because a limit nobody set limits nothing (shared/flags.ts `isOn`).
+ */
+export function withEveryFlag(flags: FlagsConfig, global = false): FlagsConfig {
+    for (const id of FEATURE_IDS) if (!Object.hasOwn(flags.flags, id)) flags.flags[id] = { all: global || FEATURES[id].default, groups: {}, categories: {}, games: {} };
     return flags;
 }
 

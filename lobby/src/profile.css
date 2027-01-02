@@ -170,3 +170,19 @@ label.profile-row { cursor: pointer; }
 @media (prefers-reduced-motion: no-preference) {
     html:has(#profile) { scroll-behavior: smooth; }
 }
+
+.coin { width: 1.35em; height: 1.35em; flex: none; vertical-align: -.3em; }
+.account-bar .account-coins {
+    display: flex; align-items: center; gap: 7px; min-height: 42px; padding: 0 12px 0 10px;
+    color: #ffda8b; font: bold 16px var(--serif); text-decoration: none;
+}
+.account-bar:has(.account-coins) .account-name { max-width: min(34vw, 260px); }
+.profile-coins h3 { margin: 22px 0 4px; font: bold 18px var(--serif); color: #ffda8b; }
+.coin-balance { display: flex; align-items: center; gap: 10px; margin: 4px 0 12px; font-size: 18px; }
+.coin-balance b { font-size: 34px; line-height: 1; color: #ffda8b; }
+.coin-balance .coin { width: 42px; height: 42px; }
+.coin-until { margin: 8px 0; color: #d3cfc6; font: 15px/1.45 var(--sans); }
+.coin-actions { display: flex; flex: none; flex-wrap: wrap; justify-content: flex-end; gap: 8px; max-width: 60%; }
+.coin-actions .profile-button { gap: 7px; white-space: nowrap; }
+.profile-coins .profile-status { position: sticky; bottom: 12px; padding: 12px 16px; border: 1px solid var(--border); border-radius: 16px; background: #141419; }
+.coin-worn { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; color: #ffda8b; font-weight: bold; }

@@ -73,6 +73,7 @@
 | `shared/turn-glow` | светлина „на ход“ | 1:1 | прозрачен | Soft warm-gold glowing ring (transparent centre) that goes around a round portrait | всички (кой е на ход) |
 | `shared/avatar-maria` | портрет „Мария“ | 1:1 | прозрачен | Portrait in the same gold round frame and painting style as the four existing portraits: a woman in her thirties with light-brown hair in a bun, friendly smile – clearly different from Елена | Черен Петър, Руни (сега Мария е с мъжки портрет) |
 | `shared/avatar-dealer` | портрет „Крупие“ | 1:1 | прозрачен | Same frame and style: a casino croupier in a dark waistcoat, white shirt and bow tie, neat hair | Блекджек („Крупие“), Бакара („Дилър“) – сега е портретът на Георги |
+| `shared/coin` | монетата на Gamuko Coins (🟡 сега временна) | 1:1, 1024 × 1024 | прозрачен | One thick polished gold coin seen straight from the front, a raised beaded rim, in the middle the letters „GO“ in the style of the Gamuko logo (rounded, embossed), warm light from the top left; strong simple silhouette, readable at 24 px; no other text | баланс и магазин; файл `lobby/banners/lobby-coin.webp` (256 × 256) |
 
 ## По желание – горната лента на всяка игра
 

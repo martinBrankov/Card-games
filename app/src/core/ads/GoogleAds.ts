@@ -159,6 +159,12 @@ export class GoogleAds implements GameAds {
         return this.paused.value;
     }
 
+    /** An ad the player asked for (shared/rewardAds.ts) covers the game, or is over: the next one keeps its distance. */
+    asked(on: boolean): void {
+        if (!on) this.house?.googleShown();
+        this.paused.next(on);
+    }
+
     /** Tells Google whether the game's sound is on, so its ads keep to the same. */
     sound(on: boolean): void {
         this.soundOn = on;

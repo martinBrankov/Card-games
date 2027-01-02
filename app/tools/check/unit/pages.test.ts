@@ -82,7 +82,7 @@ test('features: the game wins over its kind; the account server has the last wor
     const player = { name: 'Мартин', auth: 'server' as const, lobby: new URL('https://test.local/lobby/') };
     assert.equal((await loadFeatures(player, config, 'chess')).ads, true, 'the service is down');
     answers = { 'https://test.local/lobby/auth/flags?game=chess': { ads: false, unknown: true } };
-    assert.deepEqual(await loadFeatures(player, config, 'chess'), { multiplayer: true, ads: false });
+    assert.deepEqual(await loadFeatures(player, config, 'chess'), { multiplayer: true, ads: false, coins: false });
 });
 
 test('a game hidden in the lobby does not open by its address; a table of the platform does', async () => {

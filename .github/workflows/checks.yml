@@ -78,6 +78,8 @@ jobs:
           python3 lobby/test_house_break.py
           python3 lobby/test_admin.py
           python3 lobby/test_flags.py
+          LOBBY_AUTH=supabase node lobby/build.mjs app/dist/lobby
+          python3 lobby/test_coins.py
 
       - name: Screenshots of a failed run
         if: failure()

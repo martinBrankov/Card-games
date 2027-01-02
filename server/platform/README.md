@@ -70,6 +70,7 @@ npm.cmd run demo --prefix server/platform
 | 9136 | Настройки: оператори, игрите им, лоби, флагове, история на версиите (`server/settings`) |
 | 9137 | Приятели и частни маси (`server/friends`) |
 | 9138 | Диспечер: машини и инстанции, само на сървъра (`server/dispatcher`) |
+| 9139 | Gamuko Coins (`server/coins`) |
 | 9134 | Игрите, които се движат сами (`arcade`): физика и Полет |
 
 На сървъра игрите са в инстанции: портовете им са `<слот>00` + същия номер, например 9213 за шах в слот 92. За да се пести памет, игрите делят тези две услуги; при нужда всяка игра може да се изкара в отделна (глава „Архитектура“, „Игрите делят две услуги“).
@@ -110,7 +111,7 @@ python server/platform/test.py --web --casino
 
 ```bash
 node --test server/platform/test/{supabase-admin,services,tables,wallet,deploy}.test.mjs
-node --test bots/test/*.test.mjs server/{players,auth,settings,friends,dispatcher,gateway}/test/*.test.mjs
+node --test bots/test/*.test.mjs server/{players,auth,settings,friends,dispatcher,gateway,coins}/test/*.test.mjs
 node app/tools/check/unit.mjs decide      # как мислят ботовете-играчи (шах, Белот)
 ```
 

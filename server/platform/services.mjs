@@ -17,6 +17,7 @@ export const PARTS = {
     bots: { file: '.build/bots.mjs', port: 12, reads: ['shared/supabase.json'] },
     friends: { file: '../friends/main.mjs', port: 17, reads: CATALOG },
     dispatcher: { file: '../dispatcher/main.mjs', port: 18, reads: [] },
+    coins: { file: '../coins/main.mjs', port: 19, reads: DATABASE },
     // the last one: the others are there when somebody knocks
     gateway: { file: '../gateway/main.mjs', port: 0, reads: ['shared/supabase.json'] },
 };
@@ -58,12 +59,13 @@ export function environments({ base, games, keys, state, prefix = '', operators 
         },
         // the name is from the time when the friends were kept beside the networks
         friends: { SERVICE_KEY: keys.service, ...at('friends'), ...at('settings'), ...bots, FRIENDS_DB: file('networks.sqlite.social.sqlite') },
+        coins: { SERVICE_KEY: keys.service, ...at('coins'), ...at('settings') },
         dispatcher: {
             SERVICE_KEY: keys.service, ...at('dispatcher'), ...at('auth'), ...at('settings'), ...at('bots'), ...at('players'),
             BOT_KEY: keys.bots, PLAYERS_KEY: keys.players, LOCAL_KEY: keys.local,
             FLEET_DB: file('fleet.sqlite'), HETZNER_FILE: join(state, 'hetzner.json'),
         },
-        gateway: { ...common, ...preview, ...at('gateway'), ...at('auth'), ...at('settings'), ...at('friends'), ...at('dispatcher'), ...bots },
+        gateway: { ...common, ...preview, ...at('gateway'), ...at('auth'), ...at('settings'), ...at('friends'), ...at('coins'), ...at('dispatcher'), ...bots },
     };
     if (!withBots(games)) delete out.bots;
     return out;

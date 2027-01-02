@@ -39,6 +39,7 @@ if (only !== '--keys') {
     // The players and their ratings: in the database once its login is there, before that in players.sqlite, which moves
     // into the database at the next start.
     Object.assign(all.players, database);
+    Object.assign(all.coins, database);
     all.gateway.SUPABASE_ADMINS = '1';
     all.auth.AUTH_DB = join(state, 'sessions.sqlite');
     // Bot-players (bots/roster.mjs): PERSONAS of them with accounts in Supabase (one sign-up at a time), at least

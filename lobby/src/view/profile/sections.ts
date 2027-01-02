@@ -4,6 +4,7 @@ import { api, friendsPanel, saveInvitesInGame, workButton } from '../../../../sh
 import { credentials, MAX_PASSWORD } from '../../model/account';
 import { account, AccountError, changePassword, localProfiles, passwordChange, passwordMinimum } from '../../model/auth';
 import { h } from '../dom';
+import { coins } from './coins';
 import type { ProfileContext, ProfileSection } from './ProfilePage';
 
 const status = () => h('p', { class: 'profile-status', role: 'status' });
@@ -158,4 +159,4 @@ function passwordForm(context: ProfileContext): HTMLElement {
     return h('div', {}, details, done);
 }
 
-export const SECTIONS: readonly ProfileSection[] = [settings, friends, security];
+export const SECTIONS: readonly ProfileSection[] = [coins, settings, friends, security];

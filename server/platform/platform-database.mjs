@@ -89,6 +89,15 @@ create table if not exists platform.matches (
     id bigserial primary key, game text not null, played_at timestamptz not null default now(), players json not null,
     result json not null
 );
+create table if not exists platform.coins (
+    player uuid primary key, balance integer not null default 0 check (balance >= 0), state json not null default '{}',
+    updated_at timestamptz not null default now()
+);
+create table if not exists platform.coin_moves (
+    id bigserial primary key, player uuid not null, at timestamptz not null default now(), amount integer not null,
+    reason text not null, key text not null, balance integer not null, unique (player, key)
+);
+comment on table platform.coin_moves is 'Every change of a balance of Gamuko Coins (server/coins). Rows are only added.';
 create index if not exists players_bot on platform.players (bot, name_key);`;
 
 // The one thing outside the schema: the mark „bot“ on a bot's account. The function runs with the project's rights and
