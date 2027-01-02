@@ -16,9 +16,7 @@ if [ -z "${CHROME:-}" ]; then
 fi
 
 app/tools/check/all.sh
-node design/typecheck.mjs
-node design/build.mjs
-"$PY" design/shot.py --name smoke
+node app/tools/check/typecheck-tests.mjs
 node --test site/tests/site.test.mjs
 node lobby/check.mjs
 "$PY" lobby/shot.py --name smoke
@@ -56,4 +54,4 @@ fi
 "$PY" server/platform/test.py ${WEB:+--web} ${POSTGRES:+--casino}
 [ -n "${WEB:-}" ] || echo "– left out: the clients of single games (no app/node_modules/vite)"
 [ -n "${POSTGRES:-}" ] || echo "– left out: the platform's database and wallet (no PostgreSQL or no server/platform/node_modules)"
-echo "✓ app + design + lobby + backoffice + servers: all checks passed – look at app/tools/check/.shots, design/.shots and lobby/.shots"
+echo "✓ app + lobby + backoffice + servers: all checks passed – look at app/tools/check/.shots and lobby/.shots"

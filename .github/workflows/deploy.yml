@@ -1,6 +1,6 @@
 name: Build & deploy to GitHub Pages
 
-# One site: the app (app/) at the root, the design tool (design/) under /design/, the lobby (lobby/) under /lobby/.
+# One site: the app (app/) at the root, the lobby (lobby/) under /lobby/.
 
 on:
   push:
@@ -35,9 +35,6 @@ jobs:
       - name: Typecheck & build the app
         working-directory: app
         run: npm run build
-
-      - name: Build the design tool
-        run: node design/build.mjs app/dist/design
 
       - name: Build the lobby
         run: node lobby/build.mjs app/dist/lobby

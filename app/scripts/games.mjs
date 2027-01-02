@@ -16,7 +16,7 @@
  *   src/core/game/pictureSizes.generated.ts – `PICTURE_SIZES`: pack → file → [width, height], so a game can be laid out
  *                                         before its pictures arrive (core/game/PictureQueue.ts)
  *
- * Run: node scripts/games.mjs  (also called by npm build / dev, tools/check, design/build.mjs, the Vite plugin)
+ * Run: node scripts/games.mjs  (also called by npm build / dev, tools/check, the Vite plugin)
  */
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';

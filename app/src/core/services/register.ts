@@ -17,13 +17,13 @@ export interface CoreServices {
     /** The network client, made when first asked for. */
     network: () => NetworkClient;
     sound: () => Sound;
-    /** The gold crest of dialogs (play pages, the design tool); left out = dialogs without it. */
+    /** The gold crest of dialogs (play pages); left out = dialogs without it. */
     crest?: boolean;
 }
 
 /**
- * Everything that can be injected – one list for every page that builds parts (play.html, the showcase,
- * the design tool), so a part looks and behaves the same in each of them.
+ * Everything that can be injected – one list for every page that builds parts (play.html, the showcase),
+ * so a part looks and behaves the same in each of them.
  */
 export function registerCoreServices(di: Injector, stage: Stage, { look = CLASSIC_LOOK, network, sound, crest = false }: CoreServices): void {
     di.value(THEME, { ...DEFAULT_THEME, look })

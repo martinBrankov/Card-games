@@ -64,7 +64,7 @@ export function toFrame(s: State, texts: SkyBridgesTexts): VoxelFrame {
     };
 }
 
-/** The first frame of the islands of `seed` (the design tool's sample). */
+/** The first frame of the islands of `seed` (the sample of the tests). */
 export function skyBridgesSample(seed = 3): VoxelFrame {
     return toFrame(fresh(seed), DEFAULT_CONFIG.texts);
 }

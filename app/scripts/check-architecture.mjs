@@ -9,7 +9,7 @@
  *
  * Outside `src/`: `shared/` (code shared with the lobby, backoffice and servers) may be used by core, docs and
  * the pages – never by elements, components or game, which get everything through config and DI. No package
- * imports another project (lobby/, design/, server/ …).
+ * imports another project (lobby/, server/ …).
  *
  * The game package talks to the page only through `GameHost`: no `localStorage`, `document`, `window`,
  * `location`, `navigator`, `fetch` in it.

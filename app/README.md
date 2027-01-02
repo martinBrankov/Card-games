@@ -2,7 +2,7 @@
 
 142 игри за телефон и компютър (карти, настолни, пъзели, казино, 3D, за деца) на **PixiJS 8** + **TypeScript** + **Vite** + **RxJS** + **XState 5**. Комуникацията с бекенда минава през **WebSocket**: онлайн игрите се играят на сървъра в `../server/platform/`. Showcase-ът ползва mock сървър в паметта.
 
-**На живо:** https://martinbrankov.github.io/Card-games/ · дизайн тулът (отделен проект в `../design/`): https://martinbrankov.github.io/Card-games/design/
+**На живо:** https://martinbrankov.github.io/Card-games/
 
 | страница | какво има |
 |---|---|

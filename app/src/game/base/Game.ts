@@ -193,7 +193,6 @@ export abstract class Game<C extends object, Cmd extends SignalMap = object, Out
      * Run `fn` after `ms`, unless `cancelDelays()` (a new game / round) or `destroy()` comes first.
      * For the effects of one round: a dealt card landing, a banner after a pause. Never use
      * `listen(timer(…))` for them – it lives as long as the game, so it fires on the next table.
-     * A plain `setTimeout`, so the design tool's pause freezes it.
      */
     protected afterDelay(ms: number, fn: () => void): void {
         const handle = setTimeout(() => {

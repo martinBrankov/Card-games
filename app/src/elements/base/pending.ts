@@ -4,7 +4,7 @@ import type { Texture, TextureSource } from 'pixi.js';
  * What the scene still waits for. A play page starts with the pictures of its first screen; the others arrive later
  * (`core/game/PictureQueue`). Until then a texture has its real size and an empty source, listed here. The page
  * (`core/game/SceneGate`) finds the listed sources that are on the screen and shows the loader over the last scene.
- * Everywhere else (tests, the design tool, the showcase) nothing is ever listed: packs load whole.
+ * Everywhere else (tests, the showcase) nothing is ever listed: packs load whole.
  */
 const sources = new Map<TextureSource, () => Promise<void>>();
 const loads = new Set<Promise<unknown>>();

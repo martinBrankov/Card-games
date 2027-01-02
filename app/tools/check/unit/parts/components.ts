@@ -5,12 +5,12 @@ import {
 } from '@app/components';
 import { skyBridgesSample, DEFAULT_SKY_BRIDGES_CONFIG, SKY_BRIDGES_PALETTE, arrowCubeSample, DEFAULT_ARROW_CUBE_CONFIG, ASSOCIATION_CARDS, associationCardRole, BATTLESHIP_FRAME, faceRole, RUNE_COLORS, NORMAL_SYMBOLS, SPECIAL_SYMBOLS, faceOf, runeFaceRole, ROULETTE_WHEEL, rouletteSpots, ROULETTE_TABLE } from '@app/game';
 import { column, fixed, row, type Sample } from './samples';
-import type { BuildContext, LibraryEntry } from './types';
+import type { BuildContext, PartEntry } from './types';
 
 type Samples = (ctx: BuildContext) => Sample[];
 
 /** A component entry: its samples laid out in a column. */
-function component(name: string, samples: Samples, minWidth?: number): LibraryEntry {
+function component(name: string, samples: Samples, minWidth?: number): PartEntry {
     return { id: `components/${name.toLowerCase()}`, level: 'components', name, file: `app/src/components/${name}.ts`, build: (ctx) => column(samples(ctx), minWidth) };
 }
 
@@ -62,7 +62,7 @@ export function runeCards(n: number, from = 0): PictureCardData[] {
     });
 }
 
-export const COMPONENTS: LibraryEntry[] = [
+export const COMPONENTS: PartEntry[] = [
     component('ArrowCubeView', ({ create }) => {
         const cube = create(ArrowCubeView, { texts: DEFAULT_ARROW_CUBE_CONFIG.texts });
         cube.commands.emit('resize', { width: 350, height: 680 });

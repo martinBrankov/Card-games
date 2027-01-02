@@ -10,8 +10,7 @@
 | `server/` | **сървърите**: [`platform/`](server/platform/README.md) (онлайн игрите), [`associations/`](server/associations/README.md), [`flight/`](server/flight/README.md), [`lobby-auth/`](server/lobby-auth/README.md); настройка на машината в [`deploy/`](server/deploy/README.md) | `api.gamuko.com` |
 | [`mobile/`](mobile/README.md) | **приложението** за Android и iPhone | – |
 | [`site/`](site/README.md) | **страниците за игрите** с описание и правила | https://gamuko.com/igri/ |
-| [`design/`](design/README.md) | **редакторът** (като Figma): всички елементи, компоненти и игри от `app/` на едно платно; записва в `design/data/design.json`, а агент пренася промените в `app/` | https://martinbrankov.github.io/Card-games/design/ |
-| [`mcp/`](mcp/README.md) | **MCP сървърът** за агентите: промени и сцени от редактора, живите настройки и позиции на всяка част, асети | – (пуска се в сесията на агента) |
+| [`mcp/`](mcp/README.md) | **MCP сървърът** за агентите: пакетите с асети и сцената на самурая в Blender | – (пуска се в сесията на агента) |
 | `shared/` | общият код и данни на горните: профили, приятели, флагове, правила | – |
 | [`docs/`](docs/gpt-assets/README.md) | поръчките на картини към GPT (`gpt-assets/`) и паметта на агентите (`agents/`) | – |
 

@@ -7,7 +7,7 @@
  *   node tools/check/unit.mjs network        the files whose name contains „network“
  *   node tools/check/unit.mjs --coverage     also how much of each source file the tests ran
  *
- * Folders: app/tools/check/unit (the app), design/tests (the design tool), server/platform/test (`*.test.ts` there: the
+ * Folders: app/tools/check/unit (the app), server/platform/test (`*.test.ts` there: the
  * server code that uses the app's rules; its `*.test.mjs` run with plain `node --test`). The logic of each game has its
  * own simulations (logic.mjs), the lobby its own tests (lobby/check.mjs).
  */
@@ -23,7 +23,7 @@ const args = process.argv.slice(2);
 const coverage = args.includes('--coverage');
 const only = args.find((arg) => !arg.startsWith('--'));
 const REPO = resolve(ROOT, '..');
-const FOLDERS = [join(CHECK, 'unit'), join(REPO, 'design/tests'), join(REPO, 'server/platform/test')];
+const FOLDERS = [join(CHECK, 'unit'), join(REPO, 'server/platform/test')];
 const out = join(CACHE, 'unit');
 
 const tests = FOLDERS.filter(existsSync).flatMap((dir) => readdirSync(dir).filter((name) => name.endsWith('.test.ts')).map((name) => join(dir, name)))
@@ -79,7 +79,7 @@ const files = tests.map((file) => join(out, file.replaceAll('\\', '/').split('/'
 // A test that leaves something running would never end: after this long it fails instead.
 const TIMEOUT_MS = 10 * 60_000;
 const flags = ['--enable-source-maps', '--test', '--test-reporter=spec', `--test-timeout=${TIMEOUT_MS}`];
-if (coverage) flags.push('--experimental-test-coverage', '--test-coverage-exclude=**/.vendor/**', '--test-coverage-exclude=**/unit/**', '--test-coverage-exclude=**/design/tests/**', '--test-coverage-exclude=**/shims/**');
+if (coverage) flags.push('--experimental-test-coverage', '--test-coverage-exclude=**/.vendor/**', '--test-coverage-exclude=**/unit/**', '--test-coverage-exclude=**/shims/**');
 const { status } = spawnSync(process.execPath, [...flags, ...files], { stdio: 'inherit', cwd: REPO });
 console.log(`${status ? '✗' : '✓'} unit tests: ${tests.length} file(s)`);
 process.exit(status ?? 1);

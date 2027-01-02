@@ -1,19 +1,13 @@
 # MCP сървър
 
-Връзката на агентите (Claude) с проекта. Каквото правиш в дизайн тула, и каквото всъщност има в играта, агентът го взима от тук, без да пита.
+Инструменти за агентите (Claude) в този проект.
 
 | инструмент | какво дава |
 |---|---|
-| `design_overview` | какво чака: промени по рамки, сцени (`pull: true` първо прави `git pull`) |
-| `list_changes`, `clear_changes` | промените по частите (настройки, позиции и къде ги слага кодът); махане на пренесените |
-| `get_scene` | сцена: състоянието на играта, промените и снимката |
-| `list_frames` | всички рамки: елементи, компоненти, игри, сцени, с файла на кода |
-| `inspect_frame` | живото дърво на частите на рамка: път, позиция, кутия в px, всички настройки (`config`) |
-| `screenshot` | снимка на рамка или на една част в нея |
-| `reload_design` | нов build на тула след промяна в кода |
 | `list_assets` | пакетите с асети: роли, файлове, тема, коя игра кой пакет и тесте ползва |
+| `blender_status` | има ли Blender и направените файлове на сцената със самурая |
+| `blender_samurai_build` | прави наново `app/.blender/Samurai.blend` и `chonmage.glb` |
+| `blender_samurai_preview` | снимка на един кадър от сцената |
 
-- Пуска се сам в Claude Code от [`.mcp.json`](../.mcp.json) (`node mcp/server.mjs`); няма зависимости.
-- Пише само в `design/data/design.json`; агентът прави commit.
-- „Живите“ инструменти отварят дизайн тула в браузър без екран (Playwright за Node + Chrome) – виждат точно кода в `app/src` с твоите промени.
-- Без MCP (или за проба): `node mcp/check.mjs <инструмент> '<json>'`, напр. `node mcp/check.mjs list_changes '{"frame":"games/belot"}'`. Само `node mcp/check.mjs` е проверката (влиза в `./check.sh`).
+- Пуска се сам в Claude Code от [`.mcp.json`](../.mcp.json) (`node mcp/server.mjs`); няма зависимости. С `--blender-only` остават само инструментите за Blender.
+- Без MCP (или за проба): `node mcp/check.mjs <инструмент> '<json>'`, напр. `node mcp/check.mjs list_assets '{"pack":"gold"}'`. Само `node mcp/check.mjs` е проверката (влиза в `./check.sh`).

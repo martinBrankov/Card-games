@@ -1,6 +1,6 @@
 # AGENTS.md – start here
 
-You are continuing work on **Card Games**: 142 mobile games (cards, board games, puzzles, casino, 3D, kids) built with PixiJS 8, TypeScript, RxJS 7 and XState 5, plus a docs site and a component showcase, and a Figma-like **design tool** for them. The owner is **Martin**.
+You are continuing work on **Card Games**: 142 mobile games (cards, board games, puzzles, casino, 3D, kids) built with PixiJS 8, TypeScript, RxJS 7 and XState 5, plus a docs site and a component showcase. The owner is **Martin**.
 
 Every part is in its own top-level folder:
 
@@ -10,8 +10,7 @@ Every part is in its own top-level folder:
 | `backoffice/` | the one backoffice (site settings, operators, bots, servers), built into `/lobby/backoffice/` | `https://admin.gamuko.com/` |
 | `mobile/` | the Android / iPhone app (Capacitor): the same lobby and games | – |
 | `shared/` | code and data used by several parts: accounts, friends, flags, site rules | – |
-| `mcp/` | MCP server for agents (`.mcp.json`): design changes / scenes, live inspection of every frame (parts, positions, config), screenshots, asset packs | – |
-| `design/` | the design tool: renders the real `app/src` classes on a canvas; Martin moves / edits; saves `design/data/design.json`; **you carry those changes into `app/`** | `…/Card-games/design/` |
+| `mcp/` | MCP server for agents (`.mcp.json`): asset packs (roles, files, which game uses which), the Samurai scene in Blender | – |
 | `lobby/` | the **lobby**: every game of the catalog as banners, by kind (Карти / Казино / Настолни / Други); kinds and banner shapes in `lobby/data/lobby.json`, pictures in `lobby/banners/`; DOM + CSS grid, no Pixi; reads the app's catalog (`@app/core/game/catalog`) | `…/Card-games/lobby/` |
 | `site/` | static pages with description and rules of every game, for people and search engines (`/igri/<game>/`, `sitemap.xml`); texts in `site/data/`, keywords in `site/README.md`; Node only, no scripts in the pages | `https://gamuko.com/igri/` |
 | `server/` | real game servers (Node, no npm deps): `server/associations/` = WebSocket server of „Съзвучия“ (the same `AssociationsServer` the page runs for the demo), `server/flight/` = the same for „Полет“ (`FlightServer`); each has `start.mjs`, `test.mjs`, README with hosting; `server/deploy/` = setup of the Hetzner server that runs everything (Caddy, systemd, auto-deploy of green `main`; the platform = a hub and instances of the games) | `wss://api.gamuko.com/<game>`; the platform's games in instances, `/s92/games/<game>` … (Hetzner, see `server/deploy/README.md`) |
@@ -27,7 +26,6 @@ Paths below are relative to the repo root. Nothing from earlier sessions is in y
 | [`docs/agents/pitfalls.md`](docs/agents/pitfalls.md) | before you debug anything: problems that already cost time, and their fixes |
 | `app/docs/*.md` | the human documentation of the game (Bulgarian), shown on the site under „Ръководство“; keep it true |
 | [`docs/gpt-assets/`](docs/gpt-assets/README.md) | which pictures every game has from GPT, which are flat / drawn by code or by Claude, and the prompts for the missing ones (for GPT; keep the ✅ / ❌ tables true) |
-| `design/README.md` | the design tool: how it is used, the `design.json` format, structure (Bulgarian) |
 | `app/tools/check/README.md` | how to check your work without npm |
 
 
@@ -47,14 +45,13 @@ Paths below are relative to the repo root. Nothing from earlier sessions is in y
 1. Get the repo: `add_repo` owner `martinBrankov`, repo `Card-games`, access `push`; clone into `/home/claude/card-games` with `git clone --filter=blob:none --single-branch` (the history holds ~2 GB of GPT originals; they now live in the branch `gpt-originals`); `register_repo_root`. (If it is already there: `git pull`.)
 2. `git log --oneline -15` and `docs/agents/status.md` → what happened last.
 3. `app/tools/check/setup.sh` (≈ 5 s: clones the library sources). If npm works in the session, `cd app && npm install` instead/as well (the checks then use `app/node_modules`).
-4. `./check.sh` once, to know the baseline is green (≈ 2 min: the app checks, then the design tool's typecheck, build and smoke screenshot).
-5. Open design work: MCP `design_overview` with `pull: true` (or `node mcp/check.mjs design_overview`) – the `changes` are requests from Martin (recipe „Apply design changes“).
+4. `./check.sh` once, to know the baseline is green (the app checks, then lobby, backoffice and servers).
 
 ## Talking to Martin
 
 - He writes in **Bulgarian**, from a **phone**. Answer in Bulgarian, short, result first. No long recaps.
 - He reports problems with phone screenshots and short sentences (often with typos). Reproduce the exact screen at 390 × 844 before fixing.
-- He wants to see results live: after every change, commit on `main`, push, wait for the deploy, then reply in the **reply format** below, which ends with **four links** (see „The links“) – the lobby link in **every** reply.
+- He wants to see results live: after every change, commit on `main`, push, wait for the deploy, then reply in the **reply format** below, which ends with **three links** (see „The links“) – the lobby link in **every** reply.
 - He expects everything visual to be real files he can see under Assets (`#/assets`), not drawn-only code, and the look to match the GPT design (`app/public/asset-packs/gold/extras/reference.webp`).
 - **Every new picture is GPT's** (Martin, 10.12.2026: „всички нови асети да се оставят за генериране от GPT“): when something new must be seen, order it in `docs/gpt-assets/` (code, role, shape, background, English description, and a text for Codex in its README) and put only a temporary placeholder of the same name in the game (`app/scripts/game-packs/placeholders.py`), which GPT's picture replaces by name (`import.py`). Never make the final art yourself. Lines and grids stay code (geometry).
 - He decides scope; when a request is ambiguous and expensive, ask one short question, otherwise act.
@@ -84,17 +81,16 @@ Paths below are relative to the repo root. Nothing from earlier sessions is in y
 ```
 
 - Завършвай всяка задача в GamePlatform с кратък статус в този ред — **Какво направих**, **Какво остава**, **Какво трябва да направиш ти** и на последния ред **🏠 Лоби**. Дори при „Нищо.“ запази съответния раздел. Разграничавай оставащата работа на агента от действията за Мартин.
-- При промени добави линковете за играта, редактора и документацията преди линка за лобито. При отворена заявка за сливане добави линк към нея в отчета и уточни дали промените са публикувани.
+- При промени добави линковете за играта и документацията преди линка за лобито. При отворена заявка за сливане добави линк към нея в отчета и уточни дали промените са публикувани.
 - Винаги завършвай с активен линк към последното успешно публикувано лоби от `main`. Замени `<sha>` с краткия хеш на публикуваната версия. Ако не можеш да го провериш, използвай [🏠 Лоби](https://martinbrankov.github.io/Card-games/lobby/) без параметър и отбележи, че версията не е потвърдена.
 
 ## The links
 
-Every reply that changed something ends with four live links, **all with the same cache-buster `v=<short sha>`** of the commit that is deployed (Martin: „always give me the link to the edit view too“, „…and to the documentation“, „always give me the link to the latest lobby“). The lobby link is in **every** reply, also when nothing was committed: then with the sha of the latest green deploy of `main`.
+Every reply that changed something ends with three live links, **all with the same cache-buster `v=<short sha>`** of the commit that is deployed (Martin: „always give me the link … to the documentation“, „always give me the link to the latest lobby“). The lobby link is in **every** reply, also when nothing was committed: then with the sha of the latest green deploy of `main`.
 
 | link | URL | which one |
 |---|---|---|
 | game | `https://martinbrankov.github.io/Card-games/play.html?game=<id>&v=<sha>` | the game you changed; ids: `belot`, `santase`, `358`, `chess`, `tabla`, `blackjack` (catalog `app/src/core/game/catalog.ts`). Change outside one game (component, element, tool) → the game where it shows best |
-| edit view | `https://martinbrankov.github.io/Card-games/design/?v=<sha>&page=games/<id>` | same game's page in the design tool; for a part on its own: `&page=elements` / `&page=components`, or `&frame=<frame id>` to open one frame (`list_frames` gives ids) |
 | documentation | `https://martinbrankov.github.io/Card-games/?v=<sha>#/guide/<chapter>` | the guide chapter of the area: `games`, `elements-and-components`, `assets-and-skins`, `architecture`, `app`, `lobby`, `development` (files `app/docs/<chapter>.md`); other pages: `#/assets`, `#/games` |
 | lobby | `https://martinbrankov.github.io/Card-games/lobby/?v=<sha>` | always the same page, the newest deploy (every reply) |
 
@@ -103,9 +99,9 @@ Follow [Publication](#publication) and the [release checklist](docs/agents/recip
 ## Definition of done
 
 1. The change follows the architecture rules below.
-2. `./check.sh` is green (app: boundaries, typecheck, logic simulations, unit tests, bundle, browser smoke test of every game; design: typecheck, build, smoke; lobby: tests, account tests, typecheck, build, smoke; backoffice; servers). CI runs the same script on every push (`.github/workflows/checks.yml`, beside the deploy) and plays every game in a browser (`play.yml`); a red run after your push is yours to fix. New behaviour comes with its test and a fixed bug with the test that shows it (which kind goes where: `app/tools/check/README.md`); after a change in a game also run `python3 app/tools/check/play.py <id>`.
-3. For anything visible: you took screenshots at 390 × 844 (`app/tools/check/shot.py`, tap by `text:<label>`; design tool: `design/shot.py`) and **looked at them** (crop / zoom with PIL for details).
-4. Docs updated: the `app/docs/` chapter for the area (`design/README.md` for the tool), `docs/agents/status.md` (what changed, decisions, new known issues), `docs/agents/pitfalls.md` if you hit a new trap.
+2. `./check.sh` is green (app: boundaries, typecheck, logic simulations, unit tests, bundle, browser smoke test of every game; lobby: tests, account tests, typecheck, build, smoke; backoffice; servers). CI runs the same script on every push (`.github/workflows/checks.yml`, beside the deploy) and plays every game in a browser (`play.yml`); a red run after your push is yours to fix. New behaviour comes with its test and a fixed bug with the test that shows it (which kind goes where: `app/tools/check/README.md`); after a change in a game also run `python3 app/tools/check/play.py <id>`.
+3. For anything visible: you took screenshots at 390 × 844 (`app/tools/check/shot.py`, tap by `text:<label>`) and **looked at them** (crop / zoom with PIL for details).
+4. Docs updated: the `app/docs/` chapter for the area, `docs/agents/status.md` (what changed, decisions, new known issues), `docs/agents/pitfalls.md` if you hit a new trap.
 5. All changes for the task are on `main`. The `build` and `deploy` jobs for the published SHA succeeded as described in [Publication](#publication).
 6. Follow the [reply format](#reply-format) for every agent and include the [live links](#the-links).
 
@@ -130,16 +126,9 @@ The script checks static and dynamic (`import('…')`) imports. A page that buil
 - `core/game/catalog.ts` and `core/game/assetPacks.ts` must stay Pixi-free (the docs site imports them).
 - Games are loaded on demand: `GAME_ENTRIES` maps each id to `() => import('<folder>/entry')`, so a page only downloads the game it shows. Core must not import a game folder statically or the `game` barrel's values (only `game/base/*`), or every game lands in the first download again.
 
-## The design tool (`design/`)
-
-- It is a consumer of the app, like `core`: it imports `@app/…` (alias of `app/src`) and builds parts with the same `Injector` and services, games with `launchGame`. It never copies app code; the app never imports the tool.
-- Its library (`design/src/library/elements.ts`, `components.ts`, `games.ts`) mirrors the app's packages: one entry per element / component class and per game. **When you add an element, component or game to the app, add its entry there** (samples with the plain look and, where it has one, the gold skin).
-- **Use the MCP server** (`mcp/server.mjs`, tools listed in `mcp/README.md`) to read his changes / scenes, to inspect parts live (`inspect_frame`: paths, positions, bounds, full config) and to see them (`screenshot`), and to remove carried-over changes with `clear_changes`. If the MCP tools are not loaded in your session, the same calls work as `node mcp/check.mjs <tool> '<json>'`.
-- Martin's edits are data, not code: `design/data/design.json` (`changes` per frame and part path). Carry them into the app, then remove them from `changes` – see `docs/agents/recipes.md`.
-
 ## The lobby (`lobby/`)
 
-- A consumer of the app like the design tool, but Pixi-free: it imports only `@app/core/game/catalog`. A new game appears by itself (in the kind marked `rest`); to place it, add `{ "id", "shape", "mark" }` to a kind in `lobby/data/lobby.json`.
+- A consumer of the app, Pixi-free: it imports only `@app/core/game/catalog`. A new game appears by itself (in the kind marked `rest`); to place it, add `{ "id", "shape", "mark" }` to a kind in `lobby/data/lobby.json`.
 - **The live lobby and flags are in the database** (Martin, 19.12.2026: „Всичко трябва да минава през базата и през сървъра ни“): the backoffice saves them through our server (`server/platform/site-store.mjs`), the published lobby and `play.html` read `https://api.gamuko.com/site/<lobby|flags>.json`. Once the database is connected, `lobby/data/lobby.json` and `shared/flags.json` are only the first value and the fallback: a change there does not reach the live site – except for a game the saved lobby does not list yet: it goes to the kind, shape and badge `lobby.json` gives it (`withNewGames`), so place every new game there. Placements and flags change in the backoffice on admin.gamuko.com (tell Martin what to set); never write to GitHub from the backoffice again.
 - Banner shapes (`hero`, `landscape`, `wide`, `tower`, `tall`, `slim`, `square`, `small` or `"WxH"` cells) are packed without holes by the pure `lobby/src/model/packer.ts` (tested in `lobby/tests`); pictures `lobby/banners/<id>-wide|tall|square.webp` are found by name at build time. Human guide: `app/docs/lobby.md`.
 

@@ -226,5 +226,5 @@ export class PlinkoGame extends PhysicsGame<PlinkoConfig, PlinkoCommands, Plinko
     }
 }
 
-/** For the design tool and tests: the first peg (the apex). */
+/** For tests: the first peg (the apex). */
 export const PLINKO_APEX = pegAt(0, 1);

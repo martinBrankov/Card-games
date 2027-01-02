@@ -2,18 +2,6 @@
 
 Step-by-step for the tasks that come up. App paths (`src/…`, `public/…`, `tools/check/…`, `scripts/…`, `docs/*.md`) are inside **`app/`** – run those commands from `app/` or prefix them. Every recipe ends with **Release** (bottom).
 
-## Apply design changes (from the design tool)
-
-Martin works in the design tool (`design/`, live at `…/Card-games/design/`) and saves `design/data/design.json`. Each `changes[frame][path]` is a request to change the app.
-
-1. MCP `design_overview {pull: true}`, then `list_changes`, `get_scene` (or `node mcp/check.mjs <tool> '<json>'`); the raw data is `design/data/design.json`. Frames `games/<id>@<scene>` are **scenes**: a paused moment of the game (picture `design/data/scenes/<scene>.webp` – look at it; `scenes[].state` = the machine state / phase). Their changes apply only in that state (e.g. buttons during bidding): implement them for that phase (in the game's wiring / layout per phase), not for the whole game. List the changes (frame, path, `label`, config / position).
-2. See what he sees: MCP `screenshot {frame, path?}` and `inspect_frame {frame, path?}` (live parts with his changes applied: positions, bounds in frame px, config), and the current app (`app/tools/check/shot.py`).
-3. Carry each change into the code where it belongs, not as a one-off: a component's look / size → its `DEFAULTS` or the skin (`app/src/game/skins/GoldSkin.ts`); a part inside a game → the game's factory (settings) or `layout()` (`place(part, x, y)` in `FRAME` units: `frameX = (x - left) / scale`, with `scale = min(390 / FRAME.width, 796 / FRAME.height)`, `left = (390 - FRAME.width · scale) / 2`, same for y with `top`); texts → the game config / catalog. Ask Martin one short question when a change is ambiguous.
-4. MCP `clear_changes {frame, path?}` for each carried-over change writes `design/data/design.json` – commit it with the code.
-5. After code changes, MCP `reload_design` (rebuild) before inspecting / screenshotting again.
-6. Take the same screenshots of the tool (now without changes it must look like Martin's edit) and of the game; look at them. `./check.sh`.
-7. Release; link the game and the tool frame: `…/Card-games/design/?v=<sha>&frame=<frame>` (opens its page).
-
 ## Fix a visual bug from a phone screenshot
 
 1. Find the screen: which game / page, which state (bidding, after a deal, menu open…). Martin's screenshots are ~1080 × 2340 (DPR ≈ 2.77); the page is 390 CSS px wide; the game sits under the 48 px top bar of `play.html`.
@@ -67,9 +55,9 @@ Martin works in the design tool (`design/`, live at `…/Card-games/design/`) an
 
 Follow `docs/games.md` → „Нова игра“. In short:
 1. `src/game/<id>/`: `types.ts`, `rules.ts`, `moves.ts` (pure → `Step`), `bot.ts`, `<Game>Logic.ts`, `config.ts` (`assetPack: 'gold'`), `<Game>Factory.ts` (on the puzzle screen: `extends PuzzleFactory`; else `GameFactory`, gold skin when `hasSkin(GOLD, GoldSkin.roles)`), `<Game>Game.ts` (`extends PuzzleGame` or `ScreenGame`: they already have the parts, the logic, the dialogs, the menu and the teardown; the logic applies steps with `commit` of `base/step.ts`), `index.ts` (rename type names that would clash with other games – every folder is re-exported from the package).
-2. **Register it in its own folder only** – never in a shared list (there is none any more; parallel agents used to conflict there): `game.json` (catalog data: `id`, `order`, texts in Bulgarian, `defaultPack`, `deck`; `packFiles` when the game takes files of another pack or another game's folder, or reads 3D models by name: `["gold/games/sudoku/"]`, else its single build for operators and mobile lacks them – the unit test names what is missing) and `entry.ts` (`export const entry = defineGame({ create, sounds })`). `app/scripts/games.mjs` generates the registry; catalog, `launchGame`, `src/game/index.ts`, the design tool, and the smoke test pick the game up by themselves.
+2. **Register it in its own folder only** – never in a shared list (there is none any more; parallel agents used to conflict there): `game.json` (catalog data: `id`, `order`, texts in Bulgarian, `defaultPack`, `deck`; `packFiles` when the game takes files of another pack or another game's folder, or reads 3D models by name: `["gold/games/sudoku/"]`, else its single build for operators and mobile lacks them – the unit test names what is missing) and `entry.ts` (`export const entry = defineGame({ create, sounds })`). `app/scripts/games.mjs` generates the registry; catalog, `launchGame`, `src/game/index.ts` and the smoke test pick the game up by themselves.
 3. Simulation `tools/check/logic/<id>.sim.ts` (scripted scenarios + many bot games; print `✓`/`✗`, exit 1 on failure; extend `components-stub.ts` if the logic imports more from components).
-4. Nothing to add for the smoke test, the unit tests of all games, `play.py`, the design tool or the lobby (all read the game folders / catalog; run `node tools/check/unit.mjs games` and `python3 tools/check/play.py <id>`; the lobby shows a new game under „Други“ until you give it a kind and a shape in `lobby/data/lobby.json`). Look at your own screenshots: `python3 tools/check/shot.py "play.html?game=<id>" --name <id>`.
+4. Nothing to add for the smoke test, the unit tests of all games, `play.py` or the lobby (all read the game folders / catalog; run `node tools/check/unit.mjs games` and `python3 tools/check/play.py <id>`; the lobby shows a new game under „Други“ until you give it a kind and a shape in `lobby/data/lobby.json`). Look at your own screenshots: `python3 tools/check/shot.py "play.html?game=<id>" --name <id>`.
 5. Docs: `docs/games.md` (rules + files), `docs/agents/status.md`. Its page for search engines appears by itself; give it `slug`, `about`, `tip` and `history` in `site/data/games.json` (`site/README.md`).
 6. **List its pictures for GPT**: a section in `docs/gpt-assets/<group>.md` (what it takes from a pack ✅, what the code draws ❌ with codes and prompts) + a row in the README summary.
 7. **Order GPT's design** (Martin expects it for every new game): besides the section in `docs/gpt-assets/`, a ready text for Codex in its README, as for the earlier games.
@@ -107,9 +95,9 @@ Follow `docs/games.md` → „Нова игра“. In short:
 - The guide renders `docs/*.md` (top level only; `docs/agents/` is not on the site). Order comes from the links in `docs/README.md`. Markdown subset: headings, paragraphs, lists, tables (`\|` for a pipe in a cell), fenced code (`ts` is highlighted), `code`, **bold**, links.
 - New route → add it to `tools/check/smoke.py`.
 
-## Add an element, component or game to the design tool
+## Give a new element or component its samples
 
-After adding it to the app: an entry in `design/src/library/elements.ts`, `components.ts` (samples: plain look, and the gold skin with `gold.create` / `gold.skin` / `gold.cards` when it has one; animated or centered parts in `fixed(part, w, h, originX, originY)`) or `games.ts` (games come from the catalog automatically). `design/tests/library.test.ts` builds, taps, configures and destroys every sample, and fails for a class without an entry: `node app/tools/check/unit.mjs library`. Check with `design/shot.py --js "workspace.focusFrame(workspace.frame('<level>/<name>'))"`.
+After adding it to the app: an entry in `app/tools/check/unit/parts/elements.ts` or `components.ts` (samples: the plain look, and the gold skin with `gold.create` / `gold.skin` / `gold.cards` when it has one; animated or centered parts in `fixed(part, w, h, originX, originY)`). `unit/parts.test.ts` builds, taps, configures and destroys every sample, and fails for a class without an entry: `node app/tools/check/unit.mjs parts`.
 
 ## Release
 

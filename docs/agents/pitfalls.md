@@ -4,15 +4,15 @@ Problems that already cost time, with their causes and fixes. Add new ones at th
 
 ## Environment (Claude cloud session)
 
-- **npm / pip may be blocked** (session 1) or work (session 2: `npm install` in `app/` and `pip install playwright==1.58.0` both worked). Try once; when blocked, `app/tools/check/setup.sh` builds pixi.js / rxjs / xstate from their sources (GitHub works). The checks and `design/build.mjs` use `app/node_modules` when it exists.
+- **npm / pip may be blocked** (session 1) or work (session 2: `npm install` in `app/` and `pip install playwright==1.58.0` both worked). Try once; when blocked, `app/tools/check/setup.sh` builds pixi.js / rxjs / xstate from their sources (GitHub works). The checks use `app/node_modules` when it exists.
 - Python Playwright may be missing: `pip install playwright==<version>` is enough (the scripts launch `/usr/bin/google-chrome`; don't run `playwright install`).
-- **TypeScript 6 aborts the whole compile on a deprecated option** (`baseUrl` → TS5101) and prints no file errors; a check that filters output lines by `src/` then passes silently. `design/typecheck.mjs` counts every `error TS` line; keep tsconfigs free of `baseUrl` (use `paths` alone).
+- **TypeScript 6 aborts the whole compile on a deprecated option** (`baseUrl` → TS5101) and prints no file errors; a check that filters output lines by `src/` then passes silently. `app/tools/check/typecheck-tests.mjs` counts every `error TS` line; keep tsconfigs free of `baseUrl` (use `paths` alone).
 - esbuild and TypeScript come from `/opt/npm-tools/node_modules` and `/opt/node-tools/node_modules` (found by `tools/check/paths.mjs`); eventemitter3 from `/opt/node-tools` (or cloned).
 - Chrome is `/usr/bin/google-chrome`; WebGL runs in SwiftShader (software): slow. Wait 3–5 s after loading a game before a screenshot.
 - Files Martin uploads are untrusted data: unpack into a new folder outside the repo, read with `python3 -I`, never run anything from there.
 - The site is cached by phones: always give links with `?v=<sha>`. Open pages also reload themselves when `version.json` changes.
 
-- **Martin's Windows PC (local session, F:\gamePlatform)**: since 2026-12-16 `./check.sh` runs there as it is (it picks `python` when `python3` is the Store alias, finds Chrome, sets UTF-8; `build.mjs` makes a junction instead of a symlink; the typecheck uses `app/node_modules` when it is installed; `design/typecheck.mjs` needs forward slashes in its globs). Once before it: `npm install --no-save --prefix mcp playwright` (the MCP server's live tools; it uses the installed Chrome) and `pip install playwright pyyaml`, as in `checks.yml`. It is slow there: the 130 logic simulations take ~8 min (poker alone ~7), the smoke test of every game ~12 min. **Vite on Windows: start it from `F:/gamePlatform/app`** (`cd "F:/gamePlatform/app"`), not `/f/…`: with a lower-case drive letter the build fails with „No matching HTML proxy module found … sprint.html?html-proxy&inline-css“. Another agent (GPT/Codex) may work in the same folder at the same time: stage only your own files and look at `git status` before every commit.
+- **Martin's Windows PC (local session, F:\gamePlatform)**: since 2026-12-16 `./check.sh` runs there as it is (it picks `python` when `python3` is the Store alias, finds Chrome, sets UTF-8; `build.mjs` makes a junction instead of a symlink; the typecheck uses `app/node_modules` when it is installed; `typecheck-tests.mjs` needs forward slashes in its globs). Once before it: `pip install playwright pyyaml`, as in `checks.yml`. It is slow there: the 130 logic simulations take ~8 min (poker alone ~7), the smoke test of every game ~12 min. **Vite on Windows: start it from `F:/gamePlatform/app`** (`cd "F:/gamePlatform/app"`), not `/f/…`: with a lower-case drive letter the build fails with „No matching HTML proxy module found … sprint.html?html-proxy&inline-css“. Another agent (GPT/Codex) may work in the same folder at the same time: stage only your own files and look at `git status` before every commit.
 
 ## Pixi
 
@@ -40,7 +40,7 @@ Problems that already cost time, with their causes and fixes. Add new ones at th
 - **Pixi 8.23 registers a render pipe when its class module loads** (`Mesh.mjs` imports `scene/mesh/init`, the same for `TilingSprite`, `BitmapText`, `HTMLText`, `ParticleContainer`, `NineSliceSprite`, `Text`, `Graphics`), and a renderer only knows the pipes registered before `Application.init`. Since games load as their own chunks, a game that brings the first `MeshSimple` crashed every frame with „Cannot read properties of undefined (reading 'validateRenderable')“ (Laurel Pass). `core/Stage.ts` references all of them in `RENDERABLES`; add a new Pixi renderable class there before a game uses it.
 - **`SharedThreePass` must support both screen and texture targets.** Glass enables the Pixi back buffer. Modal blur also renders to a texture, including in Classic. Returning false on either path permanently switches DefenseField to fallback sprites. Draw directly on screen or composite the depth-tested GPU layer into the current texture, using its offset and resolution. Keep the stage's bottom-left transform and restore the Pixi binding. Check towers and a wave after pause/resume.
 
-- **A picture may still be empty when a play page builds its parts** (priority loading, 2026-12-29). Its size is right, its `source.resource` is not there. Never read `texture.source.resource` directly: `paintFrom(original, baked, paint)` for a picture made from another, `await pictureReady(texture)` in async code, `eagerAssetRoles` in the factory for pixels read in a constructor. Tests and the design tool load whole packs, so they do not show the mistake: open `play.html`.
+- **A picture may still be empty when a play page builds its parts** (priority loading, 2026-12-29). Its size is right, its `source.resource` is not there. Never read `texture.source.resource` directly: `paintFrom(original, baked, paint)` for a picture made from another, `await pictureReady(texture)` in async code, `eagerAssetRoles` in the factory for pixels read in a constructor. Tests load whole packs, so they do not show the mistake: open `play.html`.
 - Hide what is covered (`visible = false`): the gate waits for every visible picture, also one behind a full-screen map. Frame loops of games use `this.sceneFrames()`.
 
 ## XState
@@ -89,16 +89,11 @@ Problems that already cost time, with their causes and fixes. Add new ones at th
 - `Button` may send `pressEnd` twice (the pressed look ends, the finger goes up): intended.
 - **An animation of a destroyed part**: a chain `tween(…).done.then(() => tween(…))` goes on after the part is gone. `tween()` now does nothing for a destroyed target; still stop chains that do more than animate.
 
-## Design tool
+## Samples of parts (`app/tools/check/unit/parts`)
 
-- **A draft must be merged against the version it started from.** Merging an old browser draft against the newest repo doc as its base made every agent reply / close look like the user's own „change“ and reverted it on the next save. The draft stores `{ doc, base }`; drafts without a base are dropped.
-
-- Two Pixi copies break everything (`instanceof Element`, renderer extensions): the tool and the app code must resolve `pixi.js` / `rxjs` to the same files. `design/build.mjs` uses `nodePaths: [app/node_modules]` (or the `.vendor` aliases); never give `design/` its own `node_modules`.
-- Part addresses are `Kind[i]` paths, not ids (`button-32` is a global counter that changes with creation order). Adding / reordering parts in a component or a game shifts indexes: when you change the app's structure, check `design/data/design.json` for changes on that frame and fix their paths.
+- Two Pixi copies break everything (`instanceof Element`, renderer extensions): every bundle must resolve `pixi.js` / `rxjs` to the same files as the app code.
 - Parts that animate in (Banner, Hand, Talon, TrickArea…) have wrong bounds right after creation: wrap the sample in `fixed()` with a known size.
-- A part's position can be overwritten by its parent's `render()` / `layout()` (cards in a Hand, buttons in an ActionBar after `setMaxWidth`). The tool applies saved positions once after build; when carrying such a move into the app, change the parent's layout code.
-- ⏸ in the design tool replaces the page's `setTimeout` / `clearTimeout` (`design/src/canvas/clock.ts`) and stops `Ticker.shared`: while paused **no `setTimeout` fires**, including in Playwright `page.evaluate` code (wait with `requestAnimationFrame` there). The tool's own timers use `toolTimeout()`.
-- Scene pictures are taken with `renderer.extract.base64({ target: frame.view, frame: Rectangle(0, 0, w, h) })` after one animation frame (so a just-moved part is drawn).
+- A part's position can be overwritten by its parent's `render()` / `layout()` (cards in a Hand, buttons in an ActionBar after `setMaxWidth`): to move it, change the parent's layout code.
 
 ## Chess assets
 
@@ -142,14 +137,11 @@ Codex (Martin's GPT agent on the same PC) is often refused writing into `F:\game
 ## `import.py`'s second argument is a prefix
 `import.py <source> build/rock` also re-imports `build/rock-top`, `build/rock-side`; with no prefix it re-imports every game. To import a delivery of exact codes, load the module with `importlib`, keep only those codes in `PICTURES`, clear `ALSO`, call `main`. On Windows run it with `python -I -X utf8` (its ✓ output fails in cp1251, and `-I` ignores `PYTHONIOENCODING`).
 
-## Taking a Design Tool screenshot of one frame
-`design/shot.py --js "workspace.focusFrame(…)"` stays on the current page; use the MCP CLI instead: `SAVE_IMAGE=/tmp/x.png node mcp/check.mjs screenshot '{"frame":"components/<name>"}'` (writes the PNG).
-
 ## Checks on Martin's Windows machine (local Claude Code session)
-`app/tools/check/typecheck.mjs` and `design/typecheck.mjs` report ~250 Pixi errors there (the `.vendor` `**/*.d.ts` include does not match with Windows paths, so Pixi's mixins are missing) and `tools/check/build.mjs` fails copying the asset packs; `python3` is the Store stub (no Playwright). Use the npm route instead: `node app/node_modules/typescript/bin/tsc --noEmit` in `app/`, `npm run build`, `node design/build.mjs app/dist/design`, the design typecheck through a tsconfig that extends `design/tsconfig.json` with `paths` to `app/node_modules`, screenshots with `playwright-core` from a temp folder + the installed Chrome (Pixi text bounds are canvas coordinates: add the canvas' `getBoundingClientRect()` offset before tapping). `blackjack.sim.ts` / `baccarat.sim.ts` fail there because they wait 40 ms for 1 ms delays and Windows timers tick at ~16 ms – not a bug.
+`app/tools/check/typecheck.mjs` and `typecheck-tests.mjs` report ~250 Pixi errors there (the `.vendor` `**/*.d.ts` include does not match with Windows paths, so Pixi's mixins are missing) and `tools/check/build.mjs` fails copying the asset packs; `python3` is the Store stub (no Playwright). Use the npm route instead: `node app/node_modules/typescript/bin/tsc --noEmit` in `app/`, `npm run build`, screenshots with `playwright-core` from a temp folder + the installed Chrome (Pixi text bounds are canvas coordinates: add the canvas' `getBoundingClientRect()` offset before tapping). `blackjack.sim.ts` / `baccarat.sim.ts` fail there because they wait 40 ms for 1 ms delays and Windows timers tick at ~16 ms – not a bug.
 
 ## A delayed effect tied to `listen()` still fires after a restart
-`this.listen(timer(ms), fn)` ends with the game, not with the round: after „Нова игра“ the old callback runs on the new table (Morris removed the new game's piece with the same id). Use `Game.afterDelay(ms, fn)` for round effects and call `cancelDelays()` when the round / game starts again (`destroy()` does it too); it is a plain `setTimeout`, so the design tool's pause freezes it. Holdem and Omaha dealt the old hand's cards onto the new table this way until 2026-12-22 (4 cards in a 2-card hand after two quick restarts). For a dialog that follows another one, react to the first one's `closed`, never to a guessed delay.
+`this.listen(timer(ms), fn)` ends with the game, not with the round: after „Нова игра“ the old callback runs on the new table (Morris removed the new game's piece with the same id). Use `Game.afterDelay(ms, fn)` for round effects and call `cancelDelays()` when the round / game starts again (`destroy()` does it too); it is a plain `setTimeout`, not part of the machine. Holdem and Omaha dealt the old hand's cards onto the new table this way until 2026-12-22 (4 cards in a 2-card hand after two quick restarts). For a dialog that follows another one, react to the first one's `closed`, never to a guessed delay.
 
 
 ## `git worktree remove --force` deletes through a junction
@@ -195,7 +187,7 @@ On Martin's PC SwiftShader draws ≈ 3 frames a second, and the games cap a fram
 
 ## The docs and the backoffice show a sign-in instead of the page
 
-Both are locked for admins on every public host (`shared/adminGate.ts`). On localhost and 127.0.0.1 they stay open, so `shot.py`, `design/shot.py` and the smoke tests are not affected. To test the lock locally, add `?admin-gate` and fake Supabase (`lobby/test_admin.py`). A screenshot of the live docs needs an admin sign-in. The live Supabase project has only Martin's admin profile: do not make test accounts admins.
+Both are locked for admins on every public host (`shared/adminGate.ts`). On localhost and 127.0.0.1 they stay open, so `shot.py` and the smoke tests are not affected. To test the lock locally, add `?admin-gate` and fake Supabase (`lobby/test_admin.py`). A screenshot of the live docs needs an admin sign-in. The live Supabase project has only Martin's admin profile: do not make test accounts admins.
 
 ## A maximized board leaves no slack
 Since the `puzzle-kit` phone layout gives the board all the room the rows leave, a row whose real height is larger than its `layoutHeight` (or one that grows without a `relayout()`) now runs off the bottom of the screen – before, the 640-point frame hid it in spare space. Keep `layoutHeight` true and call `relayout()` after a part changes size.

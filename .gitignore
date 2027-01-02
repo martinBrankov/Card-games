@@ -8,8 +8,6 @@ dist/
 **/tools/check/.site/
 **/tools/check/.shots/
 **/tools/check/.cache/
-design/.site/
-design/.shots/
 lobby/.site/
 lobby/.shots/
 lobby/.cache/

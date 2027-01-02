@@ -3,7 +3,7 @@
 Martin: „Започвай да ги правиш всички под ред; след всяка почивай по 15 мин и продължи със следващата.“
 The list is the one Claude gave him on 11.12.2026 (games we did not have), in its order. Work on **one game at a time**:
 build it completely (the recipe „Add a game“: logic + sim, factory, game, placeholders + GPT order, lobby, docs),
-commit, push, wait for the deploy, reply to Martin in the reply format with the four links, mark it ✅ here, then
+commit, push, wait for the deploy, reply to Martin in the reply format with the links, mark it ✅ here, then
 schedule the next one **15 minutes later** (a one-shot `CronCreate` with the prompt
 „Продължи със следващата игра от docs/agents/game-queue.md“). A new session that finds this file: continue with the
 first ⏳ line.

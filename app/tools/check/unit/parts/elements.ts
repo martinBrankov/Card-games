@@ -4,12 +4,12 @@ import {
 } from '@app/elements';
 import { column, fixed, row, type Sample } from './samples';
 import { runeAssets } from './components';
-import type { BuildContext, LibraryEntry } from './types';
+import type { BuildContext, PartEntry } from './types';
 
 type Samples = (ctx: BuildContext) => Sample[];
 
 /** An element entry: its samples laid out in a column (`file` where the class lives in a file of another name). */
-function element(name: string, samples: Samples, minWidth?: number, file = name): LibraryEntry {
+function element(name: string, samples: Samples, minWidth?: number, file = name): PartEntry {
     return { id: `elements/${name.toLowerCase()}`, level: 'elements', name, file: `app/src/elements/${file}.ts`, build: (ctx) => column(samples(ctx), minWidth) };
 }
 
@@ -17,7 +17,7 @@ function element(name: string, samples: Samples, minWidth?: number, file = name)
  * Every element of `app/src/elements`, in the order of the package's index.
  * Samples show the main variants; with the gold pack loaded, also the gold skin's look.
  */
-export const ELEMENTS: LibraryEntry[] = [
+export const ELEMENTS: PartEntry[] = [
     element('Label', ({ create, gold }) => [
         { caption: 'ui', part: create(Label, { texts: { text: 'Белот · Сантасе · Блекджек' }, size: 18 }) },
         { caption: 'serif / mono', part: row([create(Label, { texts: { text: 'Коз ♥' }, size: 20, font: 'serif' }), create(Label, { texts: { text: '151 т.' }, size: 16, font: 'mono' })], 20) },

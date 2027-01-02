@@ -14,6 +14,6 @@
 
 **На живо:** https://martinbrankov.github.io/Card-games/ · игрите: `play.html?game=<id>` (`belot`, `chess`, `sudoku`…) · showcase: `showcase.html`.
 
-За агентите (Claude и др.) има отделна документация на английски: [`AGENTS.md`](../../AGENTS.md) и `docs/agents/` в корена на репото. Лобито с всички игри е в `lobby/`: https://martinbrankov.github.io/Card-games/lobby/ . Дизайн тулът (като Figma, за промени по елементите, компонентите и игрите) е отделен проект в `design/`: https://martinbrankov.github.io/Card-games/design/
+За агентите (Claude и др.) има отделна документация на английски: [`AGENTS.md`](../../AGENTS.md) и `docs/agents/` в корена на репото. Лобито с всички игри е в `lobby/`: https://martinbrankov.github.io/Card-games/lobby/ .
 
 Тази документация се вижда и в сайта, в раздел **Ръководство** (`#/guide`). Сайтът показва и неща, които се генерират от кода: схеми, всеки клас с кода му, игрите и всеки файл от пакетите с асети.

@@ -134,7 +134,7 @@ export class App {
         void this.injector.get(NETWORK).connect().catch(() => undefined);
     }
 
-    /** Everything that can be injected (the same list as the design tool's: `registerCoreServices`). */
+    /** Everything that can be injected (`registerCoreServices`). */
     private registerServices(wsUrl: string | null, look: UiLook = CLASSIC_LOOK, crest = false): void {
         registerCoreServices(this.injector, this.stage, { look, crest, network: () => this.createNetwork(wsUrl), sound: () => new Sound() });
     }
