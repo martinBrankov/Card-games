@@ -1,11 +1,11 @@
-// The backoffice and the lobby of its preview (built by server/platform/build.mjs) under /lobby/ of the policy service;
+// The backoffice and the lobby of its preview (built by server/platform/build.mjs) under /lobby/ of the gateway;
 // the pictures straight from lobby/banners/.
 import { readFileSync, statSync } from 'node:fs';
 import { extname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { requireThat } from './http.mjs';
+import { requireThat } from '../platform/http.mjs';
 
-const SITE = fileURLToPath(new URL('.build/lobby/', import.meta.url));
+const SITE = fileURLToPath(new URL('../platform/.build/lobby/', import.meta.url));
 const BANNERS = fileURLToPath(new URL('../../lobby/banners/', import.meta.url));
 const TYPES = {
     '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
@@ -13,7 +13,7 @@ const TYPES = {
     '.avif': 'image/avif', '.svg': 'image/svg+xml',
 };
 // Scripts and styles only from the page's own files; Supabase for the admin's sign-in (the settings go through /v1/).
-// vercel.json has the same policy for the backoffice on admin.gamuko.com (test/deploy.test.mjs compares them).
+// vercel.json has the same policy for the backoffice on admin.gamuko.com (platform/test/deploy.test.mjs compares them).
 export const BACKOFFICE_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; " +
     "connect-src 'self' https://*.supabase.co; frame-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
 

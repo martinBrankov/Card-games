@@ -1,4 +1,4 @@
-// Which operators have which online games, and who shares tables with whom (a SQLite file of this server, POLICY_DB):
+// Which operators have which online games, and who shares tables with whom (a SQLite file of this server, NETWORK_DB):
 // every save is a new revision, `[{ operator, game, pool }]` (pool '' = only the operator's own players).
 import { DatabaseSync } from 'node:sqlite';
 
@@ -35,7 +35,7 @@ export function networkStore(file) {
             const missing = fresh.filter((game) => !rows.some((r) => r.operator === operator && r.game === game));
             save([...rows, ...missing.map((game) => ({ operator, game, pool: '' }))], { ...offered, [operator]: [...known, ...fresh] });
         },
-        // The copy in the database (keepCopies in policy.mjs).
+        // The copy in the database (keepCopies in main.mjs).
         untouched: () => read().version === 1 && read().rows.length === 0,
         copy: () => ({ rows: read().rows, offered: saved().offered ?? {} }),
         restore: (value) => (Array.isArray(value) ? save(value) : save(value.rows, value.offered)),

@@ -1,7 +1,7 @@
 // The platform's settings in the database: for all operators (scope `global`: the template lobby that new operators
 // start from, the global limits of games and categories – shared/siteRules.ts –, the global flags) and for each
 // operator (scope = its id: its own lobby and its own flags), plus the operators' own admins. The backoffice reads and
-// saves them through the platform's API (policy.mjs); the lobby and the game pages read an operator's lobby and flags
+// saves them through the platform's API (main.mjs, behind the gateway); the lobby and the game pages read an operator's lobby and flags
 // from /site/…. Every save checks the version it was based on and keeps the value it replaced in settings_history.
 //
 // Where: Supabase Postgres (production; platform-database.mjs; values are `json`, not `jsonb`, so they keep the order of
@@ -15,10 +15,10 @@ import { existsSync, readFileSync } from 'node:fs';
 import { parseFlags } from '../../shared/flags.ts';
 import { validHouseAds } from '../../shared/houseAds.ts';
 import { currentCategories, parseRules } from '../../shared/siteRules.ts';
-import { repoFile } from './files.mjs';
+import { repoFile, writeWhole } from '../platform/files.mjs';
 import {
-    copies, databaseSettings, LOGIN, makeLogin, openDatabase, savedLogin, saveLogin, writeWhole, wrongPassword,
-} from './platform-database.mjs';
+    copies, databaseSettings, LOGIN, makeLogin, openDatabase, savedLogin, saveLogin, wrongPassword,
+} from '../platform/platform-database.mjs';
 
 export const GLOBAL = 'global';
 /** The documents of each scope. */

@@ -6,7 +6,7 @@
 // other operators get a new one; bots get the id of the account made for them (bots/accounts.mjs) or a new one.
 //
 // Where: the Supabase database (platform-database.mjs) once its login is on the server ($PLATFORM_STATE/database.json,
-// written by policy.mjs); without one (the demo, the checks, a server before its first connection) a SQLite file, whose
+// written by server/settings); without one (the demo, the checks, a server before its first connection) a SQLite file, whose
 // players move into the database when it comes. A database that does not answer is never replaced by the file: the
 // crowd would be made a second time and the ratings would split. Only the players' service (main.mjs) writes here.
 import { existsSync, renameSync } from 'node:fs';
@@ -210,7 +210,7 @@ async function moveIn(file, to) {
 }
 
 /**
- * The store: PostgreSQL (Supabase) when `file` (the login kept by policy.mjs) exists – rejects while it does not answer
+ * The store: PostgreSQL (Supabase) when `file` (the login kept by server/settings) exists – rejects while it does not answer
  * –, else SQLite at `sqlite` (':memory:' works). `connection(password, user)` gives the pg settings (tests point it at
  * their own database).
  */

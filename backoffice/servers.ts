@@ -1,5 +1,5 @@
 /**
- * Section „Сървъри“ (main admins): the machines with the instances of the game servers on them (server/platform/fleet.mjs),
+ * Section „Сървъри“ (main admins): the machines with the instances of the game servers on them (server/dispatcher/fleet.mjs),
  * how full they are, and another machine at a chosen place with one order (Hetzner Cloud; the token is entered here once
  * and stays on our server). It is asked again every few seconds while it is open.
  */

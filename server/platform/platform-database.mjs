@@ -1,13 +1,13 @@
 // The platform's part of the project's database (Supabase Postgres): where it is, its tables – all in the schema
 // `platform`, which the project's public Data API does not expose – and the login the server uses. Two services share
-// it: the settings (site-store.mjs, in policy.mjs) and the players (server/players/store.mjs, in the players' service).
+// it: the settings (server/settings/site-store.mjs) and the players (server/players/store.mjs, in the players' service).
 //
 // The project's own password opens everything, the accounts too, so the server does not keep it: the first connection
 // with it makes the login `card_platform`, which owns only this schema, and only that login's password stays on the
 // server, in $PLATFORM_STATE/database.json (0600).
 import { createHash, createHmac, pbkdf2Sync, randomBytes } from 'node:crypto';
-import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
-import { repoFile } from './files.mjs';
+import { existsSync, readFileSync } from 'node:fs';
+import { repoFile, writeWhole } from './files.mjs';
 
 // Found from the repository's root, so the bots' bundle can use this module too.
 const PROJECT = JSON.parse(readFileSync(repoFile('shared/supabase.json'), 'utf8'));
@@ -30,12 +30,6 @@ export function databaseSettings(password, user = 'postgres') {
 
 /** True if the database refused the password: asking again with the same one only gets the server's address banned. */
 export const wrongPassword = (error) => error?.code === '28P01';
-
-/** Writes `text` as a whole or not at all: another process may be reading the file. */
-export function writeWhole(file, text) {
-    writeFileSync(file + '.new', text, { mode: 0o600 });
-    renameSync(file + '.new', file);
-}
 
 /** The login kept in `file` (`{ user, password }`; the first version kept only the project's password), or null. */
 export function savedLogin(file) {

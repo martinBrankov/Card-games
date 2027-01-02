@@ -2,8 +2,8 @@
 // server/deploy/setup.sh at its first start (ROLE=instance) and its name in the zone rt.gamuko.com, which is at Hetzner's
 // DNS too. The project's API token is entered once in the backoffice and never leaves the server.
 import { existsSync, readFileSync, rmSync } from 'node:fs';
-import { writeWhole } from './platform-database.mjs';
-import { requireThat } from './http.mjs';
+import { writeWhole } from '../platform/files.mjs';
+import { requireThat } from '../platform/http.mjs';
 
 const API = 'https://api.hetzner.cloud/v1';
 export const ZONE = 'rt.gamuko.com';

@@ -1,4 +1,5 @@
-import { engineRegistry, processOf, processes, withBots } from './games.mjs';
+import { engineRegistry, processOf, processes } from './games.mjs';
+import { environments, PARTS, passing } from './services.mjs';
 import { casinoStack } from './stack.mjs';
 import { spawn, execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
@@ -32,8 +33,7 @@ const { admin, operators } = JSON.parse(readFileSync('.local/keys.json'));
 delete operators.Z;
 delete operators.N;
 execFileSync(process.execPath, ['build.mjs', ...games], { stdio: 'inherit' });
-const common = { SERVICE_KEY: key(), AUTH_PORT: base + 1, POLICY_PORT: base };
-const sandbox = demo || practice ? { PREVIEW_KEY: key() } : {};
+const keys = { ...passing(), admin };
 if (demo || practice) {
     if (!practice) execFileSync(process.execPath, ['postgres.mjs', 'start'], { stdio: 'inherit' });
     const { writeGameRegistry } = await import('../../app/scripts/games.mjs');
@@ -73,6 +73,9 @@ if (demo && !process.argv.includes('--background')) {
 }
 const stack = !practice && (demo || process.env.CASINO_DEMO === '1') ? casinoStack(base, operators, run) : null;
 const enabled = stack ? [...games, 'roulette', 'slots'] : games;
+const services = environments({ base, games: enabled, keys, state: cwd + '.local', prefix: practice ? 'practice-' : '', operators });
+const { SERVICE_KEY, AUTH_PORT, SETTINGS_PORT } = services.auth;
+const common = { SERVICE_KEY, AUTH_PORT, SETTINGS_PORT };
 if (stack) {
     const file = '.local/providers.json';
     if (!existsSync(file)) writeFileSync(file, JSON.stringify({ alpha: key(), beta: key() }), { mode: 0o600, flag: 'wx' });
@@ -84,38 +87,18 @@ if (stack) {
         PROVIDER_KEYS: readFileSync(file, 'utf8'),
     });
 }
-const bots = withBots(games) ? { BOT_PORT: base + 12, BOT_KEY: key() } : {};
-const control = bots.BOT_PORT ? { BOT_ADMIN: key(), BOT_PORT: bots.BOT_PORT } : {};
-// The players and their ratings (server/players), in SQLite.
-const players = { PLAYERS_PORT: base + 15, PLAYERS_KEY: key() };
-const crowd = { PLAYERS_PORT: players.PLAYERS_PORT, PLAYERS_ADMIN: key() };
-run('../players/main.mjs', { ...players, ...crowd, PLAYERS_DB: cwd + (practice ? '.local/practice-players.sqlite' : '.local/players.sqlite') });
-if (bots.BOT_PORT)
-    run('.build/bots.mjs', {
-        ...bots,
-        ...control,
-        OPERATORS: JSON.stringify(Object.keys(operators)),
-        BOT_DB: practice ? '.local/practice-bots.sqlite' : '.local/bots.sqlite',
-        // Bot-players (personas) with local ids.
-        ...crowd,
-        PERSONAS: process.env.PERSONAS || '120',
-        PERSONA_FLOOR: process.env.PERSONA_FLOOR || '15',
-        LIVE_GAMES: games.join(','),
-    });
-run('policy.mjs', {
-    ...control,
-    ...common,
-    ...sandbox,
-    ...stack?.report,
-    GAMES: enabled.join(','),
-    OPERATOR_DB: '.local/operators.sqlite',
-    POLICY_DB: practice ? '.local/practice-networks.sqlite' : '.local/networks.sqlite',
-    // The settings (global and per operator) in a local file: the demo needs no Supabase database.
-    SITE_SQLITE: practice ? '.local/practice-site.sqlite' : '.local/site.sqlite',
-    ADMIN_KEY: admin,
-    OPERATORS: JSON.stringify(Object.keys(operators)),
-});
-run('auth.mjs', { ...common, ...sandbox, GAMES: enabled.join(','), OPERATOR_KEYS: JSON.stringify(operators) });
+// No machines to choose from here: the gateway sends a ticket to the game's own port.
+delete services.dispatcher;
+delete services.gateway.DISPATCHER_PORT;
+// The settings (global and per operator) in a local file: the demo needs no Supabase database.
+services.settings.SITE_SQLITE = cwd + '.local/' + (practice ? 'practice-' : '') + 'site.sqlite';
+Object.assign(services.gateway, stack?.report);
+if (!demo && !practice) for (const service of [services.gateway, services.auth]) delete service.PREVIEW_KEY;
+// Bot-players (personas) with local ids.
+if (services.bots) Object.assign(services.bots, { LIVE_GAMES: games.join(','), PERSONAS: process.env.PERSONAS || '120', PERSONA_FLOOR: process.env.PERSONA_FLOOR || '15' });
+for (const [name, env] of Object.entries(services)) run(PARTS[name].file, env);
+const bots = services.bots ? { BOT_PORT: services.bots.BOT_PORT, BOT_KEY: services.bots.BOT_KEY } : {};
+const players = { PLAYERS_PORT: services.players.PLAYERS_PORT, PLAYERS_KEY: services.players.PLAYERS_KEY };
 for (const { name, port } of processes(games))
     run('.build/' + name + '.mjs', {
         ...bots,

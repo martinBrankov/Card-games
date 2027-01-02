@@ -4,7 +4,7 @@
 # slot-%i.env (the version). Its code is a copy of its own in /opt/card-instances/%i.
 [Unit]
 Description=Card Games instance %i
-After=network-online.target card-platform.service
+After=network-online.target card-service@gateway.service
 Wants=network-online.target
 StartLimitIntervalSec=0
 

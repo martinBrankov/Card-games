@@ -73,7 +73,7 @@ for (const { name: id, games } of bundles) {
     });
 }
 
-// The backoffice (one page for the site and the operators), with the lobby for its preview: served by policy.mjs at /lobby/.
+// The backoffice (one page for the site and the operators), with the lobby for its preview: served by server/gateway at /lobby/.
 if (site) {
     const { build: buildSite } = await import('../../lobby/build.mjs');
     await buildSite(root + '.build/lobby', { copyBanners: false });

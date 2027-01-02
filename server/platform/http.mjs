@@ -50,14 +50,30 @@ export function listen(port, handler, { limit = 65536 } = {}) {
     return server;
 }
 
-/** A call to another service of the platform; `timeout` ms (a bot-player's chess move may search for a second or two). */
-export async function post(url, key, data, timeout = 2000) {
+/** A service starts anew within seconds (an update): who finds its door shut (nothing was sent) knocks again. */
+const KNOCKS = 16;
+export async function knock(call) {
+    for (let i = 1; ; i++) {
+        try {
+            return await call();
+        } catch (error) {
+            if (error.cause?.code !== 'ECONNREFUSED' || i === KNOCKS) throw error;
+            await new Promise((done) => setTimeout(done, 500));
+        }
+    }
+}
+
+/** A call to another service with the caller's own `authorization`; its refusal (HTTP status) is thrown as it is. */
+export async function send(method, url, authorization, data, timeout = 2000) {
     const res = await fetch(url, {
-        method: 'POST',
-        headers: { authorization: 'Bearer ' + key, 'content-type': 'application/json' },
-        body: JSON.stringify(data),
+        method,
+        headers: { ...(authorization ? { authorization } : {}), 'content-type': 'application/json' },
+        ...(method === 'GET' ? {} : { body: JSON.stringify(data ?? {}) }),
         signal: AbortSignal.timeout(timeout),
     });
     requireThat(res.ok, res.status);
     return res.json();
 }
+
+/** A call to another service of the platform; `timeout` ms (a bot-player's chess move may search for a second or two). */
+export const post = (url, key, data, timeout = 2000) => send('POST', url, 'Bearer ' + key, data, timeout);

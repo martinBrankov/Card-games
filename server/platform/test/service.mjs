@@ -41,6 +41,20 @@ export function bundle(t, id, games = [id === 'bots' ? 'chess' : id]) {
     return out + '/' + (engineRegistry[id]?.process ?? id) + '.mjs';
 }
 
+/**
+ * The gateway with the settings, the friends and – with FLEET_DB – the dispatcher behind it, each in its own process.
+ * `env` is for all of them. What comes back asks the gateway; `.settings` and `.friends` ask those.
+ */
+export async function hub(t, env) {
+    const names = ['settings', 'friends', ...(env.FLEET_DB ? ['dispatcher'] : []), 'gateway'];
+    const ports = {};
+    for (const name of names) ports[name.toUpperCase() + '_PORT'] = name === 'gateway' && env.GATEWAY_PORT ? env.GATEWAY_PORT : await freePort();
+    const all = { ...env, ...ports };
+    const started = {};
+    for (const name of names) started[name] = await service(t, '../' + name + '/main.mjs', ports[name.toUpperCase() + '_PORT'], all);
+    return Object.assign(started.gateway, started, { ports });
+}
+
 /** A free port of this computer. */
 export async function freePort() {
     const server = createServer().listen(0, '127.0.0.1');

@@ -1,5 +1,5 @@
 // One instance of the game servers: every game process of one version, in one slot of a machine (server/deploy, unit
-// card-instance@<slot>). There may be many, on many machines; the hub (fleet.mjs in policy.mjs) hears from each every
+// card-instance@<slot>). There may be many, on many machines; the hub (server/dispatcher) hears from each every
 // few seconds and sends the players to them.
 //
 // A new version never touches an instance that runs: it starts as a new one beside it. Then the hub tells the old one to

@@ -1,0 +1,34 @@
+# One service of the operator platform (server/platform/serve.mjs, services.mjs): card-service@gateway (the door, 9120),
+# @auth, @settings, @friends, @dispatcher, @bots, @players. Each starts, fails and is updated by itself. The games run in
+# card-instance@<slot>. Settings in /etc/card-games/platform.env, keys and SQLite files in /var/lib/card-platform
+# (StateDirectory, kept across deploys; the name is from the time when all of them were one unit).
+[Unit]
+Description=Card Games platform: %i
+After=network-online.target
+Wants=network-online.target
+# tries for ever: the others go on meanwhile
+StartLimitIntervalSec=0
+
+[Service]
+User=games
+Group=games
+WorkingDirectory=/opt/card-games
+EnvironmentFile=/etc/card-games/platform.env
+ExecStart=/usr/bin/node server/platform/serve.mjs %i
+StateDirectory=card-platform
+StateDirectoryMode=0700
+Restart=always
+RestartSec=2
+MemoryMax=500M
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+[Install]
+WantedBy=multi-user.target

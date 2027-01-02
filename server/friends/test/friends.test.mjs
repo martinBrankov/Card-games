@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
-import { friendChance, socialStore } from '../social.mjs';
-import { folder } from './service.mjs';
+import { friendChance, socialStore } from '../store.mjs';
+import { folder } from '../../platform/test/service.mjs';
 
 test('verified friends, durable presence, room access, deferred invitations and capacity', t => {
     let now = Date.now(), enabled = true;

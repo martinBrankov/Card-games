@@ -1,5 +1,5 @@
 /**
- * The site's live settings, saved by the backoffice into the database through our server (server/platform/site-store.mjs)
+ * The site's live settings, saved by the backoffice into the database through our server (server/settings/site-store.mjs)
  * and read here from `https://api.gamuko.com/site/<name>.json`: the lobby (`lobby`, the shape of lobby/data/lobby.json)
  * and the feature flags (`flags`, the shape of shared/flags.json). Only the published sites read them (gamuko.com, its
  * subdomains, GitHub Pages); a local build, the checks and a failed request use the copy built into the page.

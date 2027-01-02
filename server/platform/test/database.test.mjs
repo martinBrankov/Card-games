@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { LOGIN, savedLogin } from '../platform-database.mjs';
 import { playersStore } from '../../players/store.mjs';
-import { GLOBAL, siteStore } from '../site-store.mjs';
+import { GLOBAL, siteStore } from '../../settings/site-store.mjs';
 import { bundle, folder, freePort, key, PLATFORM, service, until } from './service.mjs';
 
 const CLUSTER = join(PLATFORM, '.local/finance.json');

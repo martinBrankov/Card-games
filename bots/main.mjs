@@ -144,7 +144,7 @@ listen(Number(process.env.BOT_PORT), async (route, auth, body) => {
         requireThat(roster, 503);
         return roster.list({ filter, query, page });
     }
-    // For the site's friends (social.mjs): a persona by its id, and which of these are online.
+    // For the site's friends (server/friends): a persona by its id, and which of these are online.
     if (route === 'POST /persona' || route === 'POST /presence') {
         requireThat(matches(auth, 'Bearer ' + admin), 401);
         requireThat(roster, 503);

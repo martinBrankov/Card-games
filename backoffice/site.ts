@@ -4,7 +4,7 @@
  * with exceptions per operator) or one operator's (its own lobby: games, categories, recommended; its own flags).
  * An operator's lists leave out what the global settings switch off for it. Each scope has its own draft (this tab's
  * sessionStorage, with undo), saved into the database through our server (`PUT /v1/site/<scope>`,
- * server/platform/site-store.mjs); the lobby and the game pages read an operator's settings live from api.gamuko.com.
+ * server/settings/site-store.mjs); the lobby and the game pages read an operator's settings live from api.gamuko.com.
  * Where the backoffice has no platform (GitHub Pages) the sections show and edit the built settings but cannot save.
  */
 import { GAMES } from '@app/core/game/catalog';
@@ -32,7 +32,7 @@ export const SITE_TITLES = {
     flags: 'Флагове',
 } as const;
 export type SiteSection = keyof typeof SITE_TITLES;
-/** The scope of the global settings (server/platform/site-store.mjs `GLOBAL`). */
+/** The scope of the global settings (server/settings/site-store.mjs `GLOBAL`). */
 export const GLOBAL = 'global';
 /** The sections of the global settings and of an operator's. */
 export const GLOBAL_SECTIONS: SiteSection[] = ['games', 'categories', 'spotlight', 'flags'];

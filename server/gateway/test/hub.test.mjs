@@ -1,29 +1,28 @@
-// The policy service as its own process: the operators and their keys, saves that meet each other, what happens to the
+// The gateway with the settings and the friends behind it, each as its own process: the operators and their keys, saves that meet each other, what happens to the
 // limits while the database is away, and the copies of this server's own files.
 import assert from 'node:assert/strict';
 import { generateKeyPairSync, sign } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
-import { emailFor } from '../account-email.mjs';
-import { socialStore } from '../social.mjs';
-import { guestOf, isGuest, limiter } from '../guests.mjs';
-import { GLOBAL, siteStore } from '../site-store.mjs';
-import { fake, folder, freePort, key, service, sleep, until } from './service.mjs';
+import { emailFor } from '../../platform/account-email.mjs';
+import { socialStore } from '../../friends/store.mjs';
+import { guestOf, isGuest, limiter } from '../../platform/guests.mjs';
+import { GLOBAL, siteStore } from '../../settings/site-store.mjs';
+import { fake, folder, hub, key, sleep, until } from '../../platform/test/service.mjs';
 
 const [ADMIN, SERVICE] = [key('a'), key('s')];
 
-/** A policy service with its files in `dir`; `api(method, path, body)` as the main admin, `inner(path, body)` as a game server. */
+/** The three with their files in `dir`; `api(method, path, body)` as the main admin, `inner(path, body)` asks the settings as another service. */
 async function policy(t, dir, env = {}) {
-    const port = await freePort();
-    const ask = await service(t, 'policy.mjs', port, {
-        POLICY_PORT: port, POLICY_DB: join(dir, 'networks.sqlite'), OPERATOR_DB: join(dir, 'operators.sqlite'), SITE_SQLITE: join(dir, 'site.sqlite'),
+    const ask = await hub(t, {
+        NETWORK_DB: join(dir, 'networks.sqlite'), FRIENDS_DB: join(dir, 'friends.sqlite'), OPERATOR_DB: join(dir, 'operators.sqlite'), SITE_SQLITE: join(dir, 'site.sqlite'),
         ADMIN_KEY: ADMIN, SERVICE_KEY: SERVICE, OPERATORS: '[]', GAMES: 'chess,belot', ...env,
     });
     return {
         ask,
         api: (method, path, body) => ask('/v1/' + path, ADMIN, body, method),
-        inner: (path, body) => ask(path, SERVICE, body),
+        inner: (path, body) => ask.settings(path, SERVICE, body),
     };
 }
 
@@ -106,7 +105,7 @@ test('a server that starts from nothing gets its operators and their games back 
     await allowChess(before, 'partner');
     await before.api('GET', 'site/global'); // copies now instead of within a minute
     const empty = join(folder(t), 'x');
-    const after = await policy(t, dir, { POLICY_DB: empty + '.networks', OPERATOR_DB: empty + '.operators' });
+    const after = await policy(t, dir, { NETWORK_DB: empty + '.networks', OPERATOR_DB: empty + '.operators' });
     assert.equal((await after.inner('/identify', { key: value })).body.operator, 'partner', 'with the same key');
     assert.equal((await after.inner('/resolve', { operator: 'partner', game: 'chess' })).status, 200);
     assert.equal((await after.api('GET', 'networks')).body.operatorNames.partner, 'Партньор');
@@ -202,7 +201,7 @@ test('only a guest seated via the shared link gets the private ticket', async t 
     const p = await policy(t,dir,{AUTH_PORT:auth.port,PREVIEW_KEY:key('p'),SITE_OPERATOR:'a1'});
     await p.api('POST','operators',{name:'Site',id:'a1'});
     await allowChess(p,'a1');
-    const social = socialStore(join(dir,'networks.sqlite.social.sqlite'),new Map([['chess',2]]),()=>true);
+    const social = socialStore(join(dir,'friends.sqlite'),new Map([['chess',2]]),()=>true);
     const {room,code} = social.request({id:'owner',name:'Owner'},{action:'create',game:'chess'});
     social.close();
     const guest = 'a'.repeat(64);

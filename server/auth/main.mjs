@@ -1,9 +1,9 @@
 // Tickets and sessions. A ticket is good once, for 30 s; it becomes a session, which lasts as long as its player is there.
-// The sessions are kept in a file (AUTH_DB), so the hub may start anew while people play. Who has to go to another
+// The sessions are kept in a file (AUTH_DB), so this service may start anew while people play. Who has to go to another
 // instance gets a new ticket for it from their session (POST /move): nobody signs in again.
 import { createHash, randomBytes } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
-import { address, listen, matches, post, requireThat, secret } from './http.mjs';
+import { address, knock, listen, matches, post, requireThat, secret } from '../platform/http.mjs';
 
 const service = secret('SERVICE_KEY');
 const keys = Object.entries(JSON.parse(process.env.OPERATOR_KEYS));
@@ -36,7 +36,7 @@ const sessions = (() => {
         of: (operator) => of.all(operator, Date.now()).map(read),
     };
 })();
-const resolve = (data) => post(address(process.env.POLICY_PORT) + '/resolve', service, data);
+const resolve = (data) => knock(() => post(address(process.env.SETTINGS_PORT) + '/resolve', service, data));
 const random = () => randomBytes(32).toString('base64url');
 const active = new Set(process.env.GAMES.split(','));
 
@@ -50,7 +50,7 @@ listen(Number(process.env.AUTH_PORT), async (route, auth, body) => {
     if (route === 'POST /v1/launch' || preview) {
         let operator = preview ? body.operator : keys.find(([, key]) => matches(auth, 'Bearer ' + key))?.[0];
         if (!preview && !operator && auth?.startsWith('Bearer ')) {
-            const result = await post(address(process.env.POLICY_PORT) + '/identify', service, { key: auth.slice(7) });
+            const result = await knock(() => post(address(process.env.SETTINGS_PORT) + '/identify', service, { key: auth.slice(7) }));
             operator = result.operator;
         }
         requireThat(operator, 401);
@@ -76,7 +76,7 @@ listen(Number(process.env.AUTH_PORT), async (route, auth, body) => {
         requireThat(typeof body.operator === 'string');
         return { sessions: sessions.of(body.operator).map(({ player, game, expires }) => ({ player, game, expires })) };
     }
-    // Who holds a ticket, without using it up: the hub picks the instance by it (policy.mjs).
+    // Who holds a ticket, without using it up: the dispatcher picks the instance by it.
     if (route === 'POST /peek') {
         const record = tickets.get(body.token);
         requireThat(record && record.expires > Date.now() && record.game === body.game, 403);

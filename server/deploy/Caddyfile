@@ -3,11 +3,12 @@
 #   /associations, /flight          the stand-alone servers (wss://api.gamuko.com/<game>, prefix stripped)
 #   /s92/games/<game> … /s95/…      the instances of the platform's game servers on this machine (slots.caddy)
 #   /fleet/…                        where the instances, also those on other machines, reach the hub (with their key)
-#   /games/<game>/enter             the tickets of operators: the hub picks the instance
+#   /games/<game>/enter             the tickets of operators: the gateway asks the dispatcher for the instance
 #   /platform/v1/…                  the platform's operator API (the backoffice on admin.gamuko.com reaches it
 #                                   through Vercel's /v1/ proxy); /platform/v1/launch = tickets for operators
 #   /site/<lobby|flags>.json        the site's live settings (public, read by the lobby and the game pages)
-# The hub starts anew within seconds while people play: lb_try_duration lets its callers wait instead of failing.
+# 9120 is the gateway and 9121 the tickets (server/platform/services.mjs); the other services are asked by these two.
+# They start anew within seconds while people play: lb_try_duration lets its callers wait instead of failing.
 # The platform's services answer only to Host 127.0.0.1:<port>, so the proxy sets it.
 import slots.caddy
 
@@ -16,21 +17,6 @@ import slots.caddy
 		header_up Host 127.0.0.1:{args[0]}
 		lb_try_duration 20s
 		lb_try_interval 250ms
-	}
-}
-
-# Until the first start as a hub the platform still ran the games itself, on these ports: who plays there stays until the
-# end of the game, and the hub answers once that process is gone. (May go once every server has the instances.)
-(before-instances) {
-	handle /games/{args[0]}* {
-		reverse_proxy 127.0.0.1:{args[1]} 127.0.0.1:9120 {
-			header_up Host {upstream_hostport}
-			lb_policy first
-			lb_try_duration 20s
-			lb_try_interval 250ms
-			fail_duration 5s
-			stream_close_delay 1h
-		}
 	}
 }
 
@@ -60,18 +46,9 @@ api.gamuko.com {
 	handle /fleet/* {
 		import hub 9120
 	}
-	import before-instances associations 9122
-	import before-instances flight 9123
-	import before-instances chess 9129
-	import before-instances belot 9130
-	import before-instances billiards 9134
-	import before-instances snooker 9134
-	import before-instances cannons 9134
-	import before-instances curling 9134
-	import before-instances penalties 9134
-	import before-instances air-hockey 9134
-	import before-instances table-tennis 9134
-	import before-instances "" 9133
+	handle /games/* {
+		import hub 9120
+	}
 	handle /health {
 		respond "ok"
 	}

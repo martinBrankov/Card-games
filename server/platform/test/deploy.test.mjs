@@ -1,29 +1,19 @@
-// server/deploy/update.sh starts the hub anew and a new instance only when a file they run from changed: the lists there must
-// be whole, and a real run must notice the change.
+// server/deploy/update.sh starts a service anew and a new instance only when a file they run from changed: the lists must be whole,
+// and a real run must notice the change.
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join, relative, resolve } from 'node:path';
+import { chmodSync, existsSync, globSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { engineRegistry, processes } from '../games.mjs';
-import { BACKOFFICE_CSP } from '../backoffice-files.mjs';
+import { BACKOFFICE_CSP } from '../../gateway/backoffice-files.mjs';
+import { filesOf, imports } from '../parts.mjs';
+import { environments, PARTS, passing } from '../services.mjs';
 import { folder } from './service.mjs';
 
 const REPO = fileURLToPath(new URL('../../../', import.meta.url));
 const script = readFileSync(resolve(REPO, 'server/deploy/update.sh'), 'utf8');
-const hashed = /^platform\(\) \{ \(cd "\$DIR" && cat (.+?) 2>/m.exec(script)[1].split(' ')
-    .map((pattern) => new RegExp('^' + pattern.replace(/[.]/g, '\\.').replace(/\*/g, '[^/]*') + '$'));
-const known = (file) => hashed.some((pattern) => pattern.test(file));
-
-/** `file` and every file of the repo it imports, from the root of the repo. */
-function imports(file, found = new Set()) {
-    const path = relative(REPO, file).replaceAll('\\', '/');
-    if (found.has(path)) return found;
-    found.add(path);
-    for (const [, target] of readFileSync(file, 'utf8').matchAll(/^(?:import|export)\b[^'"]*?from\s+['"](\.{1,2}\/[^'"]+)['"]/gm)) imports(resolve(dirname(file), target), found);
-    return found;
-}
 
 test('update.sh starts a new instance when something changed that one runs from, and copies all of it', () => {
     const files = /^instance_files\(\) \{ \(cd "\$DIR" && cat (.+?) 2>/m.exec(script)[1].split(' ');
@@ -45,16 +35,32 @@ test('Caddy sends every game of every slot to its port', () => {
     assert.deepEqual([...slots.matchAll(/import slot (\d\d)$/gm)].map((m) => m[1]), /^SLOTS="(.+)"$/m.exec(script)[1].split(' '));
 });
 
-test('update.sh knows the services that run as they are', () => {
-    const services = [...readFileSync(resolve(REPO, 'server/platform/serve.mjs'), 'utf8').matchAll(/\brun\('([^']+)'/g)].map((m) => relative(REPO, resolve(REPO, 'server/platform', m[1])).replaceAll('\\', '/'));
-    assert.ok(services.length >= 2, services.join());
-    for (const file of services.filter((path) => path.endsWith('.mjs'))) assert.ok(known(file), file);
+test('a service starts anew only for its own files: a change in one of them leaves the others alone', () => {
+    const files = Object.fromEntries(Object.keys(PARTS).map((name) => [name, filesOf(name)]));
+    const whose = (file) => Object.keys(files).filter((name) => files[name].includes(file));
+    for (const name of Object.keys(PARTS).filter((n) => n !== 'bots')) assert.deepEqual(whose('server/' + name + '/main.mjs'), [name]);
+    assert.deepEqual(whose('server/platform/.build/bots.mjs').length, existsSync(resolve(REPO, 'server/platform/.build/bots.mjs')) ? 1 : 0);
+    assert.deepEqual(whose('server/platform/http.mjs').length, Object.keys(PARTS).length - 1, 'what they share is everybody`s (the bots have it in their bundle)');
+    assert.deepEqual(whose('shared/siteRules.ts'), ['settings']);
+    assert.deepEqual(whose('app/src/game/chess/game.json'), ['settings', 'friends']);
+    assert.deepEqual(whose('app/src/game/chess/ChessGame.ts'), []);
+    for (const { reads } of Object.values(PARTS)) for (const pattern of reads) assert.ok(globSync(pattern, { cwd: REPO }).length, pattern);
 });
 
-test('update.sh knows every file its services import, and the ones they read once, at the start', () => {
-    const files = [...imports(resolve(REPO, 'server/platform/policy.mjs')), ...imports(resolve(REPO, 'server/platform/auth.mjs')), ...imports(resolve(REPO, 'server/players/main.mjs'))];
-    assert.deepEqual([...new Set(files)].filter((file) => !known(file)), []);
-    for (const file of ['app/src/game/chess/game.json', 'shared/supabase.json', 'server/platform/supabase-ca.crt']) assert.ok(known(file) && existsSync(resolve(REPO, file)), file);
+test('every service has a port and a folder of its own, and hears only of those it asks', () => {
+    const keys = Object.fromEntries(['admin', ...Object.keys(passing())].map((name) => [name, name.repeat(10)]));
+    const all = environments({ base: 9120, games: Object.keys(engineRegistry), keys, state: '/state' });
+    assert.deepEqual(Object.keys(all).sort(), Object.keys(PARTS).sort());
+    const ports = Object.values(PARTS).map((part) => part.port);
+    const games = processes(Object.keys(engineRegistry)).map((p) => p.port);
+    assert.equal(new Set([...ports, ...games]).size, ports.length + games.length);
+    const holders = (key) => Object.keys(all).filter((name) => Object.values(all[name]).includes(key)).sort();
+    assert.deepEqual(holders(keys.admin), ['settings']);
+    assert.deepEqual(holders(keys.local), ['dispatcher']);
+    assert.deepEqual(holders(keys.playersAdmin), ['bots', 'players']);
+    const databases = Object.values(all).flatMap((env) => Object.entries(env).filter(([name]) => name.endsWith('_DB')).map(([, file]) => file));
+    assert.equal(new Set(databases).size, databases.length, 'no file belongs to two');
+    assert.equal(all.friends.FRIENDS_DB, '/state/networks.sqlite.social.sqlite', 'where the friends of the live server are');
 });
 
 test('the backoffice on admin.gamuko.com has the content policy of our own server, and nobody can frame it', () => {
@@ -65,7 +71,7 @@ test('the backoffice on admin.gamuko.com has the content policy of our own serve
 
 // The script itself, on a pretended server: a clone of a small repository, and commands that only note what they were asked.
 const sh = process.platform === 'win32' ? ['C:/Program Files/Git/bin/sh.exe'].find(existsSync) : '/bin/sh';
-test('update.sh: the hub starts anew when one of its files changed; the games get a new instance in a free slot beside the one that runs', { skip: sh ? false : 'no sh' }, (t) => {
+test('update.sh: a service starts anew when one of its files changed, the others go on; the games get a new instance in a free slot beside the one that runs', { skip: sh ? false : 'no sh' }, (t) => {
     const dir = folder(t);
     const [origin, server, bin] = ['origin', 'server', 'bin'].map((name) => join(dir, name));
     const git = (cwd, ...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'core.autocrlf=false', ...args], { cwd, encoding: 'utf8' }).trim();
@@ -80,7 +86,7 @@ test('update.sh: the hub starts anew when one of its files changed; the games ge
         git(origin, 'commit', '-q', '-m', 'x');
         return git(origin, 'rev-parse', 'HEAD');
     };
-    write({ 'server/platform/policy.mjs': '1', 'server/players/main.mjs': '1', 'server/platform/package-lock.json': '1', 'app/src/game/chess/game.json': '1', 'app/src/game/chess/ChessGame.ts': '1', 'shared/siteRules.ts': '1', 'server/platform/instance.mjs': '1', 'server/platform/games.mjs': '1', 'server/platform/http.mjs': '1', 'server/platform/.build/tables.mjs': '1', '.gitignore': 'node_modules\n' });
+    write({ 'server/settings/main.mjs': '1', 'server/players/main.mjs': '1', 'server/platform/package-lock.json': '1', 'app/src/game/chess/ChessGame.ts': '1', 'server/platform/instance.mjs': '1', 'server/platform/games.mjs': '1', 'server/platform/http.mjs': '1', 'server/platform/.build/tables.mjs': '1', '.gitignore': 'node_modules\n' });
     git(dir, 'clone', '-q', origin, server);
     git(server, 'config', 'core.autocrlf', 'false');
     mkdirSync(join(server, 'server/platform/node_modules/pg'), { recursive: true });
@@ -95,14 +101,15 @@ test('update.sh: the hub starts anew when one of its files changed; the games ge
         // the units that run are files in `active`
         systemctl: `if [ "$1" = is-active ]; then [ -f "${path(active)}/$3" ]; exit; fi
 case "$1" in kill) echo "$@" >> '${path(log)}';; restart) : > "${path(active)}/$2"; echo "$@" >> '${path(log)}';; enable) echo "$@" >> '${path(log)}';; esac`,
-        node: ':', // the builds: nothing new
+        // the builds: nothing new; the services: two, each of one file
+        node: `case "$1" in */parts.mjs) cd '${path(server)}/server'; for name in settings players; do echo "$name $(sha256sum < $name/main.mjs | cut -c1-64)"; done;; esac`,
         npm: ':',
     })) {
         writeFileSync(join(bin, name), '#!/bin/sh\n' + text + '\n');
         chmodSync(join(bin, name), 0o755);
     }
     writeFileSync(join(dir, 'update.sh'), script.replaceAll('\r', '').replace('DIR=/opt/card-games', "DIR='" + path(server) + "'").replace('GAMES="associations flight"', 'GAMES=""')
-        .replace('STATE=/var/lib/card-platform', "STATE='" + path(etc) + "'").replace('ETC=/etc/card-games', "ETC='" + path(etc) + "'").replace('INSTANCES=/opt/card-instances', "INSTANCES='" + path(join(dir, 'instances')) + "'"));
+        .replace('UNIT=/etc/systemd/system/card-service@.service', "UNIT='" + path(join(etc, 'unit')) + "'").replace('ETC=/etc/card-games', "ETC='" + path(etc) + "'").replace('INSTANCES=/opt/card-instances', "INSTANCES='" + path(join(dir, 'instances')) + "'"));
     /** Publishes `files` and lets the server update; what was restarted. */
     const update = (files) => {
         writeFileSync(join(dir, 'green'), write(files));
@@ -113,13 +120,13 @@ case "$1" in kill) echo "$@" >> '${path(log)}';; restart) : > "${path(active)}/$
         return readFileSync(log, 'utf8').trim();
     };
     const instance = (slot) => `enable --quiet card-instance@${slot}\nrestart card-instance@${slot}`;
-    assert.equal(update({ 'app/src/game/chess/ChessGame.ts': '2' }), instance(92), 'the first one');
-    // the platform from before the instances still has players: it starts anew when they are gone
-    writeFileSync(join(active, 'card-platform'), '');
-    assert.equal(update({ 'server/platform/auth.mjs': '1' }), 'kill --kill-whom=main --signal=USR2 card-platform');
-    writeFileSync(join(etc, 'hub'), '1');
-    for (const file of ['server/platform/policy.mjs', 'server/players/main.mjs', 'shared/siteRules.ts', 'app/src/game/chess/game.json'])
-        assert.equal(update({ [file]: '2' }), 'restart card-platform', file);
+    const again = (name) => `enable --quiet card-service@${name}\nrestart card-service@${name}`;
+    assert.equal(update({ 'app/src/game/chess/ChessGame.ts': '2' }), [again('settings'), again('players'), instance(92)].join('\n'), 'the first time all of them');
+    for (const name of ['settings', 'players']) assert.equal(update({ ['server/' + name + '/main.mjs']: '2' }), again(name), 'only ' + name);
+    writeFileSync(join(etc, 'unit'), 'another');
+    assert.equal(update({ 'README.md': '0' }), [again('settings'), again('players')].join('\n'), 'another unit');
+    rmSync(join(active, 'card-service@players'));
+    assert.equal(update({ 'README.md': '00' }), again('players'), 'one that does not run');
     assert.equal(update({ 'app/src/game/chess/ChessGame.ts': '3' }), '', 'a file nothing here runs from');
     assert.equal(update({ 'server/platform/.build/tables.mjs': '2' }), instance(93), 'new rules of a game: beside the old one');
     assert.equal(readFileSync(join(dir, 'instances/92/bundles/tables.mjs'), 'utf8'), '1', 'whose files stay');

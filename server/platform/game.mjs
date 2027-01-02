@@ -43,7 +43,7 @@ if (GAMES.some(atTables)) {
         return numbers[next++] / 2 ** 32;
     };
 }
-/** Whose players have profiles on the site (friends, invitations): the operator of the site itself, as in policy.mjs. */
+/** Whose players have profiles on the site (friends, invitations): the operator of the site itself, as in server/gateway. */
 const SITE_OPERATOR = process.env.SITE_OPERATOR || 'gamuko';
 /** The path of a game as the browser sees it: an instance has a prefix of its own (`/s92/games/chess`). */
 const pathOf = (game) => (process.env.PUBLIC_URL ? new URL(process.env.PUBLIC_URL).pathname : '/') + 'games/' + game;
@@ -62,7 +62,7 @@ const played = new Map(
         url.searchParams.set('game', game);
         url.searchParams.set('server', socketUrl(port, game));
         const pools = new Map();
-        matchmaker(game, pools, (operator) => ask('policy', '/resolve', { game, operator, table: true }));
+        matchmaker(game, pools, (operator) => ask('settings', '/resolve', { game, operator, table: true }));
         if (atTables(game)) tablePersonas(game, pools);
         return [game, { game, pools, rated: ratings(game), url: url.href }];
     }),
@@ -373,7 +373,7 @@ server.on('upgrade', async (req, socket, head) => {
     }
 });
 
-/** For serve.mjs, before a new version starts: the connected players, and the tables that wait for somebody to come back. */
+/** For the instance, before a new version starts: the connected players, and the tables that wait for somebody to come back. */
 const people = () => [...played.values()].flatMap(({ pools }) => [...pools.values()]).reduce((sum, { connections, engine }) => sum + (connections || engine.roomCount), 0);
 /** Who sits at an unfinished game here, also while they are away: the hub sends them back to it. */
 const seated = () => [...played.values()].flatMap(({ game, pools }) => [...pools.values()].flatMap((group) =>

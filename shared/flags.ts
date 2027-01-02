@@ -108,7 +108,7 @@ export interface LobbyCategories {
 
 /** Ids of flags and groups: lower-case Latin letters, digits and dashes. */
 export const ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,31}$/;
-/** Operator ids of the platform (server/platform/policy.mjs). */
+/** Operator ids of the platform (server/settings). */
 export const OPERATOR_PATTERN = /^[a-z0-9][a-z0-9_-]{0,47}$/i;
 /** A lobby username (as `lobby/src/model/account.ts` accepts it). */
 const MEMBER_PATTERN = /^[\p{L}\p{N}_-]{3,24}$/u;

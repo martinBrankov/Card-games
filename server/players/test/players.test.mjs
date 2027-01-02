@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { expected, rate } from '../rating.mjs';
 import { playersStore } from '../store.mjs';
-import { GLOBAL, siteStore } from '../../platform/site-store.mjs';
+import { GLOBAL, siteStore } from '../../settings/site-store.mjs';
 import { bundle, folder, freePort, key, service } from '../../platform/test/service.mjs';
 
 const person = (id, name, more = {}) => ({ id, operator: 'gamuko', external: 'x' + id, name, nameKey: name.toLowerCase(), bot: false, ...more });

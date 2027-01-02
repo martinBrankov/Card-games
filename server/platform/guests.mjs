@@ -1,4 +1,4 @@
-// Guests of the site: online games without an account (POST /v1/guest in policy.mjs). A guest's browser keeps a random
+// Guests of the site: online games without an account (POST /v1/guest in server/gateway). A guest's browser keeps a random
 // secret; its id and name are made from it here, so nobody can sit down as another guest or as an account (whose ids
 // are Supabase's UUIDs). Guests play unrated games, are not kept in the players' database and cannot be befriended.
 import { createHash } from 'node:crypto';

@@ -1,7 +1,7 @@
 /**
  * The platform sections of the backoffice: global (Обзор of every operator, Оператори with their admins) and per
  * operator (Игри и групи, Ботове, Играчи, Уолет, Транзакции, Интеграции, Тестова сесия). They talk to the platform's
- * policy service (`server/platform/policy.mjs`, `/v1/…`), which also says what the signed-in account may see
+ * platform's gateway (`server/gateway`, `/v1/…`), which also says what the signed-in account may see
  * (`GET /v1/me`: the main admins everything, an operator's admin only its operator). Rendered into the shared `main`
  * of the shell; the shell owns the settings sections (site.ts).
  */
@@ -45,7 +45,7 @@ export function icon(path: string): string {
 }
 const viewIcon = (k: PlatformView) => icon(PATHS[k]);
 
-/** The answers of the policy service: untyped JSON. */
+/** The answers of the platform: untyped JSON. */
 type Json = any;
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector(s) as T;

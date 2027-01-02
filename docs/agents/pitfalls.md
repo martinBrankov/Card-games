@@ -209,6 +209,8 @@ A Vercel `rewrites` rule with `"has": [{ "type": "host", "value": "admin.gamuko.
 - **Never retry a refused password.** Supabase bans the server's address after a few. `wrongPassword(error)` (code 28P01) stops until an admin enters another one.
 - On Supabase `postgres` is not a superuser: to give a schema to a role it must be a member of that role, and `auth.users` needs its own `security definer` function (`platform.mark_bot`). `test/database.test.mjs` uses an owner with the same rights.
 - `serve.mjs` on a developer's PC makes **real** Supabase accounts by default: run it with `PERSONA_ACCOUNTS=none` and `SITE_PG`.
+- **A call between two services goes through `knock()`** (`server/platform/http.mjs`): each restarts alone, so its callers meet a closed door for a second. `send` / `post` without it fail at once – only where there is another answer (the friends and `/site/*.json` keep what the settings said last).
+- A new `import` needs no list for the deploy (`parts.mjs` follows imports), but a file **read** at the start does: `reads` in `services.mjs`.
 - Test files run side by side: each builds the bundles it runs into its own folder (`bundle()` in `test/service.mjs`), or one deletes the file another is starting.
 
 ## The page is live an hour before the game server

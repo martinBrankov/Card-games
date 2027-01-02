@@ -1,6 +1,6 @@
 // The platform's settings (site-store.mjs): without a database the files of the code, read-only; with one (SQLite in
 // memory here; PostgreSQL in production) the global and the operators' documents with versions, conflicts and the
-// operators' admins. Run: node --test server/platform/test/site-store.test.mjs
+// operators' admins. Run: node --test server/settings/test/site-store.test.mjs
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';

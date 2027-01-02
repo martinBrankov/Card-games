@@ -2,13 +2,13 @@
 # Sets up a fresh Ubuntu server (24.04 or newer) for the real-time game servers:
 # updates, swap, firewall, SSH with keys only, Node 24, Caddy (HTTPS), the code,
 # the services „Съзвучия“ (associations) and „Полет“ (flight), the operator platform
-# (card-platform: the backoffice's operator API, tickets, game servers, bots) and the
+# (card-service@<name>: gateway, tickets, settings, friends, dispatcher, bots, players) and the
 # timer that deploys every new green commit of main. Run as root; running it again is safe.
 #
 #   sh setup.sh [domain]        default domain: api.gamuko.com
 #
-# The main machine is the hub (card-platform) and has an instance of the game servers (card-instance@<slot>). Another
-# machine (ROLE=instance, ordered in the backoffice: server/platform/hetzner.mjs) has only instances; HUB_URL and
+# The main machine is the hub (the services) and has an instance of the game servers (card-instance@<slot>). Another
+# machine (ROLE=instance, ordered in the backoffice: server/dispatcher/hetzner.mjs) has only instances; HUB_URL and
 # INSTANCE_KEY say whom they belong to and stay in /etc/card-games/machine.env.
 set -eu
 cd /
@@ -106,7 +106,7 @@ install -d -o games -g games -m 0700 /var/lib/card-platform
 install -d -o games -g games -m 0755 /opt/card-instances
 (umask 077; printf 'ROLE=%s\nDOMAIN=%s\nHUB_URL=%s\nINSTANCE_KEY=%s\nCLIENT_URL=%s\n' "$ROLE" "$DOMAIN" "$HUB_URL" "$INSTANCE_KEY" "$SITE" > /etc/card-games/machine.env)
 [ "$ROLE" != hub ] || printf 'PLATFORM_STATE=/var/lib/card-platform\nPUBLIC_URL=https://%s/\nCLIENT_URL=%s\nBASE_PORT=9120\n' "$DOMAIN" "$SITE" > /etc/card-games/platform.env
-[ "$ROLE" != hub ] || install -m 0644 "$SRC/card-game@.service" "$SRC/card-platform.service" /etc/systemd/system/
+[ "$ROLE" != hub ] || install -m 0644 "$SRC/card-game@.service" "$SRC/card-service@.service" /etc/systemd/system/
 install -m 0644 "$SRC/card-instance@.service" "$SRC/card-games-update.service" "$SRC/card-games-update.timer" /etc/systemd/system/
 install -m 0755 "$SRC/update.sh" /usr/local/bin/card-games-update
 if [ "$ROLE" = hub ]; then sed "s/api\.gamuko\.com/$DOMAIN/" "$SRC/Caddyfile" > /etc/caddy/Caddyfile.new
@@ -122,16 +122,23 @@ done
 # The bundles of the platform: the hub and the instances start from them.
 as_games node "$DIR/server/platform/build.mjs" --no-site
 if [ "$ROLE" = hub ]; then
-    systemctl enable --quiet card-platform
-    # Nobody plays in the hub: it starts anew at once. Before the instances the games ran in it: that one still waits.
-    if [ -f /var/lib/card-platform/hub ] || ! systemctl is-active --quiet card-platform; then systemctl restart card-platform; else new_version card-platform; fi
+    # the keys with which the services know each other, before the first of them starts
+    as_games env PLATFORM_STATE=/var/lib/card-platform node "$DIR/server/platform/serve.mjs" --keys
+    # (nothing is stopped before this works)
+    as_games node "$DIR/server/platform/parts.mjs" >/dev/null
+    # until 2.1.2027 all the services were one unit, on the same ports
+    if [ -f /etc/systemd/system/card-platform.service ]; then
+        systemctl disable --quiet --now card-platform || true
+        rm -f /etc/systemd/system/card-platform.service /var/lib/card-platform/hub
+        systemctl daemon-reload
+    fi
 fi
+# The services whose files changed start anew (nobody plays in them), and an instance of this version starts beside the
+# one that runs, if it is another one.
+/usr/local/bin/card-games-update --parts
 systemctl enable --quiet --now card-games-update.timer
 systemctl enable --quiet caddy
 # a reload without a change would still cut the connections of whoever plays
 [ -z "$proxy_changed" ] && systemctl is-active --quiet caddy || systemctl reload caddy 2>/dev/null || systemctl restart caddy
-
-# an instance of this version beside the one that runs, if it is another one
-/usr/local/bin/card-games-update --instance
 
 echo "== done: https://$DOMAIN/associations, /flight and /platform/v1/ (once DNS points here)"

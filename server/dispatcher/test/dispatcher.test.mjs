@@ -7,8 +7,8 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { fleetStore, MAIN } from '../fleet.mjs';
 import { hetzner } from '../hetzner.mjs';
-import { seatHash } from '../seat-hash.mjs';
-import { folder, freePort, key, PLATFORM, service, sleep, until } from './service.mjs';
+import { seatHash } from '../../platform/seat-hash.mjs';
+import { folder, freePort, hub as startHub, key, PLATFORM, service, sleep, until } from '../../platform/test/service.mjs';
 
 /** A store with a clock of its own; `unreachable`: addresses nobody gets to. */
 function store(t) {
@@ -142,14 +142,14 @@ test('an update: who plays stays to the end, who looks for a game goes to the ne
     const dir = folder(t);
     const bundles = join(dir, 'bundles');
     execFileSync(process.execPath, ['build.mjs', '--no-site', 'tic-tac-toe'], { cwd: PLATFORM, env: { ...process.env, BUILD_OUT: bundles } });
-    const ports = { policy: await freePort(), auth: await freePort() };
-    const common = { SERVICE_KEY: key('s'), PREVIEW_KEY: key('p'), AUTH_PORT: ports.auth, POLICY_PORT: ports.policy, GAMES: 'tic-tac-toe' };
-    const startAuth = () => service(t, 'auth.mjs', ports.auth, { ...common, AUTH_DB: join(dir, 'sessions.sqlite'), OPERATOR_KEYS: '{}' });
-    let auth = await startAuth();
-    const hub = await service(t, 'policy.mjs', ports.policy, {
-        ...common, ADMIN_KEY: key('a'), OPERATORS: '["gamuko"]', POLICY_DB: join(dir, 'networks.sqlite'), OPERATOR_DB: join(dir, 'operators.sqlite'), SITE_SQLITE: join(dir, 'site.sqlite'),
+    const ports = { gateway: await freePort(), auth: await freePort() };
+    const common = { SERVICE_KEY: key('s'), PREVIEW_KEY: key('p'), AUTH_PORT: ports.auth, GAMES: 'tic-tac-toe' };
+    const startAuth = () => service(t, '../auth/main.mjs', ports.auth, { ...common, SETTINGS_PORT: hub.ports.SETTINGS_PORT, AUTH_DB: join(dir, 'sessions.sqlite'), OPERATOR_KEYS: '{}' });
+    const hub = await startHub(t, {
+        ...common, GATEWAY_PORT: ports.gateway, ADMIN_KEY: key('a'), OPERATORS: '["gamuko"]', FRIENDS_DB: join(dir, 'friends.sqlite'), NETWORK_DB: join(dir, 'networks.sqlite'), OPERATOR_DB: join(dir, 'operators.sqlite'), SITE_SQLITE: join(dir, 'site.sqlite'),
         FLEET_DB: join(dir, 'fleet.sqlite'), LOCAL_KEY: key('l'), HETZNER_FILE: join(dir, 'hetzner.json'), BOT_ADMIN: '', BOT_PORT: '',
     });
+    let auth = await startAuth();
     const { body: nets } = await hub('/v1/networks', key('a'), undefined, 'GET');
     if (!nets.rows.some((r) => r.game === 'tic-tac-toe')) await hub('/v1/networks', key('a'), { version: nets.version, rows: [{ operator: 'gamuko', game: 'tic-tac-toe', pool: '' }] }, 'PUT');
     /** Starts an instance; the slot is two digits, so the ports are free by choice. */
@@ -158,7 +158,7 @@ test('an update: who plays stays to the end, who looks for a game goes to the ne
         do slot = 200 + Math.floor(Math.random() * 300); while (slot % 10 === 0);
         const url = `http://127.0.0.1:${slot * 100 + 13}/`;
         const child = spawn(process.execPath, ['instance.mjs'], { cwd: PLATFORM, stdio: ['ignore', 'pipe', 'inherit'],
-            env: { ...process.env, SLOT: String(slot), BUNDLES: bundles, VERSION: version, PUBLIC_URL: url, HUB_URL: `http://127.0.0.1:${ports.policy}/`, INSTANCE_KEY: key('l'), CLIENT_URL: 'http://127.0.0.1:5173/', GAMES: 'tic-tac-toe', BEAT_MS: '150' } });
+            env: { ...process.env, SLOT: String(slot), BUNDLES: bundles, VERSION: version, PUBLIC_URL: url, HUB_URL: `http://127.0.0.1:${ports.gateway}/`, INSTANCE_KEY: key('l'), CLIENT_URL: 'http://127.0.0.1:5173/', GAMES: 'tic-tac-toe', BEAT_MS: '150' } });
         let log = '';
         child.stdout.on('data', (chunk) => (log += chunk));
         t.after(() => child.kill());
@@ -236,7 +236,7 @@ test('an update: who plays stays to the end, who looks for a game goes to the ne
     await wait(async () => !('old' in (await states())));
     assert.deepEqual(await states(), { new: 'active' });
     // operators know only the hub's address: its page asks where the ticket is good
-    const page = await fetch(`http://127.0.0.1:${ports.policy}/games/tic-tac-toe/enter`);
+    const page = await fetch(`http://127.0.0.1:${ports.gateway}/games/tic-tac-toe/enter`);
     assert.match(await page.text(), /\/games\/tic-tac-toe\/place/);
     const one = (await ticket('kim')).split('#')[1];
     const { body: placed } = await hub('/games/tic-tac-toe/place', null, { ticket: one });

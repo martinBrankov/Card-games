@@ -1,11 +1,11 @@
-// One policy service owns the social graph alongside its persistent network registry.
+// The friends, their invitations and the private tables (a SQLite file of this server), for main.mjs.
 // Only verified accounts have profiles. Anonymous seats live only as long as their room. No browser supplies the acting account or seat count.
-import { isGuest } from './guests.mjs';
+import { isGuest } from '../platform/guests.mjs';
 import { DatabaseSync } from 'node:sqlite';
 import { randomUUID } from 'node:crypto';
-import { requireThat } from './http.mjs';
+import { requireThat } from '../platform/http.mjs';
 
-export const variantOf = (game, value) => game === 'tabla' && ['dilbara', 'tapa'].includes(value) ? value : 'classic';
+import { variantOf } from './variant.mjs';
 
 /** Who sits at a private table asks every 4 s; without a sign for this long they are away and hold no seat. */
 const HERE_MS = 30000;

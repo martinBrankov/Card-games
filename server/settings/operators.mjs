@@ -43,7 +43,7 @@ export function operatorRegistry(file, initial = []) {
         },
         /** Stops an operator (no tickets, its open games end) or lets it go on; false for an unknown one. */
         stop: (id, stopped) => setStopped.run(Number(stopped), id).changes === 1,
-        // The copy in the database (keepCopies in policy.mjs).
+        // The copy in the database (keepCopies in main.mjs).
         untouched: () => all.all().length === 0,
         copy: () => all.all(),
         restore(rows) {

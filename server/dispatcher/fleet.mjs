@@ -1,4 +1,4 @@
-// The fleet: the machines and the instances of the game servers on them (instance.mjs), for the hub (policy.mjs).
+// The fleet: the machines and the instances of the game servers on them (instance.mjs), for the dispatcher (main.mjs).
 //
 // Every instance says every few seconds what it is (`beat`) and hears its state: on each machine the newest version that
 // can be reached from outside takes the players (`active`), the older ones `drain` until they are empty. `place` picks
@@ -7,8 +7,8 @@
 // and to the next ones when it is.
 import { createHash, randomBytes } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
-import { requireThat } from './http.mjs';
-import { seatHash } from './seat-hash.mjs';
+import { requireThat } from '../platform/http.mjs';
+import { seatHash } from '../platform/seat-hash.mjs';
 
 export const MAIN = 'main';
 /** An instance that has said nothing for so long is gone. */

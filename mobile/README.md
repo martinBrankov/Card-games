@@ -66,7 +66,7 @@ Java и Android SDK не трябват на компютъра. `.github/workfl
 - `ios/CapacitorView.swift`: екранът, кои страници се отварят вътре и кои в Safari. `ios/AppFiles.swift`: свалянето на игрите, същото като `AppFiles.java`.
 - `ios/TestDriver.swift`: само в симулатора, отговаря на `test/ios.mjs`.
 - `ios/icon.png`, `ios/splash.png`: от логото на лобито, с `ios/icon.py`.
-- Страниците са на `capacitor://gamuko.com`, не на `https`, защото iOS не дава друго. Сървърът допуска и този адрес (`server/platform/policy.mjs`, `game.mjs`), а входът се пази в `localStorage` вместо в бисквитка. След маса сървърът връща към `https://gamuko.com`, а приложението отваря своята страница.
+- Страниците са на `capacitor://gamuko.com`, не на `https`, защото iOS не дава друго. Сървърът допуска и този адрес (`server/gateway/main.mjs`, `game.mjs`), а входът се пази в `localStorage` вместо в бисквитка. След маса сървърът връща към `https://gamuko.com`, а приложението отваря своята страница.
 
 ## Какво няма още
 

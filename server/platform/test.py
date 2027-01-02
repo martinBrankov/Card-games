@@ -581,8 +581,8 @@ if __name__ == '__main__':
         httpd = ThreadingHTTPServer(('127.0.0.1', base+4), handler)
         threading.Thread(target=httpd.serve_forever, daemon=True).start()
     with tempfile.TemporaryDirectory() as temp:
-        env = dict(os.environ, SESSION_CHECK_MS='3000', POLICY_DB=str(Path(temp) / 'test.db'), SITE_SQLITE=str(Path(temp) / 'site.sqlite'), ADMIN_KEY=admin,
-                   POLICY_PORT=str(base), AUTH_PORT=str(base+1), OPERATOR_KEYS=json.dumps(keys),
+        env = dict(os.environ, SESSION_CHECK_MS='3000', NETWORK_DB=str(Path(temp) / 'test.db'), FRIENDS_DB=str(Path(temp) / 'friends.db'), SITE_SQLITE=str(Path(temp) / 'site.sqlite'), ADMIN_KEY=admin,
+                   GATEWAY_PORT=str(base), AUTH_PORT=str(base+1), SETTINGS_PORT=str(base+16), FRIENDS_PORT=str(base+17), OPERATOR_KEYS=json.dumps(keys),
                    SERVICE_KEY=secrets.token_hex(32), CLIENT_URL=host, GAMES='associations,flight,chess,belot')
         schema='test_'+secrets.token_hex(8)
         databases=[]
@@ -613,8 +613,10 @@ if __name__ == '__main__':
             service('../players/main.mjs',PLAYERS_DB=str(Path(temp)/'players.db'),PLAYERS_ADMIN=players_admin)
             service('.build/bots.mjs',BOT_DB=str(Path(temp)/'bots.db'),BOT_ADMIN=bot_admin,OPERATORS=json.dumps(list(keys)),
                     PLAYERS_ADMIN=players_admin,PERSONAS='200',PERSONA_FLOOR='40')
-            service('policy.mjs', OPERATORS=json.dumps(list(keys)),**options)
-            service('auth.mjs')
+            service('../settings/main.mjs', OPERATORS=json.dumps(list(keys)))
+            service('../friends/main.mjs')
+            service('../auth/main.mjs')
+            service('../gateway/main.mjs', **options)
             url = client + '/' if '--web' in sys.argv else host
             for i, name in [(13,'tables'),(14,'arcade')]:
                 service(f'.build/{name}.mjs', GAME_PORT=str(base+i), CLIENT_URL=url, GAME_KEY=casino,
