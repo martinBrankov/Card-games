@@ -1,15 +1,15 @@
-// Bot-players (server/platform/bots): the crowd, the day plans, thinking times, ratings and the roster's rules.
-// node --test server/platform/test/personas.test.mjs
+// Bot-players (bots/): the crowd, the day plans, thinking times, and the roster's rules.
+// node --test bots/test/bots.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CORE_GAMES, NAME_RULE, makePersona, nameFor, nameKey, seeded } from '../bots/personas.mjs';
-import { dayOf, planDay, sittingAt } from '../bots/schedule.mjs';
-import { belotThink, chessComplexity, chessThink, chooseLikePerson } from '../bots/think.mjs';
-import { expected, rate } from '../bots/rating.mjs';
-import { Roster } from '../bots/roster.mjs';
-import { playersStore } from '../players-store.mjs';
-import { emailFor } from '../account-email.mjs';
-import { SlowDown, createAccount } from '../bots/accounts.mjs';
+import { CORE_GAMES, NAME_RULE, makePersona, nameFor, nameKey, seeded } from '../personas.mjs';
+import { dayOf, planDay, sittingAt } from '../schedule.mjs';
+import { belotThink, chessComplexity, chessThink, chooseLikePerson } from '../think.mjs';
+import { Roster } from '../roster.mjs';
+import { Players } from '../../server/players/players.mjs';
+import { playersStore } from '../../server/players/store.mjs';
+import { emailFor } from '../../server/platform/account-email.mjs';
+import { SlowDown, createAccount } from '../accounts.mjs';
 
 const crowd = (n, seed = 'test') => Array.from({ length: n }, (_, i) => makePersona(seed, i));
 
@@ -97,19 +97,10 @@ test('skill: strong players find the best move, weak ones miss it more often', (
     assert.equal(chooseLikePerson(mate, 0.3, () => 0.99), mate[0]);
 });
 
-test('ratings: Elo for two players and for teams', () => {
-    assert.ok(Math.abs(expected(1500, 1500) - 0.5) < 1e-9);
-    const [[a], [b]] = rate([[{ rating: 1500, games: 100 }], [{ rating: 1500, games: 100 }]], 1);
-    assert.deepEqual([a, b], [10, -10]);
-    const [[newcomer], [old]] = rate([[{ rating: 1200, games: 0 }], [{ rating: 1200, games: 100 }]], 0);
-    assert.deepEqual([newcomer, old], [-20, 10]);
-    const teams = rate([[{ rating: 1400, games: 50 }, { rating: 1600, games: 50 }], [{ rating: 1500, games: 50 }, { rating: 1500, games: 50 }]], 0.5);
-    assert.deepEqual(teams, [[0, 0], [0, 0]]);
-});
-
 test('roster: seated at one table at a time, online by the plan, people rated with personas', async () => {
     let clock = Date.parse('2026-12-21T18:30:00Z'); // 20:30 in Sofia
     const store = await playersStore({ sqlite: ':memory:' });
+    const players = new Players({ store, now: () => clock });
     const taken = new Set();
     const accounts = async (name) => {
         if (taken.size === 0) {
@@ -118,7 +109,7 @@ test('roster: seated at one table at a time, online by the plan, people rated wi
         }
         return { id: crypto.randomUUID() };
     };
-    const roster = new Roster({ store, seed: 'test', count: 60, floor: 10, now: () => clock, random: seeded('roster'), accounts,
+    const roster = new Roster({ players, seed: 'test', count: 60, floor: 10, now: () => clock, random: seeded('roster'), accounts,
         log: { log() {}, error() {} } });
     roster.createAccount = (name) => accounts(name); // no waiting between sign-ups here
     await roster.start();
@@ -148,20 +139,21 @@ test('roster: seated at one table at a time, online by the plan, people rated wi
         clock += 5000;
         if (i % 24 === 0) for (const id of seated) roster.touch(id); // the game servers' keep-alive (every 2 minutes)
         roster.tick();
+        await roster.counting;
         for (const id of seated) assert.equal(roster.bots.get(id).busy?.kind, 'person');
     }
     assert.ok([...roster.bots.values()].some((b) => JSON.stringify(b.ratings) !== before[b.id]), 'ratings moved');
-    await roster.flush();
     const saved = await store.bots();
     assert.ok(saved.some((row) => JSON.stringify(row.ratings) !== before[row.id]));
+    for (const row of saved) assert.deepEqual(roster.bots.get(row.id).ratings, row.ratings, 'the copy here is what is kept there');
 
     // A person plays a persona: both rated, the person kept with their account id.
     const [persona] = [...seated];
     const human = { operator: 'gamuko', player: '3b0a6a8e-0f43-4d73-9a52-1f2b3c4d5e6f', name: 'Martin' };
-    const start = (await roster.player({ ...human, external: human.player, game: 'chess' })).rating;
+    const start = (await players.player({ ...human, external: human.player, game: 'chess' })).rating;
     assert.equal(start, 1200);
     const personaRating = roster.bots.get(persona).ratings.chess?.rating ?? 1200;
-    const [{ rating: mine }, { rating: theirs }] = await roster.outcome('chess', { won: [human], lost: [{ operator: '', player: persona }], drew: [] });
+    const [{ rating: mine }, { rating: theirs }] = await players.outcome('chess', { won: [human], lost: [{ operator: '', player: persona }], drew: [] });
     assert.ok(mine > start && theirs < personaRating + 1);
     const row = await store.find('gamuko', human.player);
     assert.equal(row.id, human.player);
@@ -169,14 +161,14 @@ test('roster: seated at one table at a time, online by the plan, people rated wi
     assert.equal(row.bot, false);
     // the record: a loss for leaving, counts without a rating where a guest played, every quit once
     const friend = { operator: 'gamuko', player: '4b0a6a8e-0f43-4d73-9a52-1f2b3c4d5e6f', name: 'Friend' };
-    const [left] = await roster.outcome('ludo', { won: [], lost: [human], drew: [], against: [friend] });
+    const [left] = await players.outcome('ludo', { won: [], lost: [human], drew: [], against: [friend] });
     assert.deepEqual([left.losses, left.rating < 1200], [1, true]);
-    const [beaten] = await roster.outcome('ludo', { won: [], lost: [friend], drew: [], rated: false });
+    const [beaten] = await players.outcome('ludo', { won: [], lost: [friend], drew: [], rated: false });
     assert.deepEqual([beaten.losses, beaten.rating], [1, 1200], 'against a guest the rating stays');
-    await Promise.all([roster.quit('ludo', human, 'leave'), roster.quit('ludo', human, 'drop'), roster.quit('ludo', human, 'drop')]);
-    const { record } = await roster.player({ ...human, external: human.player, game: 'ludo' });
+    await Promise.all([players.quit('ludo', human, 'leave'), players.quit('ludo', human, 'drop'), players.quit('ludo', human, 'drop')]);
+    const { record } = await players.player({ ...human, external: human.player, game: 'ludo' });
     assert.deepEqual([record.wins, record.losses, record.leaves, record.drops], [0, 1, 1, 2]);
-    assert.equal((await roster.player({ ...human, external: human.player, game: 'chess' })).record.leaves, 0, 'for this game only');
+    assert.equal((await players.player({ ...human, external: human.player, game: 'chess' })).record.leaves, 0, 'for this game only');
     const listed = await roster.list({ filter: 'people' });
     assert.deepEqual(listed.rows.map((r) => r.name).sort(), ['Friend', 'Martin'], 'both seen in the same millisecond: any order');
     assert.equal((await roster.list({ filter: 'bots' })).total, 60);
@@ -185,6 +177,8 @@ test('roster: seated at one table at a time, online by the plan, people rated wi
     // Released: free again; past its sitting it goes offline.
     roster.release(persona);
     assert.equal(roster.bots.get(persona).busy, null);
+    await roster.counting;
+    assert.equal(roster.bots.get(persona).ratings.chess.rating, theirs, 'its rating after the game with a person');
     clock += 12 * 3600_000;
     roster.tick();
     for (const bot of roster.bots.values()) if (!bot.busy) assert.equal(bot.online, !!sittingAt(roster.today, bot.persona.key, clock));
@@ -194,7 +188,7 @@ test('roster: seated at one table at a time, online by the plan, people rated wi
 test('roster: at a game outside its profile a persona sits like at any other, then goes back to its own games', async () => {
     const store = await playersStore({ sqlite: ':memory:' });
     const clock = Date.parse('2026-12-21T18:30:00Z');
-    const roster = new Roster({ store, seed: 'test', count: 60, floor: 20, live: ['chess', 'belot', 'tabla', 'curling'], now: () => clock,
+    const roster = new Roster({ players: new Players({ store }), seed: 'test', count: 60, floor: 20, live: ['chess', 'belot', 'tabla', 'curling'], now: () => clock,
         random: seeded('tables'), log: { log() {}, error() {} } });
     await roster.start();
     await roster.making;

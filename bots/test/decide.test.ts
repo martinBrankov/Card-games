@@ -4,12 +4,12 @@
  */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { deckCards, shuffle } from '../../../app/src/components/base/decks';
-import { squareName } from '../../../app/src/game/chess/rules';
-import { findMove, initialPosition, legalMoves, makeMove, outcome, positionKey, type Position } from '../../../app/src/game/chess/rules';
-import { legalCards, type Contract } from '../../../app/src/game/belot/rules';
-import { belotTurn, chessTurn } from '../bots/decide.mjs';
-import { makePersona, seeded } from '../bots/personas.mjs';
+import { deckCards, shuffle } from '../../app/src/components/base/decks';
+import { squareName } from '../../app/src/game/chess/rules';
+import { findMove, initialPosition, legalMoves, makeMove, outcome, positionKey, type Position } from '../../app/src/game/chess/rules';
+import { legalCards, type Contract } from '../../app/src/game/belot/rules';
+import { belotTurn, chessTurn } from '../decide.mjs';
+import { makePersona, seeded } from '../personas.mjs';
 
 const personas = Array.from({ length: 4 }, (_, i) => makePersona('test', i));
 /** An empty board with these pieces (`wKe1`). */

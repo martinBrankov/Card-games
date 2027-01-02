@@ -1,6 +1,6 @@
 // The platform's part of the project's database (Supabase Postgres): where it is, its tables – all in the schema
 // `platform`, which the project's public Data API does not expose – and the login the server uses. Two services share
-// it: the settings (site-store.mjs, in policy.mjs) and the players (players-store.mjs, in the bots' service).
+// it: the settings (site-store.mjs, in policy.mjs) and the players (server/players/store.mjs, in the players' service).
 //
 // The project's own password opens everything, the accounts too, so the server does not keep it: the first connection
 // with it makes the login `card_platform`, which owns only this schema, and only that login's password stays on the

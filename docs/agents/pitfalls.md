@@ -236,7 +236,7 @@ Since 2026-12-23 there is no `cardTheme` / `glass` / `belotGlass` global: a part
 
 - **A page opened in the middle of an online game gets the data, not the announcements before it** (2026-12-29: 18 of 41 games came back with an empty table). A game that lays its table out from `started` / `dealt` / `moved` needs `this.listen(this.logic.resumed$, …)` too. Check a new table game by reloading its page during a round.
 
-- **Two rows seen in the same millisecond have no order by time** (2026-12-30: `personas.test.mjs` red in CI only, green 60 times here): the players list is sorted by `last_seen`, then by name. A test that expects „the latest first“ needs times that differ, or compares without order. To show it: run with `Date.prototype.toISOString` frozen by `node --import`.
+- **Two rows seen in the same millisecond have no order by time** (2026-12-30: `bots.test.mjs` red in CI only, green 60 times here): the players list is sorted by `last_seen`, then by name. A test that expects „the latest first“ needs times that differ, or compares without order. To show it: run with `Date.prototype.toISOString` frozen by `node --import`.
 
 - **`turner` renames whole words only**: `player` ↔ `bot` does not touch `botShips` or `shotsAtPlayer`. A key that belongs to a side needs its own pair in `words` (2026-12-30: online Battleship gave both players the same fleet, and no check saw it because the check used the same `turner`). Test a new table game with both players' data side by side.
 

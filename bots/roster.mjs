@@ -1,54 +1,48 @@
 // The crowd of personas (personas.mjs) at run time, kept by the bots' service: who is online now (schedule.mjs), in
 // which game, who sits at a table – one table at a time, like a person (Martin: „един такъв бот не може да участва
-// едновременно в няколко игри“) – and everyone's ratings (rating.mjs), people's too. While online and not seated with
+// едновременно в няколко игри“). While online and not seated with
 // a person, personas play each other in the background (not move by move: a result by their true strength after a
 // game's usual length), so their ratings and game counts move like anyone's and some of them are busy; a few stay free
-// in every game that has a server, for the people who come.
+// in every game that has a server, for the people who come. Their ratings are kept, and changed, by the players' service
+// (server/players); here is a copy, read again after every game.
 import { randomUUID } from 'node:crypto';
-import { CORE_GAMES, between, gameOf, makePersona, nameFor, nameKey, normal, ratingFor, weighted } from './personas.mjs';
+import { CORE_GAMES, START, between, gameOf, makePersona, nameFor, nameKey, normal, ratingFor, weighted } from './personas.mjs';
 import { planDay, sittingAt } from './schedule.mjs';
-import { rate, START } from './rating.mjs';
 import { SlowDown } from './accounts.mjs';
 
 /** A seat a game server holds a persona for; renewed with every move. */
 const LEASE_MS = 15 * 60_000;
-const FLUSH_MS = 30_000;
 /** How long the background games last (ms) and how many sit at a table. */
 const LENGTH = { chess: [150_000, 600_000], belot: [600_000, 1_500_000], tabla: [240_000, 720_000], santase: [300_000, 720_000] };
 const TABLE = { chess: 2, belot: 4, tabla: 2, santase: 2 };
-/** A person counts as online this long after their last game event. */
-const ACTIVE_MS = 10 * 60_000;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PAGE = 50;
 
 /** Free personas kept for people in a game with a server: enough for two people alone at a table, or a third of those online in it. */
 const spare = (game, online) => Math.max(TABLE[game] === 4 ? 6 : 3, Math.ceil(online * 0.3));
 
 /** A rating row from scratch. */
-const fresh = (rating = START) => ({ rating, games: 0, wins: 0, draws: 0, losses: 0, leaves: 0, drops: 0 });
+const fresh = (rating) => ({ rating, games: 0, wins: 0, draws: 0, losses: 0, leaves: 0, drops: 0 });
 /** What the other players see before a game. */
-const recordOf = ({ rating, wins, losses, leaves = 0, drops = 0 } = fresh()) => ({ rating, wins, losses, leaves, drops });
+const recordOf = ({ rating, wins, losses, leaves = 0, drops = 0 } = fresh(START)) => ({ rating, wins, losses, leaves, drops });
 
 export class Roster {
     /**
-     * `store`: players-store.mjs; `count` personas made from `seed`; at least `floor` of them online at any moment;
-     * `live`: games with a server here (people can come); `operator`: the site's own (its players keep their account
-     * id); `accounts(name)`: makes a persona's account (bots/accounts.mjs) – without it, ids are made here.
+     * `players`: the players' service (players.mjs); `count` personas made from `seed`; at least `floor` of them online at
+     * any moment; `live`: games with a server here (people can come); `accounts(name)`: makes a persona's account
+     * (accounts.mjs) – without it, ids are made here.
      */
-    constructor({ store, seed = 'gamuko', count = 500, floor = 40, live = ['chess', 'belot'], operator = 'gamuko', accounts = null,
+    constructor({ players, seed = 'gamuko', count = 500, floor = 40, live = ['chess', 'belot'], accounts = null,
         now = Date.now, random = Math.random, log = console }) {
-        Object.assign(this, { store, seed, count, floor, live, operator, accounts, now, random, log });
+        Object.assign(this, { players, seed, count, floor, live, accounts, now, random, log });
         /** id → { id, name, persona, ratings, online, game, until, busy } */
         this.bots = new Map();
-        /** People seen lately: id → { id, name, game, at } */
-        this.people = new Map();
-        this.dirty = new Set();
-        this.flushed = 0;
         this.today = null;
+        /** The results on their way to the players' service. */
+        this.counting = Promise.resolve();
     }
 
     async start() {
-        for (const row of await this.store.bots()) this.add(row);
+        for (const row of await this.players.bots()) this.add(row);
         this.plan();
         this.making = this.make().catch((error) => this.log.error('personas', error.message));
     }
@@ -75,18 +69,16 @@ export class Roster {
             for (let attempt = 0; ; attempt++) {
                 const name = nameFor(this.seed, persona, (n) => !names.has(nameKey(n)), attempt);
                 names.add(nameKey(name));
-                if (!(await this.store.nameFree(nameKey(name)))) continue;
+                if (!(await this.players.nameFree(name))) continue;
                 let id = randomUUID();
                 if (this.accounts) {
                     const account = await this.createAccount(name);
                     if (account.taken) continue;
                     id = account.id;
                 }
-                await this.store.insert({ id, operator: this.operator, external: id, name, nameKey: nameKey(name), bot: true, profile: persona,
-                    createdAt: new Date(this.now() - persona.age * 86_400_000).toISOString() });
-                if (this.accounts) await this.store.markAccounts([id]);
                 const ratings = Object.fromEntries(persona.games.map((g) => [g.id, this.history(g)]));
-                await this.store.saveRatings(Object.entries(ratings).map(([game, r]) => ({ player: id, game, ...r })));
+                await this.players.addBot({ id, name, profile: persona, ratings, account: !!this.accounts,
+                    createdAt: new Date(this.now() - persona.age * 86_400_000).toISOString() });
                 this.add({ id, name, profile: persona, ratings });
                 break;
             }
@@ -127,7 +119,7 @@ export class Roster {
     history(game) {
         const won = Math.round(game.played * (0.3 + game.skill * 0.35));
         const drawn = Math.round(game.played * (game.id === 'chess' ? 0.08 : 0));
-        return { rating: game.rating, games: game.played, wins: won, draws: drawn, losses: Math.max(0, game.played - won - drawn) };
+        return { rating: game.rating, games: game.played, wins: won, draws: drawn, losses: Math.max(0, game.played - won - drawn), leaves: 0, drops: 0 };
     }
 
     /** One of the persona's games for a sitting, the favourite most often. */
@@ -137,7 +129,7 @@ export class Roster {
 
     // ---- time passes ---------------------------------------------------------------------------------------------
 
-    /** Presence, the background games and saving: call every few seconds. */
+    /** Presence and the background games: call every few seconds. */
     tick() {
         const now = this.now();
         if (!this.today || now >= this.today.day.end) this.plan();
@@ -158,8 +150,6 @@ export class Roster {
             }
         }
         this.startCrowdGames(now);
-        for (const [id, person] of this.people) if (now - person.at > ACTIVE_MS) this.people.delete(id);
-        if (now - this.flushed >= FLUSH_MS) void this.flush();
     }
 
     /** Free personas online in each game sit down with each other, a few at a time, keeping some free for people. */
@@ -199,42 +189,25 @@ export class Roster {
         const [a, b] = sides.map((side) => side.reduce((sum, bot) => sum + strength(bot), 0) / side.length);
         const odds = 1 / (1 + 10 ** ((b - a) / 400));
         const score = game === 'chess' && this.random() < 0.1 ? 0.5 : this.random() < odds ? 1 : 0;
-        this.apply(game, sides.map((side) => side.map((bot) => ({ bot, entry: (bot.ratings[game] ??= fresh()) }))), score);
+        this.report(game, sides, score);
         for (const bot of players) {
             bot.busy = null;
             if (bot.online && this.random() < 0.2) bot.game = this.chooseGame(bot);
         }
     }
 
-    /** Applies a result to the players' rating rows (people saved at once, personas with the next flush). */
-    apply(game, sides, score) {
-        const changes = rate(sides.map((side) => side.map((p) => p.entry)), score);
-        sides.forEach((side, i) => {
-            const result = i === 0 ? score : 1 - score;
-            side.forEach((p, j) => {
-                p.entry.rating += changes[i][j];
-                p.entry.games++;
-                if (result === 1) p.entry.wins++;
-                else if (result === 0) p.entry.losses++;
-                else p.entry.draws++;
-                if (p.bot) this.dirty.add(p.bot.id + '\n' + game);
-            });
-        });
-        return changes;
+    /** The result of a background game for the players' service, then the new ratings. Lost when it does not answer. */
+    report(game, sides, score) {
+        const [a, b] = sides.map((side) => side.map((bot) => ({ operator: '', player: bot.id })));
+        const result = score === 0.5 ? { won: [], lost: [], drew: [...a, ...b] } : { won: score ? a : b, lost: score ? b : a, drew: [] };
+        const ids = sides.flat().map((bot) => bot.id);
+        this.counting = Promise.all([this.counting, this.players.outcome(game, { ...result, against: [], rated: true }).then(() => this.refresh(ids))])
+            .catch((error) => this.log.error('background game', error.message));
     }
 
-    async flush() {
-        this.flushed = this.now();
-        const rows = [...this.dirty].map((key) => {
-            const [id, game] = key.split('\n');
-            return { player: id, game, ...this.bots.get(id).ratings[game] };
-        });
-        this.dirty.clear();
-        if (!rows.length) return;
-        await this.store.saveRatings(rows).catch((error) => {
-            this.log.error('save ratings', error.message);
-            for (const r of rows) this.dirty.add(r.player + '\n' + r.game);
-        });
+    /** Reads the ratings of these personas again. */
+    async refresh(ids) {
+        for (const { id, ratings } of (await this.players.list({ ids, limit: ids.length })).rows) Object.assign(this.bots.get(id)?.ratings ?? {}, ratings);
     }
 
     // ---- the game servers --------------------------------------------------------------------------------------
@@ -271,7 +244,10 @@ export class Roster {
     /** The persona left its table. */
     release(id) {
         const bot = this.bots.get(id);
-        if (bot?.busy?.kind === 'person') this.free(bot);
+        if (bot?.busy?.kind !== 'person') return;
+        this.free(bot);
+        // the game with a person was counted by its server
+        this.counting = Promise.all([this.counting, this.refresh([id])]).catch((error) => this.log.error('ratings of ' + id, error.message));
     }
 
     /** Up from the table; after a game that is not in its profile it goes back to one of its own. */
@@ -299,88 +275,6 @@ export class Roster {
         return this.bots.get(id)?.persona ?? null;
     }
 
-    /**
-     * A person at a game: their player row (made on their first game; the site's players keep their account id) and
-     * rating there.
-     */
-    async player({ operator, external, name, game }) {
-        let row = await this.store.find(operator, external);
-        if (!row) {
-            const id = operator === this.operator && UUID.test(external) ? external.toLowerCase() : randomUUID();
-            await this.store.insert({ id, operator, external, name: name ?? null, nameKey: name ? nameKey(name) : null, bot: false });
-            row = await this.store.find(operator, external);
-        }
-        await this.store.seen(row.id);
-        this.people.set(row.id, { id: row.id, name: row.name, game, at: this.now() });
-        return { id: row.id, rating: row.ratings[game]?.rating ?? START, record: recordOf(row.ratings[game]), row };
-    }
-
-    /** The rating row of a player of a game server: a persona by its id, a person by the operator's own; null: nobody. */
-    async entry(game, { operator, player, name }) {
-        const bot = operator === '' ? this.bots.get(player) : null;
-        if (bot) return { bot, entry: (bot.ratings[game] ??= fresh()) };
-        if (operator === '') return null;
-        const { row } = await this.player({ operator, external: player, name, game });
-        return { row, entry: row.ratings[game] ?? fresh() };
-    }
-
-    async saveEntries(game, players) {
-        for (const p of players) if (p.bot) this.dirty.add(p.bot.id + '\n' + game);
-        await this.store.saveRatings(players.filter((p) => p.row).map((p) => ({ player: p.row.id, game, ...p.entry })));
-    }
-
-    /**
-     * A game with a result for some of its people: `won`, `lost`, `drew`, and `against` = the opponents of somebody who
-     * lost while the others play on. Everybody's games are counted; the ratings move only where both sides are known
-     * (`rated`: no guest took part). Returns the new records in the order won, lost, drew. One after another: two
-     * results of the same player may not read the same row.
-     */
-    outcome(game, result) {
-        const work = (this.counting ?? Promise.resolve()).then(() => this.settle(game, result));
-        this.counting = work.catch(() => undefined);
-        return work;
-    }
-
-    async settle(game, { won, lost, drew, against = [], rated = true }) {
-        const read = async (list) => Promise.all(list.map((p) => this.entry(game, p)));
-        const [winners, losers, equal, rivals] = [await read(won), await read(lost), await read(drew), await read(against)];
-        const entries = (list) => list.filter(Boolean).map((p) => p.entry);
-        const whole = (...lists) => rated && lists.every((list) => list.length && list.every(Boolean));
-        const move = (list, changes) => list.forEach((p, i) => (p.entry.rating += changes[i]));
-        if (whole(winners, losers)) {
-            const [up, down] = rate([entries(winners), entries(losers)], 1);
-            move(winners, up);
-            move(losers, down);
-        } else if (whole(losers, rivals)) move(losers, rate([entries(losers), entries(rivals)], 0)[0]);
-        else if (equal.length === 2 && whole(equal)) {
-            const [[a], [b]] = rate(equal.map((p) => [p.entry]), 0.5);
-            move(equal, [a, b]);
-        }
-        for (const [list, kind] of [[winners, 'wins'], [losers, 'losses'], [equal, 'draws']])
-            for (const p of list.filter(Boolean)) {
-                p.entry.games++;
-                p.entry[kind]++;
-            }
-        const all = [...winners, ...losers, ...equal];
-        await this.saveEntries(game, all.filter(Boolean));
-        const seen = (list) => list.filter(Boolean).map((p) => ({ id: (p.bot ?? p.row).id, name: (p.bot ?? p.row).name, bot: !!p.bot }));
-        if (all.some((p) => p?.row)) await this.store.addMatch(game, [seen(winners), seen(losers), seen(equal)], { won: winners.length, lost: losers.length, drew: equal.length });
-        return all.map((p) => p && recordOf(p.entry));
-    }
-
-    /** Somebody left an unfinished game (`leave`) or lost the connection during it (`drop`). */
-    quit(game, player, how) {
-        const work = (this.counting ?? Promise.resolve()).then(async () => {
-            const p = await this.entry(game, player);
-            if (!p) return null;
-            p.entry[how === 'drop' ? 'drops' : 'leaves'] = (p.entry[how === 'drop' ? 'drops' : 'leaves'] ?? 0) + 1;
-            await this.saveEntries(game, [p]);
-            return recordOf(p.entry);
-        });
-        this.counting = work.catch(() => undefined);
-        return work;
-    }
-
     // ---- the backoffice ------------------------------------------------------------------------------------------
 
     /** A persona as the main admins see it. */
@@ -398,26 +292,27 @@ export class Roster {
         const q = query.trim().normalize('NFC').toLowerCase();
         const match = (name) => !q || (name ?? '').toLowerCase().includes(q);
         const offset = page * PAGE;
+        const here = new Map((await this.players.online()).map((p) => [p.id, p]));
         let total, rows;
         if (filter === 'bots' || filter === 'online') {
             const bots = [...this.bots.values()].filter((b) => match(b.name) && (filter === 'bots' || b.online)).map((b) => this.botView(b));
             const people = filter === 'online'
-                ? [...this.people.values()].filter((p) => match(p.name)).map((p) => ({ id: p.id, name: p.name, bot: false, online: true, game: p.game }))
+                ? [...here.values()].filter((p) => match(p.name)).map((p) => ({ id: p.id, name: p.name, bot: false, online: true, game: p.game }))
                 : [];
             const all = [...people, ...bots].sort((a, b) => Number(b.online) - Number(a.online) || String(a.name).localeCompare(String(b.name)));
             total = all.length;
             rows = all.slice(offset, offset + PAGE);
             if (filter === 'online' && people.length) {
-                const stored = await this.store.list({ ids: rows.filter((r) => !r.bot).map((r) => r.id), limit: PAGE });
+                const stored = await this.players.list({ ids: rows.filter((r) => !r.bot).map((r) => r.id), limit: PAGE });
                 for (const row of rows) if (!row.bot) row.ratings = stored.rows.find((s) => s.id === row.id)?.ratings ?? {};
             }
         } else {
-            const result = await this.store.list({ bot: filter === 'people' ? false : null, query: q, offset, limit: PAGE });
+            const result = await this.players.list({ bot: filter === 'people' ? false : null, query: q, offset, limit: PAGE });
             total = result.total;
             rows = result.rows.map((row) => {
                 const bot = this.bots.get(row.id);
                 if (bot) return this.botView(bot);
-                const seen = this.people.get(row.id);
+                const seen = here.get(row.id);
                 return { id: row.id, name: row.name, bot: row.bot, operator: row.operator, online: !!seen, game: seen?.game ?? null,
                     ratings: row.ratings, createdAt: row.createdAt, lastSeen: row.lastSeen };
             });
@@ -430,13 +325,13 @@ export class Roster {
             games[b.game].online++;
             if (b.busy) games[b.game][b.busy.kind]++;
         }
-        for (const p of this.people.values()) if (p.game) (games[p.game] ??= { online: 0, person: 0, crowd: 0, people: 0 }).people++;
-        const { total: humans } = await this.store.list({ bot: false, limit: 0 });
+        for (const p of here.values()) if (p.game) (games[p.game] ??= { online: 0, person: 0, crowd: 0, people: 0 }).people++;
+        const { total: humans, kind: store } = await this.players.list({ bot: false, limit: 0 });
         return {
             stats: {
                 bots: bots.length, wanted: this.count, botsOnline: online.length, withPeople: online.filter((b) => b.busy?.kind === 'person').length,
-                people: this.people.size, humans, floor: this.floor, low: this.today?.low ?? 0, high: this.today?.high ?? 0, games,
-                store: this.store.kind,
+                people: here.size, humans, floor: this.floor, low: this.today?.low ?? 0, high: this.today?.high ?? 0, games,
+                store,
             },
             total, page, size: PAGE, rows,
         };

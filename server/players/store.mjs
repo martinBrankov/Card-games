@@ -8,9 +8,9 @@
 // Where: the Supabase database (platform-database.mjs) once its login is on the server ($PLATFORM_STATE/database.json,
 // written by policy.mjs); without one (the demo, the checks, a server before its first connection) a SQLite file, whose
 // players move into the database when it comes. A database that does not answer is never replaced by the file: the
-// crowd would be made a second time and the ratings would split. Only the bots' service (bots/main.mjs) writes here.
+// crowd would be made a second time and the ratings would split. Only the players' service (main.mjs) writes here.
 import { existsSync, renameSync } from 'node:fs';
-import { copies, databaseSettings, openDatabase, savedLogin } from './platform-database.mjs';
+import { copies, databaseSettings, openDatabase, savedLogin } from '../platform/platform-database.mjs';
 
 const SQLITE_SCHEMA = `PRAGMA journal_mode=WAL;
 CREATE TABLE IF NOT EXISTS players (id TEXT PRIMARY KEY, operator TEXT NOT NULL, external TEXT NOT NULL, name TEXT,

@@ -14,7 +14,7 @@ tools/check/all.sh                   # всичко по ред: граници,
 | `node scripts/check-architecture.mjs` | границите между пакетите |
 | `node tools/check/typecheck.mjs` | с `npm ci` (има `app/node_modules`): точно `tsc --noEmit` като в CI; без node_modules: `tsc` срещу изходния код на библиотеките (приближение – грешките в библиотеките не се броят; `CHECK_TYPES=source` го пуска и при инсталирани пакети) |
 | `node tools/check/logic.mjs [игра]` | симулации на логиката: сценарии и стотици раздавания с ботове (`logic/*.sim.ts`) |
-| `node tools/check/unit.mjs [име] [--coverage]` | unit тестове с истинските класове и истинския Pixi, без браузър (`unit/*.test.ts`, `../server/platform/test/*.test.ts`); `--coverage` показва и колко от всеки файл е минато |
+| `node tools/check/unit.mjs [име] [--coverage]` | unit тестове с истинските класове и истинския Pixi, без браузър (`unit/*.test.ts`, `../bots/test/*.test.ts`); `--coverage` показва и колко от всеки файл е минато |
 | `node tools/check/build.mjs` | bundle на трите страници в `.site/` (както Vite, но с esbuild) |
 | `python3 tools/check/smoke.py` | отваря игрите, документацията и showcase на 390 × 844; спира при грешка; снимки в `.shots/smoke-*.png` |
 | `python3 tools/check/play.py [игра…] [--shard 2/6]` | **играе** всяка игра в браузъра: меню, докосвания, плъзгания, завъртане на телефона; пада при грешка, празна картинка, отрязан текст или игра, която не реагира; снимки в `.shots/play-*.png`. Всички игри са час-два на един компютър, затова в CI вървят на шест машини, а при промяна в игра се пуска само тя; гледа и дали бутоните горе са на линията на заглавието |
@@ -33,7 +33,7 @@ tools/check/all.sh                   # всичко по ред: граници,
 | нова игра | нищо не се добавя | `unit/games.ts` сам взима всяка игра от каталога: пуска я, мести я на 5 размера, отваря менюто, докосва я 80 пъти, затваря я, гледа дали отделната ѝ версия има всички поискани файлове (`packFiles` в `game.json`), подава ѝ повредени запазени данни |
 | нов елемент / компонент | вход в `unit/parts/elements.ts` или `unit/parts/components.ts` (обикновен вид и златен скин) | `unit/parts.test.ts` го строи, докосва, пренастройва и унищожава; без вход тестът пада |
 | нов пакет с асети | нищо не се добавя | `unit/packs.test.ts` гледа дали всеки файл съществува и е това, което пише в името му |
-| услуга на сървъра | `server/platform/test/*.test.mjs` | `node --test`; `service()` я пуска като отделен процес, `fake()` играе съседите ѝ |
+| услуга на сървъра, ботовете | `server/platform/test/`, `server/players/test/`, `bots/test/` (`*.test.mjs`) | `node --test`; `service()` я пуска като отделен процес, `fake()` играе съседите ѝ |
 
 Тестовете на базата и уолета (`database`, `finance`) искат PostgreSQL: `./check.sh` сам пуска два временни клъстера, ако намери програмите му (`PG_BIN`) и `server/platform/node_modules` (`npm ci --prefix server/platform`).
 

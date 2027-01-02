@@ -7,7 +7,7 @@
  *   node tools/check/unit.mjs network        the files whose name contains „network“
  *   node tools/check/unit.mjs --coverage     also how much of each source file the tests ran
  *
- * Folders: app/tools/check/unit (the app), server/platform/test (`*.test.ts` there: the
+ * Folders: app/tools/check/unit (the app), bots/test (`*.test.ts` there: the
  * server code that uses the app's rules; its `*.test.mjs` run with plain `node --test`). The logic of each game has its
  * own simulations (logic.mjs), the lobby its own tests (lobby/check.mjs).
  */
@@ -23,7 +23,7 @@ const args = process.argv.slice(2);
 const coverage = args.includes('--coverage');
 const only = args.find((arg) => !arg.startsWith('--'));
 const REPO = resolve(ROOT, '..');
-const FOLDERS = [join(CHECK, 'unit'), join(REPO, 'server/platform/test')];
+const FOLDERS = [join(CHECK, 'unit'), join(REPO, 'bots/test')];
 const out = join(CACHE, 'unit');
 
 const tests = FOLDERS.filter(existsSync).flatMap((dir) => readdirSync(dir).filter((name) => name.endsWith('.test.ts')).map((name) => join(dir, name)))

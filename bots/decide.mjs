@@ -1,9 +1,9 @@
 // What a persona does on its turn, and after how long: the game's own bot finds the moves, the persona's skill picks
 // among them like a person would (think.mjs `chooseLikePerson`), its habits give the thinking time. Bundled with the
 // bots' service (it imports the app's rules).
-import { acceptsDraw, rankMoves } from '../../../app/src/game/chess/bot.ts';
-import { inCheck } from '../../../app/src/game/chess/rules.ts';
-import { chooseCall, chooseCard } from '../../../app/src/game/belot/bot.ts';
+import { acceptsDraw, rankMoves } from '../app/src/game/chess/bot.ts';
+import { inCheck } from '../app/src/game/chess/rules.ts';
+import { chooseCall, chooseCard } from '../app/src/game/belot/bot.ts';
 import { gameOf } from './personas.mjs';
 import { belotThink, chessThink, chooseLikePerson, pause } from './think.mjs';
 

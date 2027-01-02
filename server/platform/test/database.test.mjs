@@ -7,7 +7,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
 import { LOGIN, savedLogin } from '../platform-database.mjs';
-import { playersStore } from '../players-store.mjs';
+import { playersStore } from '../../players/store.mjs';
 import { GLOBAL, siteStore } from '../site-store.mjs';
 import { bundle, folder, freePort, key, PLATFORM, service, until } from './service.mjs';
 
@@ -191,18 +191,21 @@ test('the platform`s database', { skip, concurrency: false }, async (all) => {
         await store.close();
     });
 
-    await all.test('the bots` service waits for the database and then has its bot-players', async (t) => {
+    await all.test('the players` service waits for the database, and the bots` service for it', async (t) => {
         const db = await project(t);
         const bots = bundle(t, 'bots');
         const dir = folder(t);
         const file = join(dir, 'database.json');
         writeFileSync(file, JSON.stringify({ password: 'wrong-for-now' }));
-        const port = await freePort();
-        const [adminKey, gameKey] = [key('a'), key('b')];
-        const env = { BOT_PORT: port, BOT_ADMIN: adminKey, BOT_KEY: gameKey, OPERATORS: '["X"]', BOT_DB: join(dir, 'bots.sqlite'), PLAYERS_DB: join(dir, 'players.sqlite'),
-            SITE_DATABASE: file, SITE_PG: JSON.stringify(db.settings), DATABASE_RETRY_MS: 100, PERSONAS: '12', PERSONA_FLOOR: '12' };
+        const [port, playersPort] = [await freePort(), await freePort()];
+        const [adminKey, gameKey, crowdKey] = [key('a'), key('b'), key('c')];
+        const keeper = { PLAYERS_PORT: playersPort, PLAYERS_KEY: gameKey, PLAYERS_ADMIN: crowdKey, PLAYERS_DB: join(dir, 'players.sqlite'),
+            SITE_DATABASE: file, SITE_PG: JSON.stringify(db.settings), DATABASE_RETRY_MS: 100 };
+        const env = { BOT_PORT: port, BOT_ADMIN: adminKey, BOT_KEY: key('s'), OPERATORS: '["X"]', BOT_DB: join(dir, 'bots.sqlite'),
+            PLAYERS_PORT: playersPort, PLAYERS_ADMIN: crowdKey, PLAYERS_RETRY_MS: 100, PERSONAS: '12', PERSONA_FLOOR: '12' };
+        const tell = await service(t, '../players/main.mjs', playersPort, keeper);
         const ask = await service(t, bots, port, env);
-        const player = () => ask('/player', gameKey, { game: 'chess', operator: 'gamuko', player: uuid(5), name: 'Ива' });
+        const player = () => tell('/player', gameKey, { game: 'chess', operator: 'gamuko', player: uuid(5), name: 'Ива' });
         assert.equal((await player()).status, 503);
         await db.store({ file }).connect(PASSWORD);
         let answer = {};
@@ -212,13 +215,16 @@ test('the platform`s database', { skip, concurrency: false }, async (all) => {
         const record = { rating: 1200, wins: 0, losses: 0, leaves: 0, drops: 0 };
         assert.deepEqual(answer.body, { id: uuid(5), rating: 1200, record });
         const who = { operator: 'gamuko', player: uuid(5) };
-        await ask('/quit', gameKey, { game: 'chess', who, how: 'leave' });
-        await ask('/quit', gameKey, { game: 'chess', who, how: 'drop' });
-        await ask('/outcome', gameKey, { game: 'chess', won: [], lost: [who], drew: [], against: [], rated: false });
+        await tell('/quit', gameKey, { game: 'chess', who, how: 'leave' });
+        await tell('/quit', gameKey, { game: 'chess', who, how: 'drop' });
+        await tell('/outcome', gameKey, { game: 'chess', won: [], lost: [who], drew: [], against: [], rated: false });
         assert.deepEqual((await player()).body.record, { ...record, losses: 1, leaves: 1, drops: 1 }, 'kept in the database');
-        assert.equal(existsSync(env.PLAYERS_DB), false);
+        assert.equal(existsSync(keeper.PLAYERS_DB), false);
         assert.equal((await ask('/settings', adminKey, { operator: 'X', game: 'chess', enabled: true, delay: 7, version: 1 })).status, 200);
-        const { stats } = (await ask('/roster', adminKey, {})).body;
+        let stats;
+        const look = setInterval(async () => ({ stats } = (await ask('/roster', adminKey, {})).body), 100);
+        await until(() => stats?.bots === 12);
+        clearInterval(look);
         assert.deepEqual([stats.store, stats.bots], ['postgres', 12]);
 
         // a new server: the bots are the same, and the operators' settings come back from their copy

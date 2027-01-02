@@ -95,7 +95,7 @@ export function chooseMove(pos: Position, depth = 3, random: () => number = Math
 
 /**
  * Every legal move with its score for the side to move (centipawns, a full search `depth` deep), best first. Slower
- * than `chooseMove` (no cut between root moves): for players that choose like people, by skill (server/platform/bots).
+ * than `chooseMove` (no cut between root moves): for players that choose like people, by skill (bots/).
  */
 export function rankMoves(pos: Position, depth = 2): { move: Move; score: number }[] {
     return ordered(legalMoves(pos))

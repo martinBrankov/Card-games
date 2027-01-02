@@ -1,6 +1,6 @@
 // Bot players that pass for people (Martin, 21.12.2026: „ботове, които да се представят за хора … не трябва да се
 // различават от реални потребители“). A persona is made once, from a seed, and then kept in the players' store
-// (players-store.mjs): its name, the 2–3 online games it plays (one favourite, played most), how good it is at each
+// (server/players/store.mjs): its name, the 2–3 online games it plays (one favourite, played most), how good it is at each
 // (better at some, weaker at others), the rating it starts with there, how fast it thinks and when in the day it plays.
 // Nothing here is random at run time: the same seed and index give the same persona, so a lost profile can be made
 // again, and the tests can check the whole crowd.
@@ -9,6 +9,8 @@
 export const PERSONA_GAMES = { chess: 0.45, belot: 0.33, tabla: 0.14, santase: 0.08 };
 /** Games of which every persona plays at least one (their servers and bots exist today). */
 export const CORE_GAMES = ['chess', 'belot'];
+/** The rating everybody starts with (server/players/rating.mjs). */
+export const START = 1200;
 /** A lobby username: letters, digits, _ and -, 3–24 characters (the lobby's own rule). */
 export const NAME_RULE = /^[\p{L}\p{N}_-]{3,24}$/u;
 

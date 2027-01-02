@@ -40,7 +40,7 @@ const QUIET_BEATS = 4;
 const base = Number(SLOT) * 100;
 const started = Date.now();
 const id = SLOT + '-' + started.toString(36) + randomBytes(3).toString('hex');
-const env = { ...process.env, INSTANCE_ID: id, INSTANCE_KEY: key, SERVICE_KEY: randomBytes(32).toString('hex'), BOT_PORT: 'hub' };
+const env = { ...process.env, INSTANCE_ID: id, INSTANCE_KEY: key, SERVICE_KEY: randomBytes(32).toString('hex'), BOT_PORT: 'hub', PLAYERS_PORT: 'hub' };
 
 const children = new Map();
 let draining = false;

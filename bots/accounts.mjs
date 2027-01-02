@@ -5,8 +5,8 @@
 // waits and tries again. Used only where PERSONA_ACCOUNTS=supabase (serve.mjs on the real server).
 import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { emailFor } from '../account-email.mjs';
-import { repoFile } from '../files.mjs';
+import { emailFor } from '../server/platform/account-email.mjs';
+import { repoFile } from '../server/platform/files.mjs';
 
 const PROJECT = JSON.parse(readFileSync(repoFile('shared/supabase.json'), 'utf8'));
 

@@ -169,7 +169,8 @@ const provider = fleet ? hetzner(process.env.HETZNER_FILE) : null;
 const DOORS = {
     auth: { port: process.env.AUTH_PORT, key: service, routes: ['redeem', 'inspect'] },
     policy: { port: process.env.POLICY_PORT, key: service, routes: ['resolve'] },
-    bots: { port: process.env.BOT_PORT, key: process.env.BOT_KEY, routes: ['admit', 'move', 'seat', 'release', 'touch', 'rematch', 'player', 'outcome', 'quit'] },
+    bots: { port: process.env.BOT_PORT, key: process.env.BOT_KEY, routes: ['admit', 'move', 'seat', 'release', 'touch', 'rematch'] },
+    players: { port: process.env.PLAYERS_PORT, key: process.env.PLAYERS_KEY, routes: ['player', 'outcome', 'quit'] },
 };
 /** No instance takes players for a moment (the very first start): a ticket waits for one. */
 const NOBODY_MS = 8000;
@@ -197,7 +198,8 @@ async function fromInstance(route, auth, body) {
         return { url: await enterUrl(game, ticket, { ...who, from }) };
     }
     const [, name, path] = /^POST \/fleet\/(\w+)\/(\w+)$/.exec(route) ?? [];
-    const door = Object.hasOwn(DOORS, name ?? '') ? DOORS[name] : null;
+    // An instance from before 2.1.2027 asks the bots for the players too (may go once none of them runs).
+    const door = name === 'bots' && DOORS.players.routes.includes(path) ? DOORS.players : Object.hasOwn(DOORS, name ?? '') ? DOORS[name] : null;
     requireThat(door?.port && door.routes.includes(path), 404);
     return post(address(door.port) + '/' + path, door.key, body, 8000);
 }

@@ -36,7 +36,7 @@ for (const { name: id, games } of bundles) {
     await build({
         absWorkingDir: root,
         stdin: {
-            contents: id === 'bots' ? 'import "./bots/main.mjs";' : 'import "./game.mjs";',
+            contents: id === 'bots' ? 'import "../../bots/main.mjs";' : 'import "./game.mjs";',
             resolveDir: root,
         },
         plugins: [

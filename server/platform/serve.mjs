@@ -1,5 +1,5 @@
 // The hub of the platform on a real server (server/deploy, systemd unit card-platform): the policy service with the
-// operator API of the backoffice, the operator keys and tickets, and the bots. The games run in instances of their own
+// operator API of the backoffice, the operator keys and tickets, the players and the bots. The games run in instances of their own
 // (instance.mjs), here and on other machines, and reach the hub through /fleet/… (fleet.mjs): nobody plays in this
 // process, so it may start anew at any time. No demo client, no demo operators, no wallet (it needs PostgreSQL:
 // start.mjs --demo).
@@ -63,17 +63,20 @@ const bots = withBots(games) ? { BOT_PORT: base + 12, BOT_KEY: key() } : {};
 const control = bots.BOT_PORT ? { BOT_ADMIN: key(), ...bots } : {};
 // Operators live in the registry (operators.sqlite); none is fixed in the environment.
 const operators = JSON.stringify([]);
+// The players and their ratings (server/players): in the database once its login is in database.json, before that in
+// players.sqlite, which moves into the database at the next start.
+const players = { PLAYERS_PORT: base + 15, PLAYERS_KEY: key() };
+const crowd = { PLAYERS_PORT: players.PLAYERS_PORT, PLAYERS_ADMIN: key() };
+run('../players/main.mjs', { ...players, ...crowd, PLAYERS_DB: join(state, 'players.sqlite'), SITE_DATABASE: join(state, 'database.json') });
 // Bot-players (bots/roster.mjs): PERSONAS of them with accounts in Supabase (PERSONA_ACCOUNTS=supabase, one sign-up at a
-// time), at least PERSONA_FLOOR online at any moment; players and ratings in the database once its login is in
-// database.json, before that in players.sqlite, which moves into the database at the next start.
+// time), at least PERSONA_FLOOR online at any moment.
 if (bots.BOT_PORT)
     run('.build/bots.mjs', {
         ...bots,
         ...control,
         OPERATORS: operators,
         BOT_DB: join(state, 'bots.sqlite'),
-        PLAYERS_DB: join(state, 'players.sqlite'),
-        SITE_DATABASE: join(state, 'database.json'),
+        ...crowd,
         PERSONAS: process.env.PERSONAS || '500',
         PERSONA_FLOOR: process.env.PERSONA_FLOOR || '40',
         PERSONA_ACCOUNTS: process.env.PERSONA_ACCOUNTS ?? 'supabase',
@@ -81,6 +84,7 @@ if (bots.BOT_PORT)
     });
 run('policy.mjs', {
     ...control,
+    ...players,
     ...common,
     ...preview,
     SUPABASE_ADMINS: '1',

@@ -30,6 +30,7 @@ node lobby/check.mjs
 "$PY" lobby/test_social.py
 "$PY" backoffice/test.py
 node --test server/lobby-auth/test.mjs
+node --test --test-timeout=120000 bots/test/*.test.mjs server/players/test/*.test.mjs
 # The platform's database and wallet need PostgreSQL's programs (PG_BIN, on Windows the usual folder) and the package pg
 # (`npm ci --prefix server/platform`): CI has both. Without them those tests are left out, and the last lines say so.
 if [ -z "${PG_BIN:-}" ] && [ -x "/c/Program Files/PostgreSQL/17/bin/initdb.exe" ]; then PG_BIN="C:/Program Files/PostgreSQL/17/bin"; fi
@@ -40,7 +41,7 @@ if [ -n "${POSTGRES:-}" ]; then
     node server/platform/postgres.mjs start >/dev/null
     node --test --test-timeout=120000 server/platform/test/*.test.mjs
 else
-    node --test --test-timeout=120000 server/platform/test/{supabase-admin,site-store,personas,players,policy,services,social,tables,wallet,deploy,fleet}.test.mjs
+    node --test --test-timeout=120000 server/platform/test/{supabase-admin,site-store,policy,services,social,tables,wallet,deploy,fleet}.test.mjs
 fi
 node --test tools/meshy/test.mjs
 node mcp/check.mjs

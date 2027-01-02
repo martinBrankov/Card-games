@@ -20,7 +20,8 @@ export function secret(key) {
 
 export const address = (port) => 'http://127.0.0.1:' + port;
 
-export function listen(port, handler) {
+/** `limit`: the longest body, in characters. */
+export function listen(port, handler, { limit = 65536 } = {}) {
     const server = createServer(async (req, res) => {
         res.setHeader('Cache-Control', 'no-store');
         res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -31,7 +32,7 @@ export function listen(port, handler) {
             req.setEncoding('utf8');
             for await (const chunk of req) {
                 raw += chunk;
-                requireThat(raw.length <= 65536, 413);
+                requireThat(raw.length <= limit, 413);
             }
             const data = raw ? JSON.parse(raw) : {};
             requireThat(data && typeof data === 'object' && !Array.isArray(data));

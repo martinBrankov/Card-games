@@ -86,14 +86,18 @@ if (stack) {
 }
 const bots = withBots(games) ? { BOT_PORT: base + 12, BOT_KEY: key() } : {};
 const control = bots.BOT_PORT ? { BOT_ADMIN: key(), BOT_PORT: bots.BOT_PORT } : {};
+// The players and their ratings (server/players), in SQLite.
+const players = { PLAYERS_PORT: base + 15, PLAYERS_KEY: key() };
+const crowd = { PLAYERS_PORT: players.PLAYERS_PORT, PLAYERS_ADMIN: key() };
+run('../players/main.mjs', { ...players, ...crowd, PLAYERS_DB: cwd + (practice ? '.local/practice-players.sqlite' : '.local/players.sqlite') });
 if (bots.BOT_PORT)
     run('.build/bots.mjs', {
         ...bots,
         ...control,
         OPERATORS: JSON.stringify(Object.keys(operators)),
         BOT_DB: practice ? '.local/practice-bots.sqlite' : '.local/bots.sqlite',
-        // Bot-players (personas) with local ids; players and ratings in SQLite.
-        PLAYERS_DB: practice ? '.local/practice-players.sqlite' : '.local/players.sqlite',
+        // Bot-players (personas) with local ids.
+        ...crowd,
         PERSONAS: process.env.PERSONAS || '120',
         PERSONA_FLOOR: process.env.PERSONA_FLOOR || '15',
         LIVE_GAMES: games.join(','),
@@ -115,6 +119,7 @@ run('auth.mjs', { ...common, ...sandbox, GAMES: enabled.join(','), OPERATOR_KEYS
 for (const { name, port } of processes(games))
     run('.build/' + name + '.mjs', {
         ...bots,
+        ...players,
         ...common,
         ...(name === processOf('flight') ? stack?.game : {}),
         GAME_PORT: base + port,

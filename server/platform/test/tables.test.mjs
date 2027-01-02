@@ -16,16 +16,17 @@ async function tables(t, name, games, bots) {
     });
     const policy = await fake(t, () => ({ pool: 'p' }));
     const RECORD = { rating: 1200, wins: 3, losses: 1, leaves: 2, drops: 0 };
-    const seats = await fake(t, (path, body) => {
+    const players = await fake(t, (path, body) => {
         if (path === '/player') return { id: body.player, rating: 1200, record: RECORD };
         if (path === '/outcome') return { records: [...body.won, ...body.lost, ...body.drew].map(() => RECORD) };
         if (path === '/quit') return { record: RECORD };
-        return typeof bots === 'function' ? bots(path, body) : bots;
+        return { status: 404 };
     });
+    const seats = await fake(t, (path, body) => (typeof bots === 'function' ? bots(path, body) : bots));
     const port = await freePort();
     const { child } = await service(t, bundle(t, name, games), port, {
-        GAME_PORT: port, AUTH_PORT: auth.port, POLICY_PORT: policy.port, BOT_PORT: seats.port,
-        SERVICE_KEY: key('s'), BOT_KEY: key('b'), PERSONA_SEARCH_MS: '0-1', SESSION_CHECK_MS: 500, CLIENT_URL: 'http://127.0.0.1:5173/', PUBLIC_URL: '',
+        GAME_PORT: port, AUTH_PORT: auth.port, POLICY_PORT: policy.port, BOT_PORT: seats.port, PLAYERS_PORT: players.port,
+        SERVICE_KEY: key('s'), BOT_KEY: key('b'), PLAYERS_KEY: key('g'), PERSONA_SEARCH_MS: '0-1', SESSION_CHECK_MS: 500, CLIENT_URL: 'http://127.0.0.1:5173/', PUBLIC_URL: '',
     });
     /** Redeems a ticket and opens the socket of a player; `frames`: what came. */
     const sit = async (player, game, target = game, { accepts = true, ...options } = {}) => {
@@ -74,8 +75,8 @@ async function tables(t, name, games, bots) {
     };
     /** From now on the service of the sessions answers with `answer()`; null: as it should. */
     sit.trouble = (answer) => (trouble = answer);
-    /** What the bots' service was told, by path. */
-    sit.told = (path) => seats.asked.filter((a) => a.path === path).map((a) => a.body);
+    /** What the services of the bots and the players were told, by path. */
+    sit.told = (path) => [...seats.asked, ...players.asked].filter((a) => a.path === path).map((a) => a.body);
     /** What serve.mjs hears before a new version starts. */
     sit.people = () => new Promise((done) => (child.once('message', done), child.send('people')));
     return sit;

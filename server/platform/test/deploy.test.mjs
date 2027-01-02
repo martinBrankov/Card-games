@@ -46,13 +46,13 @@ test('Caddy sends every game of every slot to its port', () => {
 });
 
 test('update.sh knows the services that run as they are', () => {
-    const services = [...readFileSync(resolve(REPO, 'server/platform/serve.mjs'), 'utf8').matchAll(/\brun\('([^']+)'/g)].map((m) => 'server/platform/' + m[1]);
+    const services = [...readFileSync(resolve(REPO, 'server/platform/serve.mjs'), 'utf8').matchAll(/\brun\('([^']+)'/g)].map((m) => relative(REPO, resolve(REPO, 'server/platform', m[1])).replaceAll('\\', '/'));
     assert.ok(services.length >= 2, services.join());
     for (const file of services.filter((path) => path.endsWith('.mjs'))) assert.ok(known(file), file);
 });
 
 test('update.sh knows every file its services import, and the ones they read once, at the start', () => {
-    const files = [...imports(resolve(REPO, 'server/platform/policy.mjs')), ...imports(resolve(REPO, 'server/platform/auth.mjs'))];
+    const files = [...imports(resolve(REPO, 'server/platform/policy.mjs')), ...imports(resolve(REPO, 'server/platform/auth.mjs')), ...imports(resolve(REPO, 'server/players/main.mjs'))];
     assert.deepEqual([...new Set(files)].filter((file) => !known(file)), []);
     for (const file of ['app/src/game/chess/game.json', 'shared/supabase.json', 'server/platform/supabase-ca.crt']) assert.ok(known(file) && existsSync(resolve(REPO, file)), file);
 });
@@ -80,7 +80,7 @@ test('update.sh: the hub starts anew when one of its files changed; the games ge
         git(origin, 'commit', '-q', '-m', 'x');
         return git(origin, 'rev-parse', 'HEAD');
     };
-    write({ 'server/platform/policy.mjs': '1', 'server/platform/bots/main.mjs': '1', 'server/platform/package-lock.json': '1', 'app/src/game/chess/game.json': '1', 'app/src/game/chess/ChessGame.ts': '1', 'shared/siteRules.ts': '1', 'server/platform/instance.mjs': '1', 'server/platform/games.mjs': '1', 'server/platform/http.mjs': '1', 'server/platform/.build/tables.mjs': '1', '.gitignore': 'node_modules\n' });
+    write({ 'server/platform/policy.mjs': '1', 'server/players/main.mjs': '1', 'server/platform/package-lock.json': '1', 'app/src/game/chess/game.json': '1', 'app/src/game/chess/ChessGame.ts': '1', 'shared/siteRules.ts': '1', 'server/platform/instance.mjs': '1', 'server/platform/games.mjs': '1', 'server/platform/http.mjs': '1', 'server/platform/.build/tables.mjs': '1', '.gitignore': 'node_modules\n' });
     git(dir, 'clone', '-q', origin, server);
     git(server, 'config', 'core.autocrlf', 'false');
     mkdirSync(join(server, 'server/platform/node_modules/pg'), { recursive: true });
@@ -118,7 +118,7 @@ case "$1" in kill) echo "$@" >> '${path(log)}';; restart) : > "${path(active)}/$
     writeFileSync(join(active, 'card-platform'), '');
     assert.equal(update({ 'server/platform/auth.mjs': '1' }), 'kill --kill-whom=main --signal=USR2 card-platform');
     writeFileSync(join(etc, 'hub'), '1');
-    for (const file of ['server/platform/policy.mjs', 'server/platform/bots/main.mjs', 'shared/siteRules.ts', 'app/src/game/chess/game.json'])
+    for (const file of ['server/platform/policy.mjs', 'server/players/main.mjs', 'shared/siteRules.ts', 'app/src/game/chess/game.json'])
         assert.equal(update({ [file]: '2' }), 'restart card-platform', file);
     assert.equal(update({ 'app/src/game/chess/ChessGame.ts': '3' }), '', 'a file nothing here runs from');
     assert.equal(update({ 'server/platform/.build/tables.mjs': '2' }), instance(93), 'new rules of a game: beside the old one');

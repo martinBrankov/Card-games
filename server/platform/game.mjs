@@ -1,4 +1,5 @@
-import { matchmaker, tablePersonas, allowed, fillLobby, ratings } from './bots/seats.mjs';
+import { matchmaker, tablePersonas, allowed, botSeats, fillLobby } from './seats.mjs';
+import { ratings } from './ratings.mjs';
 import { addressOf, isGuest, limiter } from './guests.mjs';
 import { flightWallet } from './flight-wallet.mjs';
 import { createHmac, randomFillSync, randomInt } from 'node:crypto';
@@ -222,6 +223,7 @@ function attach(ws, identity, token, { game, pools, rated }) {
     if (group.engine.openTable) group.seats.set(identity.player + '\n' + identity.operator, identity);
     if (atTables(game)) void refreshBots(game, group);
     rated.watch(group.engine);
+    if (process.env.BOT_PORT) botSeats(game, group.engine);
     group.connections++;
     let closed = false,
         queue = Promise.resolve(),

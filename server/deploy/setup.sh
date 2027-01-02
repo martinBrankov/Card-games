@@ -27,7 +27,7 @@ ORIGINS="https://gamuko.com,https://www.gamuko.com,https://martinbrankov.github.
 GAMES="associations:8787 flight:8788"
 [ "$ROLE" = hub ] || GAMES=""
 SITE="https://gamuko.com/"          # play.html of the platform's games
-SPARSE="server app/src app/scripts lobby/data shared"
+SPARSE="server bots app/src app/scripts lobby/data shared"
 
 export DEBIAN_FRONTEND=noninteractive
 export NEEDRESTART_SUSPEND=1   # new system packages restart none of our services here

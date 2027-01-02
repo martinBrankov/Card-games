@@ -589,7 +589,8 @@ if __name__ == '__main__':
         finance, wallet, casino, replay, report = [secrets.token_hex(32) for _ in range(5)]
         provider_keys={'alpha':secrets.token_hex(32),'beta':secrets.token_hex(32)}
         bot_admin=secrets.token_hex(32)
-        env.update(BOT_PORT=str(base+12), BOT_KEY=secrets.token_hex(32), PERSONA_PACE='0.05', PERSONA_SEARCH_MS='300-600')
+        players_admin=secrets.token_hex(32)
+        env.update(BOT_PORT=str(base+12), BOT_KEY=secrets.token_hex(32), PLAYERS_PORT=str(base+15), PLAYERS_KEY=secrets.token_hex(32), PERSONA_PACE='0.05', PERSONA_SEARCH_MS='300-600')
         options={'BOT_ADMIN':bot_admin}
         try:
             if '--casino' in sys.argv:
@@ -609,8 +610,9 @@ if __name__ == '__main__':
                 service('providers/main.mjs',PROVIDER_KEYS=json.dumps(provider_keys),PROVIDER_PORT=str(base+8),
                         PROVIDER_DB=str(Path(temp)/'provider.sqlite'),GAME_KEY=casino)
                 options['REPORT_KEY']=report
+            service('../players/main.mjs',PLAYERS_DB=str(Path(temp)/'players.db'),PLAYERS_ADMIN=players_admin)
             service('.build/bots.mjs',BOT_DB=str(Path(temp)/'bots.db'),BOT_ADMIN=bot_admin,OPERATORS=json.dumps(list(keys)),
-                    PLAYERS_DB=str(Path(temp)/'players.db'),PERSONAS='200',PERSONA_FLOOR='40')
+                    PLAYERS_ADMIN=players_admin,PERSONAS='200',PERSONA_FLOOR='40')
             service('policy.mjs', OPERATORS=json.dumps(list(keys)),**options)
             service('auth.mjs')
             url = client + '/' if '--web' in sys.argv else host
